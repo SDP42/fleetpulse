@@ -6,10 +6,10 @@ Last updated: Sat 28 Nov 2026, ~21:00 IST.
 
 | Transform | Condense state | Consuming? |
 |---|---|---|
-| `fleetpulse-processor` | Application created, 8 variables set, **v1.0.2 published and deployed** in the Outliers workspace pipeline (shows *Running*, 1 replica) | **Not confirmed.** v1.0.1 never joined group `outliers_processor-v1` (0 members). v1.0.2 adds stdout logs + a Kafka error callback to find out why. |
+| `fleetpulse-processor` | **v1.0.2 deployed and LIVE** in the Outliers workspace pipeline | **Yes.** Group `outliers_processor-v1` has 1 member (Condense), lag 0; app pill reads `Condense · live`, runtime `condense`. Root cause of the earlier 0 members: wrong `KAFKA_PASSWORD` value (fixed). |
 | `pulse-city` | Not created yet | — (runs in-process in the backend until a deployed copy reports `pipeline.metrics`) |
 
-Until the Condense copy consumes, the app runs the identical processor locally against Condense Kafka
+The local runner is now stopped. If Condense ever stops consuming, the app falls back by itself; to bridge manually run the identical processor locally against Condense Kafka
 (`cd condense/fleetpulse-processor && set -a && . ../../.env && set +a && python -u main.py`); the header pill
 labels this honestly (`Kafka · live` with runtime `kafka-runner`, or `Local failover`).
 
@@ -50,7 +50,7 @@ labels this honestly (`Kafka · live` with runtime `kafka-runner`, or `Local fai
 
 ## Next steps
 
-1. Pipelines → `fleetpulse-processor` → **Logs**. Expect `starting: bootstrap=… prefix='outliers_' runtime=condense` and then either `processor started` or `kafka error: …`.
+1. ~~Confirm the processor consumes~~ — done. If it ever stops: Pipelines → `fleetpulse-processor` → **Logs**. Expect `starting: bootstrap=… prefix='outliers_' runtime=condense` and then either `processor started` or `kafka error: …`.
    - Auth error → re-paste `KAFKA_PASSWORD` (Edit ENVs, Password type) and redeploy.
    - Bootstrap missing/None → re-add `KAFKA_BOOTSTRAP_SERVERS`.
    - Connection timeout → raise with Condense support (egress from deployed apps to the sandbox broker).
