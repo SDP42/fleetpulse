@@ -97,9 +97,18 @@ async def _project_metrics(run_id: str, topic: str, ev: dict[str, Any]) -> None:
     await hub.publish("pipeline", ev)
 
 
-async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
+async def project(run_id: str, topic: str, ev: dict[str, Any], via: str = "in-process") -> None:
     if ev.get("event_type") == "pipeline.metrics":
         return await _project_metrics(run_id, topic, ev)
+    if ev.get("event_type") == "partner.request":  # stage F fan-out → the sandbox clone that owns this party
+        stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
+        with SessionLocal() as s:
+            if _log(s, run_id, topic, ev):
+                s.commit()
+        await hub.publish("partner", {**ev["payload"], "event_id": ev.get("event_id"), "topic": topic,
+                                      "parent_event_ids": (ev.get("parent_event_ids") or [])[-3:], "event_type": "partner.request"})
+        from . import clones
+        return await clones.receive(run_id, ev, via)
     kind = TOPIC_KIND.get(topic, topic)
     change = None
     if str(ev.get("event_type", "")).startswith("city."):

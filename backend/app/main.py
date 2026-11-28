@@ -15,6 +15,7 @@ from . import ROOT
 from .config import settings
 from .db import Base, engine
 from .integrations import sandbox
+from . import clones
 from .routers import ai, api, automation, cases, city, command, features, field, geo, integrations, lab, ops, quality
 from .simulator import sim
 
@@ -26,12 +27,14 @@ async def lifespan(_: FastAPI):
         import asyncio
         from .kafka_bridge import bridge
         bridge.start_consumer(asyncio.get_running_loop(), lambda: sim.run_id)
+        clones.start_consumers(asyncio.get_running_loop(), lambda: sim.run_id)
     if settings.sim_autostart:
         sim.ensure_running()
     yield
     if settings.mode == "kafka":
         from .kafka_bridge import bridge
         bridge.close()
+        clones.stop_consumers()
     if sim.task:
         sim.task.cancel()
 
@@ -53,6 +56,7 @@ app.include_router(geo.router)
 app.include_router(command.router)
 app.include_router(cases.router)
 app.include_router(city.router)
+app.include_router(clones.router)
 app.add_api_route("/metrics", integrations.prometheus, include_in_schema=False, response_class=PlainTextResponse)  # Prometheus scrape path
 
 # The legacy image-based control room (frontend/) is retired: /app now points at the live persona apps.

@@ -22,7 +22,7 @@ from confluent_kafka import Consumer, Producer
 from .config import settings
 
 log = logging.getLogger("fleetpulse.kafka")
-OUTPUTS = ("state.v1", "alerts.v1", "rejected.v1")
+OUTPUTS = ("state.v1", "alerts.v1", "rejected.v1", "workflow.v1")
 
 
 def base_conf() -> dict[str, Any]:
@@ -90,8 +90,10 @@ class Bridge:
                     except (TypeError, ValueError):
                         continue
                     topic = m.topic().removeprefix(settings.kafka_prefix)
+                    if topic == "workflow.v1" and ev.get("event_type") != "partner.request":
+                        continue  # the app's own automation records; only the transform's fan-out is projected
                     run_id = ev.get("run_id") or run_id_of()
-                    fut = asyncio.run_coroutine_threadsafe(projector.project(run_id, topic, ev), loop)
+                    fut = asyncio.run_coroutine_threadsafe(projector.project(run_id, topic, ev, "group " + settings.kafka_prefix + "app-state-v1"), loop)
                     try:
                         fut.result(timeout=10)
                         self.stats["consumed"] += 1
