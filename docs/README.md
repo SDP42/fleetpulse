@@ -1,0 +1,22 @@
+# FleetPulse documentation
+
+Everything we built, **how** we built it and **why** we chose it. Written during the Configure 2026 build
+window so judges, teammates and future maintainers can audit every decision.
+
+| Start here | |
+|---|---|
+| [Build log](build-log.md) | Chronological journal of the 48-hour build, linked to commits |
+| [Architecture](architecture.md) | Data flow, Kafka topic budget, connector budget |
+| [Event contracts](event-contracts.md) | Envelope and payload schemas |
+| [Decisions (ADRs)](decisions/README.md) | Why each major technical choice was made, with alternatives |
+| [Features](features/README.md) | One explainer per feature: problem → how it works → limits |
+| [API reference](api.md) | Every REST/WebSocket endpoint |
+| [Data & licenses](data.md) | Synthetic data design, data-quality rules, open data used |
+| [Testing & evaluation](testing.md) | What is tested, model metrics, how to reproduce |
+| [AI disclosure](ai-disclosure.md) | Which AI tools and models were used, and how output was verified |
+| [Ecosystem research](ecosystem-research.md) | Who works with whom, and the manual work we remove |
+| [Playbook](playbook/) | Dispatcher SOPs used by the RAG copilot |
+| [ML metrics](ml/metrics.json) | Held-out evaluation output |
+
+**Honesty rule for all docs:** every number comes from synthetic data or a cited source; anything
+simulated or mocked is labeled as such.
