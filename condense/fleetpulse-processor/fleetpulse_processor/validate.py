@@ -1,0 +1,93 @@
+"""Stage B — validate and normalize. Invalid events become sanitized dead letters."""
+from __future__ import annotations
+
+from typing import Any
+
+from .contracts import ENVELOPE_REQUIRED, INPUT_TYPES, iso, parse_time, utcnow
+
+
+class Rejected(Exception):
+    def __init__(self, code: str, reason: str):
+        super().__init__(reason)
+        self.code = code
+        self.reason = reason
+
+
+def _num(p: dict, key: str, lo: float | None = None, hi: float | None = None, *, required: bool = True):
+    v = p.get(key)
+    if v is None:
+        if required:
+            raise Rejected("MISSING_FIELD", f"payload.{key} is required")
+        return None
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise Rejected("BAD_TYPE", f"payload.{key} must be a number")
+    if lo is not None and v < lo or hi is not None and v > hi:
+        raise Rejected("OUT_OF_RANGE", f"payload.{key}={v} outside [{lo},{hi}]")
+    return float(v)
+
+
+# Field rules per event type: (field, lo, hi, required)
+RULES: dict[str, list[tuple[str, float | None, float | None, bool]]] = {
+    "vehicle.gps": [("lat", -90, 90, True), ("lon", -180, 180, True), ("speed_kph", 0, 250, True)],
+    "vehicle.health": [("engine_temp_c", -40, 200, False), ("rpm", 0, 9000, False),
+                       ("vibration_rms_g", 0, 20, False), ("aux_voltage_v", 0, 60, False)],
+    "vehicle.ev": [("soc_pct", 0, 100, True), ("usable_kwh", 0.1, 500, True),
+                   ("battery_temp_c", -40, 120, False), ("kwh_per_km", 0.01, 5, True)],
+    "driving.event": [("severity", 0, 1, True)],
+    "delivery.plan": [("remaining_km", 0, 2000, True), ("service_min", 0, 600, True)],
+    "road.status": [("mean_speed_kph", 0, 250, True), ("baseline_speed_kph", 0.1, 250, True),
+                    ("distinct_vehicles", 0, 10_000, True)],
+    "zone.status": [("capacity", 0, 1000, True), ("occupied", 0, 1000, True), ("expected_wait_min", 0, 600, False)],
+    "charger.status": [("total_ports", 0, 100, True), ("occupied_ports", 0, 100, True),
+                       ("queue_count", 0, 100, True), ("effective_kw", 0.1, 1000, True)],
+}
+
+
+def validate(raw: Any) -> dict[str, Any]:
+    """Return a normalized copy of the event or raise Rejected."""
+    if not isinstance(raw, dict):
+        raise Rejected("NOT_OBJECT", "event must be a JSON object")
+    for k in ENVELOPE_REQUIRED:
+        if raw.get(k) in (None, ""):
+            raise Rejected("MISSING_ENVELOPE", f"{k} is required")
+    if str(raw["schema_version"]).split(".")[0] != "1":
+        raise Rejected("UNKNOWN_VERSION", f"schema_version {raw['schema_version']} quarantined")
+    et = raw["event_type"]
+    if et not in INPUT_TYPES:
+        raise Rejected("UNKNOWN_TYPE", f"event_type {et} not accepted")
+    try:
+        event_time = parse_time(str(raw["event_time"]))
+    except Exception:
+        raise Rejected("BAD_TIME", "event_time must be RFC 3339 with timezone") from None
+    p = raw["payload"]
+    if not isinstance(p, dict):
+        raise Rejected("BAD_PAYLOAD", "payload must be an object")
+    for field, lo, hi, req in RULES.get(et, []):
+        _num(p, field, lo, hi, required=req)
+    if et == "zone.status" and p["occupied"] + p.get("held", 0) > p["capacity"] + 0.5:
+        raise Rejected("OVER_CAPACITY", "occupied + held exceeds capacity")
+    if et == "charger.status" and p["occupied_ports"] > p["total_ports"]:
+        raise Rejected("OVER_CAPACITY", "occupied_ports exceeds total_ports")
+    if et == "driving.event" and p.get("kind") not in ("harsh_brake", "harsh_accel", "overspeed"):
+        raise Rejected("BAD_ENUM", "driving.event kind invalid")
+    out = dict(raw)
+    out["event_time"] = iso(event_time)
+    out.setdefault("ingested_at", iso(utcnow()))
+    out.setdefault("trace_id", raw["event_id"])
+    return out
+
+
+def dead_letter(raw: Any, err: Rejected) -> dict[str, Any]:
+    """Sanitized rejection record: keep identifiers, never copy the payload body."""
+    src = raw if isinstance(raw, dict) else {}
+    return {
+        "event_type": "rejected",
+        "source_event_id": src.get("event_id"),
+        "source_event_type": src.get("event_type"),
+        "entity_id": src.get("entity_id"),
+        "run_id": src.get("run_id"),
+        "error_code": err.code,
+        "reason": err.reason,
+        "payload_keys": sorted(src.get("payload", {}).keys()) if isinstance(src.get("payload"), dict) else [],
+        "rejected_at": iso(utcnow()),
+    }
