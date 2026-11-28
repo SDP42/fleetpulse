@@ -24,3 +24,5 @@ dist/
 
 # ml artifacts (rebuilt by scripts)
 backend/app/ml/artifacts/*.joblib
+*.db-shm
+*.db-wal
