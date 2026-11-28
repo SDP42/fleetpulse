@@ -152,3 +152,34 @@ class BayHold(Base):
     status: Mapped[str] = mapped_column(String(16))  # held | converted | released | expired
     actor: Mapped[str] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class CloneItem(Base):
+    """One card on a sandbox clone's board (VoltGrid reservation, ServiceBay job, ShieldSure claim…), keyed by subject."""
+
+    __tablename__ = "clone_item"
+    __table_args__ = (UniqueConstraint("run_id", "clone", "subject"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(32), index=True)
+    clone: Mapped[str] = mapped_column(String(24), index=True)
+    subject: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(24), default="new")
+    request_event_id: Mapped[str] = mapped_column(String(64))
+    via: Mapped[str] = mapped_column(String(64))
+    payload: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class CloneAction(Base):
+    """A clone's reply (idempotent by request_id); the reply itself travels as partner.<party>.<verb> on raw.ops."""
+
+    __tablename__ = "clone_action"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(64), unique=True)
+    run_id: Mapped[str] = mapped_column(String(32), index=True)
+    clone: Mapped[str] = mapped_column(String(24), index=True)
+    subject: Mapped[str] = mapped_column(String(64))
+    verb: Mapped[str] = mapped_column(String(32))
+    event_id: Mapped[str] = mapped_column(String(64))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
