@@ -49,3 +49,11 @@ def quality():
         "feeds": feeds,
         "note": "Latency measured in-process from ingestion to committed projection; browser render adds network + paint.",
     }
+
+
+@router.get("/reports/handover.md")
+def handover():
+    """Shift handover briefing as Markdown."""
+    from fastapi.responses import PlainTextResponse
+    from ..features.handover import build
+    return PlainTextResponse(build(), media_type="text/markdown")
