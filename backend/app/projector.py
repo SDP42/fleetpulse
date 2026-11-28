@@ -95,6 +95,11 @@ async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
     out = ev["payload"] if kind in ("trip", "alert", "hazard") else ev
     msg = {**out, "event_type": ev.get("event_type"), "trip_id": ev.get("trip_id"), "event_time": ev.get("event_time")}
     await hub.publish(kind, msg)
+    if kind in ("alert", "hazard"):
+        from . import ledger
+        ledger.append(run_id, ev["event_type"], ev.get("trip_id") or out.get("hotspot_id") or "?",
+                      {k: out.get(k) for k in ("alert_id", "score", "reason_codes", "lateness_min", "hotspot_id",
+                                               "confidence", "distinct_vehicles") if out.get(k) is not None})
     if kind == "trip" and change:
         await hub.publish("change", change)
     from .automation import engine as automation  # local import: automation reads projections

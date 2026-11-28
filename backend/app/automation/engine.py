@@ -23,7 +23,7 @@ def _now() -> datetime:
 
 def _dict(a: AutomationRun) -> dict[str, Any]:
     rule = RULES[a.rule]
-    return {"id": a.id, "rule": a.rule, "title": rule.title, "party": rule.party, "tier": a.tier,
+    return {"id": a.id, "run_id": a.run_id, "rule": a.rule, "title": rule.title, "party": rule.party, "tier": a.tier,
             "policy_tier": rule.tier, "escalated_by": a.escalated_by, "why_tier": rule.why_tier, "status": a.status,
             "target": a.target, "summary": a.summary, "payload": a.payload, "decided_by": a.decided_by,
             "execute_after": a.execute_after.isoformat() if a.execute_after else None,
@@ -48,6 +48,9 @@ async def _fire(run_id: str, key: str, target: str, summary: str, dedupe: str, p
             return  # already decided for this case
         s.refresh(row)
         out = _dict(row)
+    from .. import ledger
+    ledger.append(run_id, f"automation.{status}", key, {"id": out["id"], "tier": tier, "escalated_by": hits,
+                                                         "target": target, "summary": out["summary"]})
     await hub.publish("automation", out)
     if status == "executed":
         await _effect(out)
@@ -62,6 +65,10 @@ async def _effect(item: dict[str, Any]) -> None:
     result = await dispatch(item["rule"], item["id"], item["payload"])
     if result is None:
         return
+    from .. import ledger
+    ledger.append(item.get("run_id", ""), "partner.call", item["rule"],
+                  {"automation_id": item["id"], "url": result.get("url"), "http_status": result.get("http_status"),
+                   "target": result.get("target")})
     with SessionLocal() as s:
         a = s.get(AutomationRun, item["id"])
         a.payload = {**a.payload, "partner": result}
@@ -187,6 +194,10 @@ async def decide(run_id_id: int, decision: str, actor: str) -> dict[str, Any]:
         a.decided_by, a.updated_at = actor, _now()
         s.commit()
         out = _dict(a)
+        run_of_item = a.run_id
+    from .. import ledger
+    ledger.append(run_of_item, f"automation.{out['status']}", out["rule"], {"id": out["id"], "summary": out["summary"]},
+                  actor=actor)
     if decision == "approve" and out["rule"] == "reassign_vehicle":
         p = out["payload"]
         sim.inject({"schema_version": "1.0", "event_id": f"AUTO-{run_id_id}", "event_type": "action.review",

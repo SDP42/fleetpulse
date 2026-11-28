@@ -174,6 +174,10 @@ async def post_action(r: str, body: ActionIn, db: Session = Depends(get_db)):
                 "payload": {"request_id": body.request_id, "case_id": body.trip_id, "candidate_id": body.candidate_id,
                             "action": body.action_type, "expected_version": row.version,
                             "actor_alias": body.actor_alias}})
+    from .. import ledger
+    ledger.append(run, "dispatcher.action", body.trip_id, {"request_id": body.request_id, "candidate_id": body.candidate_id,
+                                                        "expected_version": row.version, "decision": body.action_type},
+                  actor=body.actor_alias)
     await hub.publish("action", _action_dict(a))
     return _action_dict(a)
 
@@ -242,3 +246,16 @@ def changes_log(r: str, trip_id: str, limit: int = Query(20, le=200), db: Sessio
     rows = db.scalars(select(TripChange).where(TripChange.run_id == _run(r), TripChange.trip_id == trip_id)
                       .order_by(desc(TripChange.id)).limit(limit))
     return [c.payload for c in rows]
+
+
+@router.get("/ledger")
+def ledger_entries(limit: int = Query(100, le=500), all_runs: bool = False):
+    from .. import ledger
+    return ledger.entries(None if all_runs else sim.run_id, limit)
+
+
+@router.get("/ledger/verify")
+def ledger_verify():
+    """Recompute the whole hash chain; any edited or deleted entry breaks it."""
+    from .. import ledger
+    return ledger.verify()
