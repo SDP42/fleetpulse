@@ -25,7 +25,8 @@ New here? Read the **[complete explainer](docs/EXPLAINER.md)** first.
    - `http://localhost:5173/theatre`: press **Trigger: EV-07 overheats on SEG-12** and watch six partner apps receive their records with measured latency.
    - `http://localhost:5173/xray`: every record through stages A–F, real topic offsets and the lag of all ten consumer groups.
 3. **Check that Condense is doing the work:** in the Condense workspace **Outliers** → Pipelines you will find `fleetpulse-processor`
-   (stages A–F) and `pulse-city` (city packs) running as custom transforms. Each transform publishes its own `pipeline.metrics` with `runtime: condense`; X-Ray shows them.
+   (stages A–F) and `pulse-city` (city packs) running as custom transforms, fed by the prebuilt **Data Simulator** connector
+   (`probe-telematics`, third-party telematics normalised and geofenced in stage B). Each transform publishes its own `pipeline.metrics` with `runtime: condense`; X-Ray shows them.
    For read access to the workspace, ask the team on Discord (we add you; no passwords are shared in this repo).
 4. **Follow one delivery:** open `/ops?trip=TR-09` (DL-17 on EV-07, promised 10:40). The risk is broken into points per cause,
    the options pass hard constraints, and **Approve** goes back through Condense as an event.
@@ -72,11 +73,11 @@ the header says whether the decision really came from Condense right now.
 | `workflow.v1` (incl. `partner.request`) | transform + automation → app and 7 clone groups |
 | `ml.v1` | ML scoring → consumers |
 
-| Connectors (cap 10, planned ≤ 5) | Kind | Status |
+| Connectors (cap 10; **3 deployed**) | Kind | Status |
 |---|---|---|
 | fleetpulse-processor | custom transform (stages A–F) | code ready; deployment in the workspace pending (see below) |
 | pulse-city | custom transform (tide+rain flood risk, Cargo Shield, heat, duty) | **v1.0.0 deployed and live in Condense** (group `outliers_pulse-city-v1`, runtime `condense`) |
-| Split / Alert utility | prebuilt utility | optional |
+| probe-telematics | **prebuilt Condense Data Simulator** (Telematics, 1 record / 2 s) → `raw.vehicle.v1` | **deployed and live**; stage B adapts its schema, geofences to Mumbai, dead-letters the rest as `OUT_OF_REGION` |
 
 New features use **new event types inside existing topics**: no new topics, by design.
 

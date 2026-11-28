@@ -7,6 +7,7 @@ Last updated: Sat 28 Nov 2026, ~22:10 IST (both transforms live).
 | Transform | Condense state | Consuming? |
 |---|---|---|
 | `fleetpulse-processor` | **v1.0.3 deployed and LIVE** (CPU 250m; batch coalescing + change suppression) in the Outliers workspace pipeline | **Yes.** Group `outliers_processor-v1` has 1 member (Condense), lag 0; app pill reads `Condense · live`, runtime `condense`. Root cause of the earlier 0 members: wrong `KAFKA_PASSWORD` value (fixed). |
+| `probe-telematics` | **prebuilt Data Simulator (Telematics) deployed** → `outliers_raw.vehicle.v1`, 2000 ms | Input connector; processor v1.0.4 adapts + geofences it |
 | `pulse-city` | **v1.0.0 deployed and LIVE** (Transform) | **Yes.** Group `outliers_pulse-city-v1` STABLE with 1 Condense member; its `pipeline.metrics` report `runtime: condense`; first live check: 707 in / 617 processed, a Lab GPS spoof produced `security.alert` + insurer request. The backend's in-process copy steps aside automatically. |
 
 The local runner is now stopped. If Condense ever stops consuming, the app falls back by itself; to bridge manually run the identical processor locally against Condense Kafka

@@ -45,3 +45,7 @@ All 44 tests, including the canonical DL-17 numbers, pass unchanged.
 **Resilience:** the API's simulator loop now skips a failing event instead of dying (logged in `/api/health` →
 `sim_errors`), and `/api/health` restarts the loop if it ever stops. This was found when the producer's idle broker
 connection timed out and the live feed silently stopped.
+
+**Third-party probes (v1.0.4):** the prebuilt Condense Data Simulator writes its own telematics schema into
+`raw.vehicle.v1`; stage B normalises it and enforces the Mumbai geofence, so its records show up in
+`rejected_by_reason.OUT_OF_REGION` or as `PROBE-*` vehicles. Tests: `tests/test_probe_adapter.py`.

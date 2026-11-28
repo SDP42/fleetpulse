@@ -94,3 +94,9 @@ reports `runtime=condense`; otherwise `Kafka · live`, `degraded` or `Local fail
 `flood.risk` / `security.alert` / `welfare.*` to alerts.v1, `partner.request` (city, insurer) to workflow.v1 and its
 own `pipeline.metrics`. Live tide (`tide.observation`, Open-Meteo Marine) enters on raw.context.v1. See
 [features/pulse-city.md](features/pulse-city.md).
+
+**Prebuilt Condense connector: `probe-telematics`** (Library → Data Simulator → Telematics, 1 record / 2 s). Publishes
+third-party telematics (`vehicleId`, `location`, `speed`, `rpm`, `engineTemp`, …) to `raw.vehicle.v1`. Stage B of
+`fleetpulse-processor` adapts the schema into our envelope (`vehicle.gps`, `PROBE-<id>`, source
+`condense-data-simulator:telematics`) and applies the Mumbai service-area geofence: in-area probes join crowd sensing;
+out-of-area probes go to `rejected.v1` as `OUT_OF_REGION` (visible in X-Ray's reject counts). Connectors in the workspace: 3 of 10.
