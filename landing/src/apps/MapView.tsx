@@ -6,8 +6,9 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 
 maplibregl.setWorkerUrl(workerUrl)
 import { useEffect, useRef, useState } from 'react'
+import { useTwin, type TwinData } from './twin/useTwin'
 
-export type Van = { vehicle_id: string; lat: number; lon: number; heading: number | null; tone?: string; speed_kph?: number; trip_id?: string | null }
+export type Van = { vehicle_id: string; lat: number; lon: number; heading: number | null; tone?: string; speed_kph?: number; trip_id?: string | null; risk?: number }
 export type Line = { id: string; coords: [number, number][]; color: string; width?: number; dashed?: boolean; opacity?: number }
 export type Point = { id: string; lat: number; lon: number; kind: 'drop' | 'flood' | 'charger' | 'bay' | 'start' | 'issue'; label?: string; tone?: string; onClick?: () => void }
 
@@ -50,7 +51,7 @@ function applyDark(m: MLMap) {
 
 const ARROW = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 19-7-4-7 4z"/></svg>`
 
-export function MapView({ theme = 'dark', vans = [], lines = [], points = [], selected, onSelect, fit, center = [72.88, 19.08], zoom = 11.3, pitch = 0, follow }: {
+export function MapView({ theme = 'dark', vans = [], lines = [], points = [], selected, onSelect, fit, center = [72.88, 19.08], zoom = 11.3, pitch = 0, follow, twin }: {
   theme?: keyof typeof STYLES
   vans?: Van[]
   lines?: Line[]
@@ -62,6 +63,8 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
   zoom?: number
   pitch?: number
   follow?: string | null
+  /** City Twin overlay (deck.gl): trails, risk hexes, charger/bay columns, flood cells */
+  twin?: TwinData
 }) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<MLMap | null>(null)
@@ -71,6 +74,7 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
   const headings = useRef(new Map<string, number>())
   const pending = useRef<() => void>(() => {})
   const [loading, setLoading] = useState(true)
+  useTwin(map, !loading, vans, twin)
 
   useEffect(() => {
     const m = new maplibregl.Map({ container: el.current!, style: STYLES[theme], center, zoom, pitch, attributionControl: { compact: true } })
