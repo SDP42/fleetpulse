@@ -69,6 +69,13 @@ def validate(raw: Any) -> dict[str, Any]:
         raise Rejected("OVER_CAPACITY", "occupied + held exceeds capacity")
     if et == "charger.status" and p["occupied_ports"] > p["total_ports"]:
         raise Rejected("OVER_CAPACITY", "occupied_ports exceeds total_ports")
+    if et == "customer.reschedule":
+        if not p.get("delivery_id") or not p.get("new_deadline"):
+            raise Rejected("MISSING_FIELD", "customer.reschedule needs delivery_id and new_deadline")
+        try:
+            parse_time(str(p["new_deadline"]))
+        except Exception:
+            raise Rejected("BAD_TIME", "new_deadline must be RFC 3339 with timezone") from None
     if et == "driving.event" and p.get("kind") not in ("harsh_brake", "harsh_accel", "overspeed"):
         raise Rejected("BAD_ENUM", "driving.event kind invalid")
     out = dict(raw)

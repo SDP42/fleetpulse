@@ -136,6 +136,16 @@ class Processor:
             return [tid]
         if et == "action.review":
             return self._apply_action(ev)
+        if et == "customer.reschedule":
+            # the customer accepted a later slot: the promise itself changes (new deadline), audited via parents
+            tid = next((k for k, t in self.trips.items() if t["delivery_id"] == p.get("delivery_id")), None)
+            if not tid or not self.trips[tid]["plan"]:
+                return []
+            t = self.trips[tid]
+            t["plan"]["deadline"] = parse_time(p["new_deadline"])
+            t["customer_reschedule"] = {"new_deadline": p["new_deadline"], "option": p.get("option"), "at": ev["event_time"]}
+            t["parents"].append(ev["event_id"])
+            return [tid]
         return []
 
     def _cite(self, tids: list[str], ev: dict) -> list[str]:
@@ -358,7 +368,7 @@ class Processor:
                      "components": {k: (None if val is None else round(val, 3)) for k, val in res.components.items()},
                      "weights": {k: round(w, 3) for k, w in res.weights.items()}, "critical": critical},
             "reason_codes": sorted(set(reasons)), "candidates": candidates, "choice": choice or None,
-            "last_action": t.get("last_action"),
+            "last_action": t.get("last_action"), "customer_reschedule": t.get("customer_reschedule"),
             "state_version": t["version"], "feature_as_of": trigger["event_time"], "trigger_event": trigger["event_type"],
             "missing_inputs": missing, "freshness_status": "provisional" if provisional else "fresh",
             "model_or_rule_version": RULE_VERSION, "config_version": CONFIG_VERSION,

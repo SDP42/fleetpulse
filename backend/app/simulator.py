@@ -19,7 +19,7 @@ from .hub import hub
 
 INPUT_TOPIC = {"vehicle": "raw.vehicle.v1", "driving": "raw.vehicle.v1", "delivery": "raw.ops.v1",
                "action": "raw.ops.v1", "road": "raw.infra.v1", "zone": "raw.infra.v1", "charger": "raw.infra.v1",
-               "weather": "raw.infra.v1"}
+               "weather": "raw.infra.v1", "customer": "raw.ops.v1"}
 
 
 def input_topic(event_type: str) -> str:

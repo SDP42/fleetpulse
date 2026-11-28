@@ -12,7 +12,7 @@ ENVELOPE_REQUIRED = ("schema_version", "event_id", "event_type", "event_time", "
 INPUT_TYPES = {
     "vehicle.gps", "vehicle.health", "vehicle.ev", "driving.event",
     "delivery.plan", "delivery.status", "road.status", "zone.status",
-    "charger.status", "action.review", "weather.rain",
+    "charger.status", "action.review", "weather.rain", "customer.reschedule",
 }
 
 
