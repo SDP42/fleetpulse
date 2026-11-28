@@ -15,3 +15,8 @@
 - **Reduced motion:** with `prefers-reduced-motion` there are no particles and the scene renders on demand.
 
 The pipeline status pill under the headline links to X-Ray and states the measured reason when not live.
+
+## ⌘K command palette
+Press ⌘K (Ctrl+K), or use "Jump to…" in the header, to reach any app, partner clone, experience, delivery (opens `/ops?trip=…`,
+which selects it and flies the camera to it) or van. You can also fire a Scenario Lab trigger (overheat, flood, rain,
+charger offline, road closure, harsh braking); triggers go into the raw topics and through Condense like any other input.

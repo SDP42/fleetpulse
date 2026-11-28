@@ -112,3 +112,4 @@ disclosed static frontend.
 - Ecosystem Theatre (/theatre): twin + Condense node, 8 partner tiles, measured beams and latency chips; one-click cascade reached 6 partners in 0.1–2.3 s ([features/ecosystem-theatre.md](features/ecosystem-theatre.md)).
 - P0-2b: /track has no horizontal scroll at 375 px and shows a privacy circle; /driver draws the road the van is driving from its position; /insights charts are seeded from the event log (no empty cards).
 - /hub is now City at a glance: a live three.js Condense core (stage rings lit by pipeline.metrics, real-record particles) beside live app tiles with tickers and sparklines, the clone ecosystem and the experiences.
+- ⌘K command palette (apps, clones, experiences, deliveries, vans, Scenario Lab triggers); /ops?trip= deep link selects and flies to the delivery.
