@@ -92,3 +92,11 @@ disclosed static frontend.
   (5-way race → one hold), predictive maintenance (time to threshold), promise engine (keepable windows).
 - Live demo: 11-beat narrated simulation driven by live numbers; live pipeline visualiser animating real events.
 - `docs/EXPLAINER.md`: the hackathon brief, our problem, solution and every feature in plain language.
+
+## Sat 28 Nov 17:10 – · v2 "One stream, a whole city" (plan: docs/next/)
+- Diagnosed the "Kafka · local failover" pill: raw topics grow (+206 records / 12 s) but `outliers_processor-v1` has
+  **no members**, so no transform is consuming; the API's in-process copy was correctly covering. Deploying the
+  transform in the Condense workspace is the fix (needs the workspace sign-in).
+- The transform now publishes `pipeline.metrics` (per-stage counts, p50/p95, rejects by reason, runtime) to state.v1
+  every 5 s; `/api/pipeline/live` adds topic end offsets and consumer-group lag; the header pill has three honest
+  states with a measured reason ([features/pipeline-status.md](features/pipeline-status.md)).

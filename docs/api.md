@@ -55,3 +55,13 @@ Generated from the FastAPI app (`backend/app/main.py`); interactive docs at `htt
 | POST | `/sandbox/ocpi/2.2.1/commands/RESERVE_NOW` | Clone: OCPI 2.2.1 ReserveNow |
 | POST | `/sandbox/yard/v1/holds` | Clone: bay & yard manager hold (conflict-aware) |
 | GET | `/sandbox/{kind}/inbox` | What a partner clone has received |
+
+
+## Pipeline status (v2)
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/api/pipeline/live` | transform-reported `pipeline.metrics` (per runtime), per-topic end offsets, consumer-group lag/members, and the status below |
+| GET | `/api/health` → `pipeline` | `{state: live|degraded|failover|local, label, reason, age_s, runtime, processor_lag, processor_members}` |
+
+See [features/pipeline-status.md](features/pipeline-status.md).

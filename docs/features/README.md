@@ -4,7 +4,7 @@ Each page: **problem → who benefits → how it works → where in the code →
 
 | Area | Features |
 |---|---|
-| Core pipeline | [Stream engine](stream-engine.md) · [Risk model](risk-model.md) · [Recovery options & constraints](recovery-options.md) · [Dispatcher action loop](action-loop.md) · [Lineage](lineage.md) |
+| Core pipeline | [Stream engine](stream-engine.md) · [Pipeline status & metrics](pipeline-status.md) · [Risk model](risk-model.md) · [Recovery options & constraints](recovery-options.md) · [Dispatcher action loop](action-loop.md) · [Lineage](lineage.md) |
 | Decision support | [Counterfactual replay](counterfactual.md) · [SLA evidence pack](evidence-pack.md) · [Surge digital twin](surge-twin.md) · [Promise engine](promise-engine.md) |
 | Operations planning | [Smart charging](smart-charging.md) · [Bay booking](bay-booking.md) · [Predictive maintenance](predictive-maintenance.md) |
 | Showing it | [Live demo & simulation](demo-director.md) |
