@@ -48,10 +48,43 @@ RULES: dict[str, list[tuple[str, float | None, float | None, bool]]] = {
 }
 
 
+# Service area for third-party probes (Mumbai Metropolitan Region, generous box)
+REGION = {"lat": (18.85, 19.40), "lon": (72.70, 73.20)}
+
+
+def adapt_telematics(raw: dict[str, Any]) -> dict[str, Any]:
+    """Stage B adapter for Condense's prebuilt Data Simulator (Telematics): its own schema
+    ({vehicleId, timestamp, location{lat,lon}, speed, rpm, engineTemp, ...}) becomes our envelope.
+    Inside the service area it is an anonymised probe fix (vehicle.gps, PROBE-<id>) that the crowd-sensing
+    logic can use; outside it, the probe is dead-lettered with OUT_OF_REGION (geofence). Nothing is relocated."""
+    from datetime import datetime, timezone
+    vid = str(raw.get("vehicleId"))
+    loc = raw.get("location") or {}
+    try:
+        ts = datetime.fromtimestamp(float(raw.get("timestamp")), timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        raise Rejected("BAD_TIME", "telematics timestamp must be epoch seconds") from None
+    lat, lon = loc.get("lat"), loc.get("lon")
+    env = {"schema_version": "1.0", "event_id": f"TLM-{vid}-{int(ts.timestamp())}", "event_type": "vehicle.gps",
+           "event_time": iso(ts), "source": "condense-data-simulator:telematics", "entity_id": f"PROBE-{vid}",
+           "vehicle_id": f"PROBE-{vid}", "payload": {"lat": lat, "lon": lon, "speed_kph": raw.get("speed"),
+                                                      "probe": "third-party telematics (Condense Data Simulator)",
+                                                      "rpm": raw.get("rpm"), "engine_temp_c": raw.get("engineTemp")}}
+    if not all(isinstance(v, (int, float)) for v in (lat, lon)):
+        raise Rejected("MISSING_FIELD", "telematics location.lat/lon required")
+    if not (REGION["lat"][0] <= lat <= REGION["lat"][1] and REGION["lon"][0] <= lon <= REGION["lon"][1]):
+        e = Rejected("OUT_OF_REGION", f"probe at ({lat:.3f}, {lon:.3f}) is outside the Mumbai service area")
+        e.normalized = env  # keep identifiers for the dead letter
+        raise e
+    return env
+
+
 def validate(raw: Any) -> dict[str, Any]:
     """Return a normalized copy of the event or raise Rejected."""
     if not isinstance(raw, dict):
         raise Rejected("NOT_OBJECT", "event must be a JSON object")
+    if "schema_version" not in raw and "vehicleId" in raw and "location" in raw:
+        raw = adapt_telematics(raw)  # prebuilt Condense connector → our envelope
     for k in ENVELOPE_REQUIRED:
         if raw.get(k) in (None, ""):
             raise Rejected("MISSING_ENVELOPE", f"{k} is required")
@@ -98,6 +131,7 @@ def validate(raw: Any) -> dict[str, Any]:
 def dead_letter(raw: Any, err: Rejected) -> dict[str, Any]:
     """Sanitized rejection record: keep identifiers, never copy the payload body."""
     src = raw if isinstance(raw, dict) else {}
+    src = getattr(err, "normalized", None) or src
     return {
         "event_type": "rejected",
         "source_event_id": src.get("event_id"),
