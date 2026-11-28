@@ -183,7 +183,7 @@
 .fp-ai { padding: 9px 12px; border-radius: 10px; margin-bottom: 6px; background: rgba(255,255,255,.035); border-left: 3px solid #65e8cb; }
 .fp-ai.s-pending_approval { border-left-color: #f0a434; background: rgba(240,164,52,.07); }
 .fp-ai.s-undo_window { border-left-color: #9fd8ff; }
-.fp-ai.s-rejected, .fp-ai.s-undone { opacity: .55; border-left-color: #5f7a8c; }
+.fp-ai.s-rejected, .fp-ai.s-undone, .fp-ai.s-expired { opacity: .55; border-left-color: #5f7a8c; }
 .fp-ai header { display: flex; gap: 8px; align-items: center; } .fp-ai header em { margin-left: auto; font-style: normal; font-size: 11px; color: #8aa3b5; }
 .fp-ai p { margin: 3px 0; color: #c3d3de; } .fp-ai > small { color: #8aa3b5; } .fp-ai .esc { color: #f0a434; }
 .fp-cd { font: 600 11px 'JetBrains Mono', monospace; color: #9fd8ff; }

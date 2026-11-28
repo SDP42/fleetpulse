@@ -7,7 +7,7 @@ const TIERS = [
   ['autonomous', 'Done automatically', 'Internal, reversible, no money or legal effect'],
 ];
 const STATUS = { executed: 'done', undo_window: 'undo window', pending_approval: 'awaiting approval', approved: 'approved',
-  rejected: 'rejected', undone: 'undone' };
+  rejected: 'rejected', undone: 'undone', expired: 'expired — no longer needed' };
 
 const root = document.createElement('section');
 root.className = 'fp-auto';
