@@ -56,6 +56,20 @@ button {
   inset: 0;
   z-index: 0;
 }
+/* readability scrim: darkens the left reading column and the bottom edge */
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(3, 8, 15, 0.82) 0%, rgba(3, 8, 15, 0.45) 45%, rgba(3, 8, 15, 0.1) 75%),
+    linear-gradient(0deg, rgba(3, 8, 15, 0.7), transparent 35%);
+}
+.lede,
+.hero-sub,
+.h-display {
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.65);
+}
 
 main {
   position: relative;
