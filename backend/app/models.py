@@ -86,3 +86,24 @@ class Outbox(Base):
     payload: Mapped[dict] = mapped_column(JSON)
     sent: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class AutomationRun(Base):
+    """One automation decision: what fired, at which tier, and what happened to it."""
+
+    __tablename__ = "automation_run"
+    __table_args__ = (UniqueConstraint("run_id", "dedupe_key"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(32), index=True)
+    rule: Mapped[str] = mapped_column(String(48), index=True)
+    tier: Mapped[str] = mapped_column(String(24))
+    escalated_by: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(24), index=True)  # executed|undo_window|pending_approval|approved|rejected|undone|expired
+    target: Mapped[str] = mapped_column(String(48))
+    summary: Mapped[str] = mapped_column(String(300))
+    dedupe_key: Mapped[str] = mapped_column(String(120))
+    payload: Mapped[dict] = mapped_column(JSON)
+    execute_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    decided_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
