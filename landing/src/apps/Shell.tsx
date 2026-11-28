@@ -40,7 +40,7 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
         </nav>
         <span className="fp-live" title={kafka ? `Kafka prefix ${kafka.prefix}: ${kafka.produced} produced, ${kafka.consumed} consumed` : 'Local pipeline'}>
           <Gauge size={14} />
-          {kafka ? <span className="chip live">Condense Kafka</span> : <span className="chip">Local</span>}
+          {kafka ? (kafka.fallback ? <span className="chip warn" title="No Condense output for 8 s — showing the identical local processor until Kafka delivers again">Kafka · local failover</span> : <span className="chip live">Condense Kafka</span>) : <span className="chip">Local</span>}
           <span className={`fp-dot ${live.connected ? (stale ? 'stale' : 'on') : 'off'}`} />
           <span className="mono">{health?.sim?.clock_ist ?? '—'}</span>
         </span>

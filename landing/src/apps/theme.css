@@ -4,7 +4,6 @@ body:has(.fp) {
   background: #0b1118;
 }
 /* FleetPulse persona apps — two light regimes chosen by use scene (see .impeccable/surfaces/persona-apps.md). */
-@import 'maplibre-gl/dist/maplibre-gl.css';
 
 .fp {
   --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -498,3 +497,8 @@ body:has(.fp) {
 
 .map-loading { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; align-content: center; gap: 10px; color: var(--muted); font-size: 13px; background: var(--bg); pointer-events: none; }
 .map-loading .skel { width: 140px; height: 6px; }
+
+/* idle vans: quiet dots so 40+ vehicles stay readable; labels only for working, flagged or selected vans */
+.van.idle { width: 14px; height: 14px; border-width: 2px; opacity: 0.75; }
+.van.idle svg, .van.idle .van-label { display: none; }
+.van.idle:hover .van-label { display: block; top: 16px; }

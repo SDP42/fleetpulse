@@ -34,11 +34,20 @@ def health():
     return {"live": True, "ready": True, "sim": sim.status(), "ws_clients": len(hub.clients), "kafka": kafka}
 
 
+_ml_cache: dict[tuple, dict] = {}
+
+
 def _ml(state: dict) -> dict | None:
-    """Learned second opinion beside the rules; never replaces them."""
+    """Learned second opinion beside the rules; never replaces them. Cached per (run, trip, state version)."""
     from ..ml import models
+    key = (sim.run_id, state.get("trip_id"), state.get("state_version"))
+    if key in _ml_cache:
+        return _ml_cache[key]
     try:
-        return models.predict(state, models.context_from(sim.processor, state))
+        if len(_ml_cache) > 4000:
+            _ml_cache.clear()
+        _ml_cache[key] = models.predict(state, models.context_from(sim.processor, state))
+        return _ml_cache[key]
     except Exception as e:  # model unavailable must not break the dispatcher view
         return {"error": type(e).__name__}
 

@@ -72,13 +72,13 @@ def city_live():
 
 
 @router.get("/city/news")
-def city_news(q: str = "Mumbai (traffic OR waterlogging OR flooding OR accident OR \"road closed\" OR monsoon)"):
+def city_news(q: str = "Mumbai (traffic OR waterlogging OR flooding OR accident OR monsoon)"):
     """Live news that affects city traffic, from the GDELT DOC 2.0 API (free, no key; links go to the publishers)."""
     def go():
         try:
             r = httpx.get("https://api.gdeltproject.org/api/v2/doc/doc",
                           params={"query": f"{q} sourcelang:english", "mode": "artlist", "maxrecords": 25, "format": "json",
-                                  "sort": "datedesc", "timespan": "3d"}, headers=UA, timeout=12)
+                                  "sort": "datedesc", "timespan": "3d"}, headers=UA, timeout=15)
             r.raise_for_status()
             arts = r.json().get("articles", [])
         except (httpx.HTTPError, ValueError):
@@ -92,7 +92,11 @@ def city_news(q: str = "Mumbai (traffic OR waterlogging OR flooding OR accident 
             out.append({"title": title, "url": a.get("url"), "domain": a.get("domain"), "seen": a.get("seendate"),
                         "tags": [k for k, ws in tags.items() if any(w in tl for w in ws)]})
         return {"source": "GDELT DOC 2.0 (gdeltproject.org)", "articles": out}
-    return _cached(f"news:{q}", 600, go)
+    key = f"news:{q}"
+    out = _cached(key, 600, go)
+    if out["source"] == "fallback":  # don't keep a failure for 10 minutes
+        _cache[key] = (time.time() - 540, out)
+    return out
 
 
 @router.get("/safety/overview")

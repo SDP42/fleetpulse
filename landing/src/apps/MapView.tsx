@@ -1,12 +1,13 @@
 // MapLibre map with live vans (heading-rotated), route lines, hotspots and points. Keyless OpenFreeMap styles.
 import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
 import type { LngLatBoundsLike, Map as MLMap } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 
 maplibregl.setWorkerUrl(workerUrl)
 import { useEffect, useRef, useState } from 'react'
 
-export type Van = { vehicle_id: string; lat: number; lon: number; heading: number | null; tone?: string; speed_kph?: number }
+export type Van = { vehicle_id: string; lat: number; lon: number; heading: number | null; tone?: string; speed_kph?: number; trip_id?: string | null }
 export type Line = { id: string; coords: [number, number][]; color: string; width?: number; dashed?: boolean; opacity?: number }
 export type Point = { id: string; lat: number; lon: number; kind: 'drop' | 'flood' | 'charger' | 'bay' | 'start' | 'issue'; label?: string; tone?: string; onClick?: () => void }
 
@@ -106,7 +107,7 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
       }
       mk.setLngLat([v.lon, v.lat])
       const d = mk.getElement()
-      d.className = `van ${v.tone || ''} ${selected === v.vehicle_id ? 'sel' : ''}`
+      d.className = `van ${v.tone || ''} ${selected === v.vehicle_id ? 'sel' : ''} ${v.trip_id === null && !v.tone && selected !== v.vehicle_id ? 'idle' : ''}`
       d.setAttribute('aria-label', `${v.vehicle_id}${v.speed_kph != null ? `, ${Math.round(v.speed_kph)} km/h` : ''}`)
       const svg = d.querySelector('svg') as SVGElement | null
       if (svg) svg.style.transform = `rotate(${v.heading ?? 0}deg)`

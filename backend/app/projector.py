@@ -56,11 +56,20 @@ async def record_input(run_id: str, topic: str, ev: dict[str, Any]) -> None:
                                 "payload": ev.get("payload")})
 
 
+_ml_last: dict[str, float] = {}
+
+
 def _ml_emit(run_id: str, trip: dict[str, Any]) -> None:
-    """Score each new trip state with the ML models and publish the prediction to the ml topic."""
+    """Score trip states with the ML models and publish to the ml topic — at most once per trip per 10 s
+    (predictions barely move between consecutive telemetry ticks; scoring every tick starved the event loop)."""
+    import time
     from .config import settings
     if settings.mode != "kafka":
         return
+    k = f"{run_id}:{trip['trip_id']}"
+    if time.time() - _ml_last.get(k, 0) < 10:
+        return
+    _ml_last[k] = time.time()
     try:
         from .kafka_bridge import emit
         from .ml import models

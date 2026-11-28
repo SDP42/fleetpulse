@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 import logging
 import threading
 from typing import Any
@@ -65,10 +66,17 @@ class Bridge:
 
         def run() -> None:
             from . import projector
+            from confluent_kafka import OFFSET_END, TopicPartition
             c = Consumer({**base_conf(), "group.id": f"{settings.kafka_prefix}app-state-v1", "enable.auto.commit": False,
                           "auto.offset.reset": "latest"})
-            c.subscribe([settings.kafka_prefix + t for t in OUTPUTS])
-            log.info("consuming %s", OUTPUTS)
+            # Direct partition assignment at the live end: no group rebalance, so an app restart resumes instantly.
+            parts = []
+            for t in OUTPUTS:
+                md = c.list_topics(settings.kafka_prefix + t, timeout=10)
+                for pid in md.topics[settings.kafka_prefix + t].partitions:
+                    parts.append(TopicPartition(settings.kafka_prefix + t, pid, OFFSET_END))
+            c.assign(parts)
+            log.info("consuming %s (%d partitions, assigned at end)", OUTPUTS, len(parts))
             while not self.stop.is_set():
                 msgs = c.consume(num_messages=100, timeout=1.0)
                 for m in msgs:
@@ -87,14 +95,10 @@ class Bridge:
                     try:
                         fut.result(timeout=10)
                         self.stats["consumed"] += 1
+                        self.stats["last_consumed_at"] = time.time()
                     except Exception as e:  # keep consuming; the record is logged in stats
                         self.stats["errors"] += 1
                         self.stats["last_error"] = f"projector: {type(e).__name__}"
-                if msgs:
-                    try:
-                        c.commit(asynchronous=False)
-                    except Exception as e:
-                        self.stats["last_error"] = f"commit: {e}"
             c.close()
 
         self.thread = threading.Thread(target=run, name="kafka-consumer", daemon=True)

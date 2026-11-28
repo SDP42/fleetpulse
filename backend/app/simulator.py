@@ -91,7 +91,15 @@ class Simulator:
             # The local processor only keeps a raw telemetry cache (positions, battery) for maps; its outputs are discarded.
             from .kafka_bridge import bridge
             bridge.produce(topic, str(ev.get("vehicle_id") or ev.get("entity_id")), ev)
-            self.processor.handle(ev)
+            outs = self.processor.handle(ev)
+            # Failover: if Condense hasn't delivered outputs for 8 s, project the identical local processor's outputs
+            # so operators never stare at an empty screen. Marked in /api/health; Kafka takes over when it flows again.
+            import time as _t
+            stale = _t.time() - bridge.stats.get("last_consumed_at", 0) > 8
+            bridge.stats["fallback"] = stale
+            if stale:
+                for out_topic, _key, out in outs:
+                    await projector.project(self.run_id, out_topic, out)
             return
         outs = self.processor.handle(ev)
         t1 = time.perf_counter()
