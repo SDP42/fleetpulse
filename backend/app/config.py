@@ -16,7 +16,7 @@ class Settings(BaseSettings):
 
     kafka_bootstrap: str = ""
     kafka_prefix: str = ""
-    kafka_security_protocol: str = "SASL_SSL"
+    kafka_security_protocol: str = "SASL_PLAINTEXT"
     kafka_sasl_mechanism: str = "SCRAM-SHA-512"
     kafka_username: str = ""
     kafka_password: str = ""

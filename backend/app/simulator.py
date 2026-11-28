@@ -85,6 +85,13 @@ class Simulator:
         t0 = time.perf_counter()
         topic = input_topic(ev.get("event_type", ""))
         await projector.record_input(self.run_id, topic, ev)
+        if settings.mode == "kafka":
+            # Inputs go to Condense; trip state comes back on the output topics (kafka_bridge consumer).
+            # The local processor only keeps a raw telemetry cache (positions, battery) for maps; its outputs are discarded.
+            from .kafka_bridge import bridge
+            bridge.produce(topic, str(ev.get("vehicle_id") or ev.get("entity_id")), ev)
+            self.processor.handle(ev)
+            return
         outs = self.processor.handle(ev)
         t1 = time.perf_counter()
         for out_topic, _key, out in outs:

@@ -22,9 +22,16 @@ from .simulator import sim
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(engine)
-    if settings.mode == "local" and settings.sim_autostart:
+    if settings.mode == "kafka":
+        import asyncio
+        from .kafka_bridge import bridge
+        bridge.start_consumer(asyncio.get_running_loop(), lambda: sim.run_id)
+    if settings.sim_autostart:
         sim.ensure_running()
     yield
+    if settings.mode == "kafka":
+        from .kafka_bridge import bridge
+        bridge.close()
     if sim.task:
         sim.task.cancel()
 

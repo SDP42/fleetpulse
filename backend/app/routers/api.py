@@ -26,7 +26,12 @@ def _run(r: str) -> str:
 
 @router.get("/health")
 def health():
-    return {"live": True, "ready": True, "sim": sim.status(), "ws_clients": len(hub.clients)}
+    from ..config import settings
+    kafka = None
+    if settings.mode == "kafka":
+        from ..kafka_bridge import bridge
+        kafka = {"prefix": settings.kafka_prefix, **bridge.stats}
+    return {"live": True, "ready": True, "sim": sim.status(), "ws_clients": len(hub.clients), "kafka": kafka}
 
 
 def _ml(state: dict) -> dict | None:
