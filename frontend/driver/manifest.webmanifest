@@ -1,0 +1,10 @@
+{
+  "name": "FleetPulse Driver",
+  "short_name": "FP Driver",
+  "start_url": "/app/driver/",
+  "scope": "/app/driver/",
+  "display": "standalone",
+  "background_color": "#050d16",
+  "theme_color": "#0c2033",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c2033"><title>FleetPulse Driver</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<style>
+  :root { --n:#0c2033; --m:#65e8cb; --t:#008c83; --a:#f0a434; --r:#e5484d; --iv:#f4f2eb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 Inter, system-ui, sans-serif; background: #050d16; color: var(--iv); }
+  header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px;
+    background: var(--n); border-bottom: 1px solid rgba(101,232,203,.2); }
+  header b { display: flex; gap: 8px; align-items: center; }
+  select { font: inherit; color: var(--iv); background: #12304a; border: 1px solid rgba(101,232,203,.3); border-radius: 10px; padding: 6px 10px; }
+  main { padding: 14px 16px 120px; max-width: 520px; margin: 0 auto; }
+  .card { padding: 16px; border-radius: 18px; background: rgba(255,255,255,.05); margin-bottom: 12px; border: 1px solid rgba(255,255,255,.06); }
+  .big { font: 700 34px/1.1 'Space Grotesk', Inter, sans-serif; }
+  .label { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #8aa3b5; }
+  .row { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
+  .late { color: var(--a); } .good { color: var(--m); }
+  .warn { border-color: rgba(240,164,52,.5); background: rgba(240,164,52,.1); }
+  .handoff { border-color: rgba(101,232,203,.6); background: rgba(101,232,203,.1); }
+  .chips span { display: inline-block; margin: 4px 4px 0 0; padding: 3px 9px; border-radius: 99px; background: rgba(255,255,255,.08); font-size: 12px; }
+  nav.report { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    background: rgba(12,32,51,.97); border-top: 1px solid rgba(101,232,203,.2); }
+  nav.report button { padding: 12px 4px; border-radius: 14px; border: 0; font: 600 12px Inter, sans-serif; color: var(--iv); background: #17395a; min-height: 64px; cursor: pointer; }
+  nav.report button span { display: block; font-size: 22px; }
+  nav.report button:active { transform: scale(.96); }
+  .toast { position: fixed; left: 50%; bottom: 110px; translate: -50% 0; padding: 10px 16px; border-radius: 12px; background: var(--m); color: #03231d; font-weight: 600; opacity: 0; transition: opacity .3s; }
+  .toast.on { opacity: 1; }
+  small { color: #8aa3b5; }
+</style>
+</head>
+<body>
+<header><b><img src="icon.svg" width="24" alt=""> Driver</b><select id="vid" aria-label="Vehicle"><option>EV-07</option><option>EV-02</option><option>EV-03</option><option>EV-05</option><option>V-03</option></select></header>
+<main id="root" aria-live="polite">Loading…</main>
+<nav class="report" aria-label="Report a problem (only when stopped)">
+  <button data-k="road_blocked"><span>🚧</span>Road blocked</button>
+  <button data-k="bay_full"><span>🅿️</span>Bay full</button>
+  <button data-k="flooding"><span>🌊</span>Flooding</button>
+  <button data-k="vehicle_issue"><span>🔧</span>Vehicle issue</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sel = document.getElementById('vid'), root = document.getElementById('root'), toast = document.getElementById('toast');
+sel.value = localStorage.getItem('fp.driver') || 'EV-07';
+sel.onchange = () => { localStorage.setItem('fp.driver', sel.value); load(); };
+function say(t) { toast.textContent = t; toast.classList.add('on'); setTimeout(() => toast.classList.remove('on'), 2600); }
+async function load() {
+  const d = await (await fetch('/api/driver/' + sel.value)).json();
+  const a = d.assignment;
+  root.innerHTML = `
+    ${d.handoffs.map((h) => `<div class="card handoff"><div class="label">Handoff order</div><div class="big">${h.role === 'hand over the load' ? 'Hand over' : 'Pick up'} ${esc(h.trip_id)}</div>
+      <p>${h.role === 'hand over the load' ? `Meet ${esc(h.to)} at the agreed point and transfer the load.` : `Collect the load from ${esc(h.from)}, then continue the delivery.`}</p><small>${esc(h.summary)}</small></div>`).join('')}
+    ${a ? `<div class="card ${a.late_min > 0 ? 'warn' : ''}"><div class="label">Current delivery · ${esc(a.delivery_id)}</div>
+      <div class="big">${esc(a.eta)} <small>ETA</small></div>
+      <div class="row"><span>Due ${esc(a.due)}</span><b class="${a.late_min > 0 ? 'late' : 'good'}">${a.late_min > 0 ? '+' + a.late_min + ' min' : 'on time'}</b></div>
+      <div class="row"><span>${esc(a.customer)}</span><span>${esc(a.load)}</span></div>
+      <div class="row"><span>Bay: ${esc(a.bay)}</span><span>${a.remaining_km} km left</span></div>
+      <div class="chips">${a.reasons.map((r) => `<span>${esc(r.replaceAll('_', ' ').toLowerCase())}</span>`).join('')}</div></div>`
+      : '<div class="card"><div class="label">No active delivery</div><p>Stand by for a dispatch.</p></div>'}
+    ${d.hazards_on_route.length ? `<div class="card warn"><div class="label">Hazard on your route</div><p>🌊 ${d.hazards_on_route.map(esc).join(', ')} — follow the alternate route from dispatch.</p></div>` : ''}
+    ${d.battery.soc_pct != null ? `<div class="card"><div class="label">Battery</div><div class="row"><b>${d.battery.soc_pct}%</b><span class="${d.battery.temp_c >= 45 ? 'late' : ''}">${d.battery.temp_c ?? '—'} °C</span></div></div>` : ''}
+    <p><small>${esc(d.safety_note)} · ${esc(d.clock_ist)} IST (simulated)</small></p>`;
+}
+document.querySelector('nav.report').addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b || !confirm('Send report: ' + b.textContent.trim() + '?\nOnly report when the vehicle is stopped.')) return;
+  const r = await (await fetch(`/api/driver/${sel.value}/report`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: b.dataset.k }) })).json();
+  say(r.accepted ? 'Reported — dispatch can see it' : 'Could not send report');
+  setTimeout(load, 800);
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>
