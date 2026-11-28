@@ -105,3 +105,4 @@ disclosed static frontend.
 - Fixed a CPU-starvation bug: scikit-learn/OpenMP thread pools spun on every core (≈290 % CPU) for single-row
   predictions, so `/api/runs/current/fleet` took 22 s and screens showed empty panels. Thread pools are now 1;
   the same call takes 0.06 s.
+- Pipeline X-Ray (/xray): live particles per record, transform-measured stage panels, real offsets and group lag, event inspector ([features/pipeline-xray.md](features/pipeline-xray.md)).

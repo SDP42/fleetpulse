@@ -65,3 +65,4 @@ Generated from the FastAPI app (`backend/app/main.py`); interactive docs at `htt
 | GET | `/api/health` → `pipeline` | `{state: live|degraded|failover|local, label, reason, age_s, runtime, processor_lag, processor_members}` |
 
 See [features/pipeline-status.md](features/pipeline-status.md).
+| GET | `/api/runs/{run}/events/{event_id}` | one event as received plus the derived states/alerts that cite it (X-Ray inspector) |
