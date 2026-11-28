@@ -235,7 +235,7 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
     const go = () => m.fitBounds(b as LngLatBoundsLike, { padding: { top: 60, bottom: 60, left: 60, right: 60 }, duration: 1100, maxZoom: 15 })
     if (ready.current) go()
     else m.once('load', go)
-  }, [JSON.stringify(fit?.[0]), JSON.stringify(fit?.at(-1)), fit?.length])
+  }, [JSON.stringify(fit?.[0]), JSON.stringify(fit?.at(-1)), fit?.length, loading])
 
   return <div ref={el} className={`map map-${theme} ${loading ? '' : 'ready'}`}>{loading && <div className="map-loading" role="status"><span className="skel" />Loading live map…</div>}</div>
 }
