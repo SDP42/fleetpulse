@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..features import counterfactual, evidence, insights, partners
+from ..features import counterfactual, evidence, geo, insights, partners
 from ..simulator import sim
 
 router = APIRouter(prefix="/api/runs/{r}")
@@ -79,3 +79,11 @@ def battery_certificate(r: str, vehicle_id: str, db: Session = Depends(get_db)):
 def surge(r: str, demand: float = Query(1.5, ge=1.0, le=3.0), vans: int = Query(5, ge=1, le=40),
           bays: int = Query(2, ge=1, le=20), chargers: int = Query(4, ge=1, le=40)):
     return insights.surge_twin(round(demand, 2), vans, bays, chargers)
+
+
+@router.get("/vehicles/{vehicle_id}/public-chargers")
+def public_chargers(r: str, vehicle_id: str, k: int = Query(5, ge=1, le=20)):
+    gps = (sim.processor.vehicles.get(vehicle_id) or {}).get("gps")
+    if not gps:
+        raise HTTPException(404, "no position for this vehicle yet")
+    return geo.nearest_chargers(gps["lat"], gps["lon"], k)
