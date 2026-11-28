@@ -265,3 +265,6 @@
 .fa-note.ok { background: color-mix(in srgb, var(--live) 10%, var(--panel)); border-color: color-mix(in srgb, var(--live) 35%, transparent); }
 .fa-note.ok b { color: var(--live); }
 .fa-note small { color: var(--muted); }
+.domino { color: var(--faint); font-size: 11.5px; }
+.domino.hit { color: var(--warn); }
+.domino::before { content: '◇ '; }

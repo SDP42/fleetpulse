@@ -130,6 +130,8 @@ export default function Ops() {
                   <div key={c.candidate_id} className={`opt ${c.rank === 1 ? 'best' : ''} ${c.feasible ? '' : 'off'}`}>
                     <div className="oi">{c.feasible ? <CheckCircle2 size={16} className="tone-routine" /> : <XCircle size={16} className="tone-urgent" />}</div>
                     <div className="ot"><b>{c.rank ? `#${c.rank} ` : ''}{c.label}</b><small>ETA {ist(c.eta)} · {c.lateness_min > 0 ? `+${c.lateness_min} min` : 'on time'}{c.extra_km ? ` · +${c.extra_km} km` : ''}</small>
+                      {c.cascade && <small className={`domino ${c.cascade.minutes > 0 ? 'hit' : ''}`} title="Domino View: knock-on delay this option puts on other deliveries (computed in Condense, stage E)">
+                        {c.cascade.minutes > 0 ? `Knock-on: ${c.cascade.affected.join(', ')} +${Math.round(c.cascade.minutes)} min` : 'No knock-on for other deliveries'}</small>}
                       {!c.feasible && <small className="tone-urgent">{c.constraint_checks.filter((x: any) => !x.ok).map((x: any) => `${x.code}: ${x.detail}`).join(' · ')}</small>}</div>
                     {c.feasible && <button className="btn primary" disabled={busy} onClick={() => approve(c)}>Approve</button>}
                   </div>
