@@ -61,7 +61,7 @@ def _pos(vid: str, frac: float) -> tuple[float, float]:
 
 
 def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, duration_s: int = 420,
-             disruption: bool = True) -> list[tuple[float, dict]]:
+             disruption: bool = True, monsoon: bool | None = None) -> list[tuple[float, dict]]:
     """Return a time-ordered event list. disruption=False produces the no-disruption baseline."""
     b = Builder(run_id, start or scenario_start(), seed)
     st = b.start
@@ -144,6 +144,8 @@ def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, 
                                                  "occupied_ports": 4, "queue_count": 3, "effective_kw": 350, "status": "online"})
             b.add(t, "charger.status", "STN-B", {"station_id": "STN-B", "connector_type": "CCS2", "total_ports": 4,
                                                  "occupied_ports": 1, "queue_count": 0, "effective_kw": 150, "status": "online"})
+        if monsoon is None or monsoon:
+            _monsoon(b)
     else:
         for t in (120, 240, 360):
             for zid in ("Z-1", "Z-2"):
@@ -151,6 +153,24 @@ def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, 
                                               "max_vehicle_length_m": 6.0 if zid == "Z-1" else 5.0, "state_version": 2 + t // 60})
     b.items.sort(key=lambda x: x[0])
     return b.items
+
+
+def _monsoon(b: Builder) -> None:
+    """Heavy rain from 10:02; partner-fleet probes crawl through the Kurla LBS low point, then it drains."""
+    for t, mm in ((90, 8.0), (150, 34.0), (240, 52.0), (330, 18.0), (390, 4.0)):
+        b.add(t, "weather.rain", "WARD-L", {"ward": "L (Kurla, synthetic)", "rain_mm_h": mm, "gauge": "SYN-RG-07"})
+    hs = (19.0760, 72.8790)
+    probes = ["PF-21", "PF-34", "PF-47", "PF-58"]
+    for i, vid in enumerate(probes):
+        for t in range(160 + i * 15, 340, 20):
+            jit = b.rnd.uniform(-0.002, 0.002)
+            b.add(t, "vehicle.gps", vid, {"lat": round(hs[0] + jit, 6), "lon": round(hs[1] - jit, 6),
+                                          "speed_kph": round(b.rnd.uniform(3, 8), 1), "segment_id": "SEG-21",
+                                          "position_quality": "good", "probe": "partner-fleet (anonymised)"},
+                  vehicle_id=vid)
+    for t, vid in ((385, "PF-21"), (395, "PF-34"), (405, "PF-47")):
+        b.add(t, "vehicle.gps", vid, {"lat": hs[0], "lon": hs[1], "speed_kph": 28.0, "segment_id": "SEG-21",
+                                      "position_quality": "good", "probe": "partner-fleet (anonymised)"}, vehicle_id=vid)
 
 
 def malformed_samples(run_id: str = "R1") -> list[dict]:
