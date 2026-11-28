@@ -15,6 +15,7 @@ const Energy = lazy(() => import('./apps/pages/Energy'))
 const Safety = lazy(() => import('./apps/pages/Safety'))
 const City = lazy(() => import('./apps/pages/City'))
 const Insights = lazy(() => import('./apps/pages/Insights'))
+const Xray = lazy(() => import('./apps/pages/Xray'))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -34,6 +35,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/safety" element={<Safety />} />
           <Route path="/city" element={<City />} />
           <Route path="/insights" element={<Insights />} />
+          <Route path="/xray" element={<Xray />} />
           <Route path="*" element={<Navigate to="/hub" replace />} />
         </Routes>
       </Suspense>
