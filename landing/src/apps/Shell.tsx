@@ -77,7 +77,7 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
   useEffect(() => {
     let last = 0
     return onLive((m) => {
-      if (m.type !== 'change' || Date.now() - last < 4000) return
+      if (theme !== 'ops' || m.type !== 'change' || Date.now() - last < 4000) return
       const d = m.data, dr = (d.risk_to ?? 0) - (d.risk_from ?? 0)
       if (Math.abs(dr) < 8) return
       last = Date.now()
@@ -103,7 +103,7 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
         </span>
       </header>
       {children}
-      <ToastStack />
+      {theme === 'ops' && <ToastStack />}
       {role && <Assistant key={role} role={role} />}
     </div>
   )
