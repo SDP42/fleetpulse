@@ -1,0 +1,191 @@
+"""Application API (engineering spec p.21). Paths belong to the app, not the Condense management interface."""
+from __future__ import annotations
+
+import uuid
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
+from sqlalchemy import desc, select
+from sqlalchemy.orm import Session
+
+from fleetpulse_processor.reference import STATIONS, VEHICLES, ZONES
+
+from .. import projector
+from ..db import get_db
+from ..hub import hub
+from ..models import Action, Alert, EventLog, Projection
+from ..simulator import sim
+
+router = APIRouter(prefix="/api")
+
+
+def _run(r: str) -> str:
+    return sim.run_id if r in ("current", "latest") else r
+
+
+@router.get("/health")
+def health():
+    return {"live": True, "ready": True, "sim": sim.status(), "ws_clients": len(hub.clients)}
+
+
+@router.get("/runs/{r}/fleet")
+def fleet(r: str, db: Session = Depends(get_db)):
+    run = _run(r)
+    trips = [p.payload for p in db.scalars(select(Projection).where(Projection.run_id == run, Projection.kind == "trip"))]
+    alerts = db.scalars(select(Alert).where(Alert.run_id == run, Alert.status == "open")).all()
+    vehicles = []
+    for vid, ref in VEHICLES.items():
+        st = sim.processor.vehicles.get(vid, {})
+        gps, ev, h = st.get("gps") or {}, st.get("ev") or {}, st.get("health") or {}
+        vehicles.append({"vehicle_id": vid, **{k: ref[k] for k in ("type", "model")},
+                         "lat": gps.get("lat", ref["home"][0]), "lon": gps.get("lon", ref["home"][1]),
+                         "speed_kph": gps.get("speed_kph", 0), "soc_pct": ev.get("soc_pct"),
+                         "battery_temp_c": ev.get("battery_temp_c"), "engine_temp_c": h.get("engine_temp_c"),
+                         "fault_flags": h.get("fault_flags", []),
+                         "trip_id": next((t["trip_id"] for t in trips if t["vehicle_id"] == vid), None)})
+    return {"run_id": run, "as_of": sim.status()["clock_utc"], "cursor": hub.cursor, "sim": sim.status(),
+            "trips": sorted(trips, key=lambda t: -t["risk"]["R"]), "vehicles": vehicles,
+            "open_cases": [{"alert_id": a.alert_id, "trip_id": a.trip_id, "severity": a.severity, "score": a.score,
+                            "opened_at": a.opened_at, **a.payload} for a in alerts],
+            "zones": {z: {**ZONES[z], **(sim.processor.zones.get(z) or {})} for z in ZONES},
+            "stations": {k: {**STATIONS[k], **(sim.processor.stations.get(k) or {})} for k in STATIONS},
+            "roads": sim.processor.roads}
+
+
+@router.get("/runs/{r}/trips/{trip_id}")
+def trip(r: str, trip_id: str, db: Session = Depends(get_db)):
+    run = _run(r)
+    row = db.scalar(select(Projection).where(Projection.run_id == run, Projection.kind == "trip",
+                                             Projection.entity_id == trip_id))
+    if not row:
+        raise HTTPException(404, "trip not found in this run")
+    actions = db.scalars(select(Action).where(Action.run_id == run, Action.trip_id == trip_id)
+                         .order_by(desc(Action.created_at))).all()
+    alerts = db.scalars(select(Alert).where(Alert.run_id == run, Alert.trip_id == trip_id)).all()
+    return {**row.payload, "actions": [_action_dict(a) for a in actions],
+            "alerts": [{"alert_id": a.alert_id, "status": a.status, "severity": a.severity, "score": a.score,
+                        "opened_at": a.opened_at, "updated_at": a.updated_at} for a in alerts]}
+
+
+@router.get("/runs/{r}/trips/{trip_id}/timeline")
+def timeline(r: str, trip_id: str, limit: int = Query(200, le=1000), db: Session = Depends(get_db)):
+    """Evidence timeline: inputs that touched this trip plus derived alerts, oldest first."""
+    run = _run(r)
+    row = db.scalar(select(Projection).where(Projection.run_id == run, Projection.kind == "trip",
+                                             Projection.entity_id == trip_id))
+    vid = row.payload["vehicle_id"] if row else None
+    q = select(EventLog).where(EventLog.run_id == run).where(
+        (EventLog.trip_id == trip_id) | (EventLog.vehicle_id == vid) |
+        EventLog.event_type.in_(["road.status", "zone.status", "charger.status"])
+    ).where(EventLog.topic != "state.v1").order_by(EventLog.event_time).limit(limit)
+    return [{"event_id": e.event_id, "topic": e.topic, "event_type": e.event_type, "entity_id": e.entity_id,
+             "event_time": e.event_time, "trace_id": e.trace_id, "payload": e.payload.get("payload", e.payload)}
+            for e in db.scalars(q)]
+
+
+@router.get("/runs/{r}/events")
+def events(r: str, topic: str | None = None, limit: int = Query(100, le=1000), db: Session = Depends(get_db)):
+    q = select(EventLog).where(EventLog.run_id == _run(r))
+    if topic:
+        q = q.where(EventLog.topic == topic)
+    rows = db.scalars(q.order_by(desc(EventLog.id)).limit(limit))
+    return [{"event_id": e.event_id, "topic": e.topic, "event_type": e.event_type, "entity_id": e.entity_id,
+             "event_time": e.event_time, "payload": e.payload} for e in rows]
+
+
+@router.get("/trace/{trace_id}")
+def trace(trace_id: str, db: Session = Depends(get_db)):
+    """Follow one input through the pipeline: raw event → derived state/alert that cites it."""
+    raw = db.scalar(select(EventLog).where(EventLog.trace_id == trace_id, EventLog.topic.like("raw.%")))
+    derived = db.scalars(select(EventLog).where(EventLog.trace_id == trace_id, EventLog.topic.not_like("raw.%"))).all()
+    return {"input": raw.payload if raw else None, "outputs": [d.payload for d in derived]}
+
+
+@router.get("/metrics")
+def metrics():
+    return {"processor": sim.processor.counters, "topics": projector.stats["by_topic"], "sim": sim.status(),
+            "ws_clients": len(hub.clients), "cursor": hub.cursor}
+
+
+# ------------------------------------------------------------------ commands
+class ActionIn(BaseModel):
+    request_id: str = Field(default_factory=lambda: uuid.uuid4().hex)
+    trip_id: str
+    action_type: Literal["accept", "reject", "acknowledge"] = "accept"
+    candidate_id: str | None = None
+    expected_version: int | None = None
+    actor_alias: str = "dispatcher-1"
+    note: str | None = Field(default=None, max_length=500)
+
+
+def _action_dict(a: Action) -> dict:
+    return {"request_id": a.request_id, "trip_id": a.trip_id, "action_type": a.action_type,
+            "candidate_id": a.candidate_id, "expected_version": a.expected_version, "actor_alias": a.actor_alias,
+            "note": a.note, "status": a.status, "created_at": a.created_at.isoformat()}
+
+
+@router.post("/runs/{r}/actions", status_code=202)
+async def post_action(r: str, body: ActionIn, db: Session = Depends(get_db)):
+    run = _run(r)
+    prior = db.scalar(select(Action).where(Action.request_id == body.request_id))
+    if prior:
+        return _action_dict(prior)  # identical retry returns the prior outcome
+    row = db.scalar(select(Projection).where(Projection.run_id == run, Projection.kind == "trip",
+                                             Projection.entity_id == body.trip_id))
+    if not row:
+        raise HTTPException(404, "trip not found")
+    if body.expected_version is not None and body.expected_version != row.version:
+        raise HTTPException(409, {"reason": "STALE_STATE", "current_version": row.version,
+                                  "message": "Evidence changed — refresh the comparison and choose again."})
+    if body.action_type == "accept":
+        cand = next((c for c in row.payload.get("candidates", []) if c["candidate_id"] == body.candidate_id), None)
+        if not cand:
+            raise HTTPException(422, "candidate not offered for this trip version")
+        if not cand["feasible"]:
+            raise HTTPException(422, {"reason": "INFEASIBLE", "failed": cand["rejected_reasons"]})
+    a = Action(run_id=run, request_id=body.request_id, trip_id=body.trip_id, action_type=body.action_type,
+               candidate_id=body.candidate_id, expected_version=body.expected_version, actor_alias=body.actor_alias,
+               note=body.note, status="accepted")
+    db.add(a)
+    db.commit()
+    sim.inject({"schema_version": "1.0", "event_id": f"ACT-{body.request_id[:12]}", "event_type": "action.review",
+                "source": "fleetpulse-app", "entity_id": body.trip_id, "trip_id": body.trip_id,
+                "vehicle_id": row.payload["vehicle_id"], "trace_id": f"ACT-{body.request_id[:12]}",
+                "payload": {"request_id": body.request_id, "case_id": body.trip_id, "candidate_id": body.candidate_id,
+                            "action": body.action_type, "expected_version": row.version,
+                            "actor_alias": body.actor_alias}})
+    await hub.publish("action", _action_dict(a))
+    return _action_dict(a)
+
+
+class SimIn(BaseModel):
+    op: Literal["pause", "resume", "reset", "speed", "malformed", "baseline"]
+    value: float | None = None
+
+
+@router.post("/sim")
+async def sim_control(body: SimIn):
+    if body.op == "pause":
+        sim.paused = True
+    elif body.op == "resume":
+        sim.paused = False
+    elif body.op in ("reset", "baseline"):
+        sim.reset(disruption=body.op == "reset")
+        sim.ensure_running()
+    elif body.op == "speed" and body.value:
+        sim.speed = max(0.5, min(30.0, body.value))
+    elif body.op == "malformed":
+        sim.inject_malformed()
+    await hub.publish("sim", sim.status())
+    return sim.status()
+
+
+@router.websocket("/ws/changes")
+async def changes(ws: WebSocket, after: int | None = None):
+    await hub.connect(ws, after)
+    try:
+        while True:
+            await ws.receive_text()
+    except WebSocketDisconnect:
+        hub.disconnect(ws)
