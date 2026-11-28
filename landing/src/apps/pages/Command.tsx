@@ -5,6 +5,9 @@ import { MapView, type Line, type Point, type Van } from '../MapView'
 import { Shell } from '../Shell'
 import { ist, useLive, usePoll } from '../api'
 import { runAct, Spark, useHistory, useToast, type Act } from '../ui'
+import { CaseThread } from '../CaseThread'
+import { Automation, Copilot, DemoBar, Dispatch, Pipeline, Trips, Windows } from './command/views'
+import { useSearchParams } from 'react-router-dom'
 import './command.css'
 
 const DOMAINS: Record<string, { label: string; icon: any }> = {
@@ -21,6 +24,8 @@ function age(iso?: string | null, clockIso?: string) {
   return m < 1 ? 'now' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h`
 }
 
+const TABS = [['map', 'Live map'], ['exceptions', 'Exceptions'], ['trips', 'Trips'], ['windows', 'Service windows'], ['dispatch', 'Dispatch'], ['automation', 'Automation'], ['pipeline', 'Live pipeline']] as const
+
 export default function Command() {
   const { data, error } = usePoll<any>('/api/command/issues', 2500, ['alert', 'automation', 'trip', 'command', 'broadcast'])
   const { data: live } = usePoll<any>('/api/geo/live', 2000)
@@ -28,6 +33,10 @@ export default function Command() {
   const { data: health } = usePoll<any>('/api/health', 2000)
   const { data: wx } = usePoll<any>('/api/geo/weather', 300000)
   const stream = useLive()
+  const { data: fleet } = usePoll<any>('/api/runs/current/fleet', 3000, ['trip', 'alert'])
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('view') ?? 'map'
+  const [ask, setAsk] = useState(false)
   const { toast, node } = useToast()
   const [view, setView] = useState<'open' | 'handled' | 'all'>('open')
   const [dom, setDom] = useState<string | null>(null)
@@ -89,7 +98,7 @@ export default function Command() {
 
   return (
     <Shell theme="ops" title="Command">
-      <div className="cmd">
+      <div className={`cmd v-${tab}`}>
         <section className="cmd-bar" aria-label="Situation">
           <div className="cmd-pulse">
             <span className={`cmd-orb ${urgentOpen ? 'crit' : data?.open ? 'warn' : 'ok'}`} aria-hidden />
@@ -115,6 +124,15 @@ export default function Command() {
           </div>
         </section>
 
+        <nav className="cmd-tabs" aria-label="Command views">
+          <div className="cmd-tablist" role="tablist">
+            {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setParams(k === 'map' ? {} : { view: k })}>{l}{k === 'exceptions' && data?.open ? <span className="mono">{data.open}</span> : null}</button>)}
+          </div>
+          <DemoBar health={health} toast={toast} />
+          <button className="btn ask" onClick={() => setAsk(true)}><Sparkles size={14} />Ask FleetPulse</button>
+        </nav>
+
+        {tab === 'map' || tab === 'exceptions' ? <>
         <aside className="cmd-inbox" aria-label="Issue inbox">
           <div className="cmd-inbox-h">
             <div className="seg" role="tablist">
@@ -175,6 +193,7 @@ export default function Command() {
                 ))}
                 {cur.handled && <button className="btn" onClick={() => act({ label: 'Reopen', method: 'POST', path: `/api/command/issues/${cur.id}`, body: { state: 'reopen' } }, cur)}>Reopen</button>}
               </div>
+              {cur.trip_id && <><div className="sec">Case thread · everyone sees this</div><CaseThread tripId={cur.trip_id} viewer="supervisor" compact limit={6} /></>}
               <Link className="cmd-open" to={cur.persona}>Open in the {cur.persona.slice(1)} app <ArrowUpRight size={14} /></Link>
             </>
           )}
@@ -186,7 +205,15 @@ export default function Command() {
             {!stream.feed.length && <li className="muted">Waiting for the first event…</li>}
           </ol>
         </section>
+        </> : <div className="cmd-view">
+          {tab === 'trips' && <Trips fleet={fleet} toast={toast} />}
+          {tab === 'windows' && <Windows fleet={fleet} world={world} />}
+          {tab === 'dispatch' && <Dispatch />}
+          {tab === 'automation' && <Automation toast={toast} />}
+          {tab === 'pipeline' && <Pipeline health={health} />}
+        </div>}
       </div>
+      {ask && <Copilot onClose={() => setAsk(false)} />}
       {node}
     </Shell>
   )

@@ -10,7 +10,40 @@ export type Van = { vehicle_id: string; lat: number; lon: number; heading: numbe
 export type Line = { id: string; coords: [number, number][]; color: string; width?: number; dashed?: boolean; opacity?: number }
 export type Point = { id: string; lat: number; lon: number; kind: 'drop' | 'flood' | 'charger' | 'bay' | 'start' | 'issue'; label?: string; tone?: string; onClick?: () => void }
 
-const STYLES = { dark: 'https://tiles.openfreemap.org/styles/dark', light: 'https://tiles.openfreemap.org/styles/positron', street: 'https://tiles.openfreemap.org/styles/liberty' }
+const STYLES = { dark: 'https://tiles.openfreemap.org/styles/positron', light: 'https://tiles.openfreemap.org/styles/positron', street: 'https://tiles.openfreemap.org/styles/liberty' }
+
+// Dark basemap = OpenFreeMap positron with every colour re-mapped (lightness inverted, cool tint).
+// Done on the style itself, not a CSS filter, so our route lines and markers keep their true colours.
+const ctx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
+function darken(c: string): string {
+  if (!ctx) return c
+  ctx.fillStyle = '#000'
+  ctx.fillStyle = c
+  const v = ctx.fillStyle as string
+  let r: number, g: number, b: number, a = 1
+  if (v.startsWith('#')) { r = parseInt(v.slice(1, 3), 16); g = parseInt(v.slice(3, 5), 16); b = parseInt(v.slice(5, 7), 16) }
+  else { const m = v.match(/[\d.]+/g); if (!m) return c; [r, g, b] = m.slice(0, 3).map(Number); a = m[3] != null ? +m[3] : 1 }
+  const l = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+  const L = 0.06 + (1 - l) * 0.62 // light land -> deep slate, dark text -> light
+  const mix = (base: number) => Math.round(Math.min(255, Math.max(0, base * L * 255)))
+  return `rgba(${mix(0.86)},${mix(0.95)},${mix(1.08)},${a})`
+}
+function mapColors(v: any): any {
+  if (typeof v === 'string') return /^(#|rgb|hsl)/.test(v) ? darken(v) : v
+  if (Array.isArray(v)) return v.map(mapColors)
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mapColors(x)]))
+  return v
+}
+const COLOR_PROPS = ['background-color', 'fill-color', 'fill-outline-color', 'line-color', 'text-color', 'text-halo-color', 'fill-extrusion-color', 'circle-color']
+function applyDark(m: MLMap) {
+  for (const layer of m.getStyle().layers ?? []) {
+    if (layer.id.startsWith('fp-')) continue
+    for (const p of COLOR_PROPS) {
+      const val = (layer as any).paint?.[p]
+      if (val != null) try { m.setPaintProperty(layer.id, p, mapColors(val)) } catch { /* expression we can't map: leave it */ }
+    }
+  }
+}
 
 const ARROW = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 19-7-4-7 4z"/></svg>`
 
@@ -37,6 +70,7 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
   useEffect(() => {
     const m = new maplibregl.Map({ container: el.current!, style: STYLES[theme], center, zoom, pitch, attributionControl: { compact: true } })
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
+    if (theme === 'dark') m.once('style.load', () => applyDark(m))
     m.on('load', () => {
       ready.current = true
       pending.current()
@@ -140,5 +174,5 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
     else m.once('load', go)
   }, [JSON.stringify(fit?.[0]), JSON.stringify(fit?.at(-1)), fit?.length])
 
-  return <div ref={el} className="map" />
+  return <div ref={el} className={`map map-${theme}`} />
 }

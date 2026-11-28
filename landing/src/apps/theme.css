@@ -428,3 +428,9 @@ body:has(.fp) {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* shared section label + muted text (used by every page) */
+.fp .sec { font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); margin: 18px 0 8px; display: flex; gap: 8px; align-items: baseline; }
+.fp .sec:first-child { margin-top: 0; }
+.fp .muted { color: var(--muted); }
+/* OpenFreeMap dark is very dim on most monitors: lift the basemap only (markers are DOM, unaffected) */

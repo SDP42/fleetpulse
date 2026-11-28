@@ -21,7 +21,6 @@ export function usePoll<T = any>(path: string | null, ms = 3000, refreshOn: stri
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<string | null>(null)
   const tick = useLiveTick(refreshOn)
-  const last = useRef(0)
   useEffect(() => {
     if (!path) return
     let alive = true
@@ -29,11 +28,7 @@ export function usePoll<T = any>(path: string | null, ms = 3000, refreshOn: stri
       get<T>(path)
         .then((d) => alive && (setData(d), setError(null)))
         .catch((e) => alive && setError(String(e.message || e)))
-    const now = Date.now()
-    if (now - last.current > 400) {
-      last.current = now
-      load()
-    }
+    load() // immediate (StrictMode re-runs effects; the discarded first result must not delay the page by a full interval)
     const id = setInterval(load, ms)
     return () => {
       alive = false
