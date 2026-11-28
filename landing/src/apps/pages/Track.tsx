@@ -1,7 +1,7 @@
 import { Bell, CalendarClock, Check, CloudRain, Lock, MapPin, Package, ShieldCheck, Truck } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { MapView, type Point } from '../MapView'
+import { MapView, type Line, type Point } from '../MapView'
 import { Shell } from '../Shell'
 import { ist, post, usePoll } from '../api'
 import { useToast } from '../ui'
@@ -30,6 +30,13 @@ export default function Track() {
   const points: Point[] = useMemo(() => [
     ...(t?.drop ? [{ id: 'drop', lat: t.drop.lat, lon: t.drop.lon, kind: 'drop' as const, label: 'Your delivery point' }] : []),
   ], [t?.drop?.lat])
+  // privacy circle (~500 m) instead of an exact van position
+  const lines: Line[] = useMemo(() => {
+    if (!t?.van_approx) return []
+    const { lat, lon } = t.van_approx, r = 0.5 / 111, k = Math.cos((lat * Math.PI) / 180)
+    const ring = Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * 2 * Math.PI; return [lon + (r * Math.cos(a)) / k, lat + r * Math.sin(a)] as [number, number] })
+    return [{ id: 'privacy', coords: ring, color: '#00897b', width: 2, dashed: true, opacity: 0.9 }]
+  }, [t?.van_approx?.lat, t?.van_approx?.lon])
   const fit = t?.drop && t?.van_approx ? [[t.drop.lon, t.drop.lat], [t.van_approx.lon, t.van_approx.lat]] as [number, number][] : null
 
   async function choose(option: string, new_deadline?: string) {
@@ -72,7 +79,7 @@ export default function Track() {
           {t.notice && <div className="trk-notice"><CloudRain size={18} /><span>{t.notice}</span></div>}
 
           <section className="trk-map card">
-            <div className="mapbox"><MapView theme="light" points={points} fit={fit} zoom={12} vans={t.van_approx ? [{ vehicle_id: 'Your van', lat: t.van_approx.lat, lon: t.van_approx.lon, heading: null }] : []} /></div>
+            <div className="mapbox"><MapView theme="street" points={points} lines={lines} fit={fit} zoom={12} /></div>
             <small className="trk-priv"><Lock size={12} /> {t.privacy}</small>
           </section>
 

@@ -1,5 +1,10 @@
-.trk { max-width: 560px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
-.trk-demo { display: grid; gap: 6px; justify-items: start; }
+.trk { max-width: 560px; margin: 0 auto; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow-x: clip; }
+.trk > * { min-width: 0; }
+.trk-demo { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+/* the delivery strip scrolls inside itself; it must never widen the page */
+.trk-demo .seg { display: flex; max-width: 100%; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
+.trk-demo .seg::-webkit-scrollbar { display: none; }
+.trk-demo .seg button { flex: none; white-space: nowrap; scroll-snap-align: start; }
 .trk-demo small { color: var(--faint); font-size: 11.5px; }
 .trk-hero { display: grid; gap: 6px; padding: 18px; }
 .trk-hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
@@ -27,3 +32,5 @@
 .trk-upd { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13.5px; }
 .trk-upd li { display: grid; grid-template-columns: 48px 1fr; gap: 10px; }
 .trk-upd .mono { color: var(--faint); font-size: 12px; padding-top: 2px; }
+.trk-hero p, .trk-hero small { overflow-wrap: anywhere; }
+.trk-map .mapbox { position: relative; }
