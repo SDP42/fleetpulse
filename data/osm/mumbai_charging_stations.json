@@ -1,0 +1,111 @@
+{
+ "source": "OpenStreetMap via Overpass API",
+ "license": "ODbL 1.0",
+ "attribution": "\u00a9 OpenStreetMap contributors",
+ "bbox": [
+  18.89,
+  72.77,
+  19.3,
+  73.1
+ ],
+ "fetched_at": "2026-11-28T05:19:28Z",
+ "count": 8,
+ "stations": [
+  {
+   "osm_id": "node/9215039103",
+   "lat": 19.232958,
+   "lon": 72.976061,
+   "name": "Fortum EV Charger",
+   "operator": "Fortum",
+   "capacity": 1,
+   "sockets": [],
+   "access": null,
+   "fee": "yes",
+   "opening_hours": null
+  },
+  {
+   "osm_id": "node/9252505223",
+   "lat": 19.024524,
+   "lon": 73.013512,
+   "name": "PowerGrid Charging Station",
+   "operator": "PowerGrid",
+   "capacity": null,
+   "sockets": [],
+   "access": "yes",
+   "fee": "yes",
+   "opening_hours": null
+  },
+  {
+   "osm_id": "node/10285406628",
+   "lat": 19.08749,
+   "lon": 73.079632,
+   "name": "Jio-BP",
+   "operator": "Jio-BP",
+   "capacity": 2,
+   "sockets": [],
+   "access": "yes",
+   "fee": null,
+   "opening_hours": null
+  },
+  {
+   "osm_id": "node/10553764693",
+   "lat": 19.159794,
+   "lon": 72.858293,
+   "name": "Unnamed charging station",
+   "operator": null,
+   "capacity": null,
+   "sockets": [],
+   "access": null,
+   "fee": "yes",
+   "opening_hours": null
+  },
+  {
+   "osm_id": "node/10827297703",
+   "lat": 19.067149,
+   "lon": 73.007534,
+   "name": "Mahavitaran",
+   "operator": "Mahavitaran",
+   "capacity": null,
+   "sockets": [],
+   "access": "yes",
+   "fee": "yes",
+   "opening_hours": null
+  },
+  {
+   "osm_id": "node/13629431945",
+   "lat": 18.904885,
+   "lon": 72.804655,
+   "name": "Unnamed charging station",
+   "operator": null,
+   "capacity": null,
+   "sockets": [],
+   "access": "permissive",
+   "fee": null,
+   "opening_hours": null
+  },
+  {
+   "osm_id": "node/14158954590",
+   "lat": 19.146307,
+   "lon": 72.833653,
+   "name": "Unnamed charging station",
+   "operator": null,
+   "capacity": null,
+   "sockets": [],
+   "access": null,
+   "fee": null,
+   "opening_hours": null
+  },
+  {
+   "osm_id": "node/14197852532",
+   "lat": 19.130234,
+   "lon": 72.831411,
+   "name": "Unnamed charging station",
+   "operator": null,
+   "capacity": null,
+   "sockets": [],
+   "access": null,
+   "fee": null,
+   "opening_hours": null
+  }
+ ]
+}
