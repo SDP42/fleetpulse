@@ -141,7 +141,7 @@ export default function Twin3D({ parts, selected, onPick }: { parts: Part[]; sel
   const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   return (
     <div className="tw">
-      <Canvas shadows camera={{ position: [5.2, 2.9, 5.4], fov: 34 }} dpr={[1, 2]} onPointerMissed={() => onPick('')}
+      <Canvas shadows camera={{ position: [6.6, 3.3, 7.0], fov: 34 }} dpr={[1, 2]} onPointerMissed={() => onPick('')}
         gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}>
         <color attach="background" args={['#0a0d10']} />
         <fog attach="fog" args={['#0a0d10', 9, 18]} />
@@ -163,7 +163,7 @@ export default function Twin3D({ parts, selected, onPick }: { parts: Part[]; sel
             minDepthThreshold={0.4} maxDepthThreshold={1.3} color="#0f1317" metalness={0.4} mirror={0.4} />
         </mesh>
         <ContactShadows position={[0, 0.002, 0]} scale={9} blur={2.2} opacity={0.7} far={2.5} resolution={512} color="#000000" />
-        <OrbitControls enablePan={false} minDistance={4.5} maxDistance={11} maxPolarAngle={Math.PI / 2.08} autoRotate={!selected && !reduce} autoRotateSpeed={0.5} />
+        <OrbitControls target={[0, 1.2, 0]} enablePan={false} minDistance={5} maxDistance={13} maxPolarAngle={Math.PI / 2.08} autoRotate={!selected && !reduce} autoRotateSpeed={0.5} />
       </Canvas>
       <div className="tw-tools">
         <button className={`chip ${xray ? 'live' : ''}`} onClick={() => setXray((x) => !x)} aria-pressed={xray}>{xray ? 'X-ray on' : 'X-ray off'}</button>
