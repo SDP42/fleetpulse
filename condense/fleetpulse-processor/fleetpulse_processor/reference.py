@@ -58,3 +58,17 @@ TRIPS: dict[str, dict] = {
 }
 
 BACKUP_HANDOFF_MIN = 5
+
+# Synthetic monsoon waterlogging hotspots (illustrative locations, radius in metres).
+HOTSPOTS: dict[str, dict] = {
+    "HS-KURLA-LBS": {"name": "LBS Marg low point, Kurla (synthetic)", "lat": 19.0760, "lon": 72.8790, "radius_m": 700,
+                     "baseline_speed_kph": 35},
+    "HS-SION-CIRCLE": {"name": "Sion circle underpass (synthetic)", "lat": 19.0436, "lon": 72.8642, "radius_m": 600,
+                       "baseline_speed_kph": 30},
+    "HS-MILAN-SUBWAY": {"name": "Milan subway (synthetic)", "lat": 19.0896, "lon": 72.8410, "radius_m": 500,
+                        "baseline_speed_kph": 30},
+}
+# Which hotspots lie on each trip's planned route
+TRIP_HOTSPOTS: dict[str, list[str]] = {"TR-11": ["HS-KURLA-LBS"], "TR-09": [], "TR-14": ["HS-SION-CIRCLE"]}
+HAZARD_MIN_VEHICLES = 3
+HAZARD_SPEED_RATIO = 0.3
