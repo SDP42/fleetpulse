@@ -107,3 +107,17 @@ def test_counterfactual_shows_acting_beats_waiting():
     assert r["best"]["candidate"] == "reassign:EV-02"
     assert r["minutes_saved"] > 10
     assert r["baseline"]["candidate"] == "wait"
+
+
+def test_fleet_crowd_senses_waterlogging_and_flags_routed_trip():
+    p, s, alerts = run(300)
+    opened = [a for a in alerts if a["event_type"] == "city.hazard_opened"]
+    assert opened and opened[0]["entity_id"] == "HS-KURLA-LBS"
+    assert opened[0]["payload"]["distinct_vehicles"] >= 3 and opened[0]["payload"]["rain_mm_h"] >= 20
+    assert "WATERLOGGING_HAZARD" in s["TR-11"]["reason_codes"]
+    assert any(c["candidate_id"] == "alt_route" and c["feasible"] for c in s["TR-11"]["candidates"])
+
+
+def test_hazard_clears_when_traffic_flows_again():
+    _, _, alerts = run(420)
+    assert any(a["event_type"] == "city.hazard_cleared" for a in alerts)
