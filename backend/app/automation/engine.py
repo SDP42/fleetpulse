@@ -49,6 +49,26 @@ async def _fire(run_id: str, key: str, target: str, summary: str, dedupe: str, p
         s.refresh(row)
         out = _dict(row)
     await hub.publish("automation", out)
+    if status == "executed":
+        await _effect(out)
+    elif status == "pending_approval":
+        from ..integrations.partners import webhook
+        await webhook(f"🟠 FleetPulse needs approval: {rule.title} — {summary}")
+
+
+async def _effect(item: dict[str, Any]) -> None:
+    """Carry out the partner-side effect (HTTP call to a clone or real provider) and record the response."""
+    from ..integrations.partners import dispatch
+    result = await dispatch(item["rule"], item["id"], item["payload"])
+    if result is None:
+        return
+    with SessionLocal() as s:
+        a = s.get(AutomationRun, item["id"])
+        a.payload = {**a.payload, "partner": result}
+        a.updated_at = _now()
+        s.commit()
+        out = _dict(a)
+    await hub.publish("automation", out)
 
 
 # ---------------------------------------------------------------------- triggers
@@ -125,10 +145,10 @@ async def _trip(run_id: str, t: dict[str, Any]) -> None:
         cid = c["candidate_id"]
         if cid.startswith("alt_bay:") and current_wait - c["wait_min"] > 5:
             await _fire(run_id, "bay_soft_hold", tid, f"Soft-hold {cid.split(':')[1]} for {t['delivery_id']} "
-                        f"(saves {current_wait - c['wait_min']:.0f} min wait)", tid, {"candidate": cid}, signals)  # one bay hold per trip
+                        f"(saves {current_wait - c['wait_min']:.0f} min wait)", tid, {"candidate": cid, "trip_id": tid}, signals)  # one bay hold per trip
         if cid.startswith("charge:") and "LOW_RESERVE" in t["reason_codes"]:
             await _fire(run_id, "charger_soft_hold", tid, f"Soft-hold {cid.split(':')[1]} for {t['vehicle_id']} "
-                        f"(arrival charge {t.get('arrival_soc_pct')}% < reserve)", tid, {"candidate": cid}, signals)
+                        f"(arrival charge {t.get('arrival_soc_pct')}% < reserve)", tid, {"candidate": cid, "trip_id": tid}, signals)
             break  # best-ranked feasible charger only; one hold per trip
     top = next((c for c in cands if c.get("rank") == 1), None)
     if top and top["candidate_id"].startswith("reassign:") and band in ("high", "urgent"):
@@ -150,6 +170,7 @@ async def tick() -> None:
         out = [_dict(a) for a in due]
     for o in out:
         await hub.publish("automation", o)
+        await _effect(o)
 
 
 async def decide(run_id_id: int, decision: str, actor: str) -> dict[str, Any]:
@@ -174,6 +195,8 @@ async def decide(run_id_id: int, decision: str, actor: str) -> dict[str, Any]:
                     "payload": {"request_id": f"auto-{run_id_id}", "candidate_id": p["candidate_id"], "action": "accept",
                                 "expected_version": None, "actor_alias": actor}})
     await hub.publish("automation", out)
+    if decision == "approve":
+        await _effect(out)
     return out
 
 
