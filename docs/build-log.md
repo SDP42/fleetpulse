@@ -107,3 +107,4 @@ disclosed static frontend.
   the same call takes 0.06 s.
 - Pipeline X-Ray (/xray): live particles per record, transform-measured stage panels, real offsets and group lag, event inspector ([features/pipeline-xray.md](features/pipeline-xray.md)).
 - Sandbox City: transform fans out `partner.request` to workflow.v1; seven fictional clones (/c/*) are separate consumer groups whose replies go back through stages B/E ([features/sandbox-city.md](features/sandbox-city.md)).
+- Fixed panels jumping under the map at 110–150 % browser zoom (drawer header moved below the map at ≤1180 px): fluid side panels on /ops, /command, /city; twin legend collapses to icons on narrow maps.

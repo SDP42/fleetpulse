@@ -15,3 +15,7 @@
 .twin-legend button.on { color: var(--ink); background: color-mix(in srgb, var(--sel) 14%, transparent); border-color: color-mix(in srgb, var(--sel) 30%, transparent); }
 .twin-legend button:focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
 @media (max-width: 640px) { .twin-title { display: none; } .twin-legend button { padding: 0 8px; } }
+
+/* narrow maps (browser zoom, small laptops): icons only, never wrap over the map */
+.ops-map, .cmd-map, .ct-map, .en-map { container-type: inline-size; }
+@container (max-width: 620px) { .twin-legend { flex-wrap: nowrap; } .twin-legend button { font-size: 0; gap: 0; padding: 0 8px; } .twin-legend button svg { width: 15px; height: 15px; } .twin-title { display: none; } }
