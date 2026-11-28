@@ -1,0 +1,12 @@
+# Language statistics hints for GitHub Linguist
+*.py                  linguist-language=Python
+*.ts                  linguist-language=TypeScript
+*.tsx                 linguist-language=TSX
+landing/package-lock.json linguist-generated=true
+frontend/assets/**    linguist-vendored=true
+docs/**               linguist-documentation=true
+data/**               linguist-generated=true
+* text=auto eol=lf
+*.webp binary
+*.mp4  binary
+*.joblib binary
