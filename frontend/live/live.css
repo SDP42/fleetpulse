@@ -1,7 +1,7 @@
 /* FleetPulse live dock — overlays every workspace without touching page layout. */
 .fp-dock {
   --n: #0c2033; --m: #65e8cb; --t: #008c83; --a: #f0a434; --r: #e5484d; --iv: #f4f2eb;
-  position: fixed; right: 18px; bottom: 18px; z-index: 900;
+  position: fixed; right: 18px; bottom: 18px; z-index: 5000; isolation: isolate;
   font: 13px/1.4 Inter, system-ui, sans-serif; color: var(--iv);
 }
 .fp-tab {
@@ -94,7 +94,7 @@
 .fp-fresh { color: #5f7a8c; font-size: 11.5px; margin: 10px 0 0; }
 .fp-empty { color: #5f7a8c; }
 
-.fp-toasts { position: fixed; top: 76px; right: 18px; z-index: 950; display: grid; gap: 8px; width: min(380px, 90vw); }
+.fp-toasts { position: fixed; top: 76px; right: 18px; z-index: 5001; display: grid; gap: 8px; width: min(380px, 90vw); }
 .fp-toast { display: flex; gap: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(12,32,51,.96); color: #f4f2eb;
   border-left: 3px solid #65e8cb; box-shadow: 0 10px 30px rgba(0,0,0,.35); font: 13px Inter, sans-serif; animation: fpToast .45s cubic-bezier(.2,.8,.2,1); transition: opacity .5s, transform .5s; }
 .fp-toast.warn { border-left-color: #f0a434; } .fp-toast.warn b { color: #f0a434; }
