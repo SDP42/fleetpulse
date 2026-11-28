@@ -49,3 +49,8 @@
 @media (prefers-reduced-motion: reduce) { .hb2-x-anim span { animation: none; opacity: .6; } .hb2-tile { transition: none; } }
 @media (max-width: 1000px) { .hb2 { grid-template-columns: 1fr; height: auto; } .hb2-hero { height: 62vh; border-right: 0; border-bottom: 1px solid var(--line); } .hb2-side { overflow: visible; } }
 @media (max-width: 520px) { .hb2-hero-text { padding: 20px 16px; } .hb2-side { padding: 16px; } .hb2-exp { grid-template-columns: 1fr; } }
+/* never let a tall column stretch tiles: every block keeps its content height whatever the viewport or data state */
+.hb2-side > * { align-self: start; }
+.hb2-exp, .hb2-tiles, .hb2-clones { align-items: start; }
+.hb2-x { align-content: start; height: auto; }
+.hb2-x small { align-self: end; }
