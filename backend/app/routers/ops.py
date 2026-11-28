@@ -71,3 +71,22 @@ def maintenance_prognosis(db: Session = Depends(get_db)):
 def promise_quote(lat: float = 19.0596, lon: float = 72.8295, service_min: float = 6.0, zone_wait_min: float = 0.0):
     """Quote a keepable delivery window for a new order at (lat, lon)."""
     return promise.quote(lat, lon, service_min, zone_wait_min)
+
+
+@router.post("/demo/start")
+async def demo_start():
+    """Start the narrated judge demo (resets the scenario)."""
+    from ..features import demo
+    return demo.start()
+
+
+@router.post("/demo/stop")
+async def demo_stop():
+    from ..features import demo
+    return demo.stop()
+
+
+@router.get("/demo")
+def demo_status():
+    from ..features import demo
+    return demo.status()
