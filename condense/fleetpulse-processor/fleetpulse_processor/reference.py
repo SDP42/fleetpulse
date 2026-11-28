@@ -72,3 +72,18 @@ HOTSPOTS: dict[str, dict] = {
 TRIP_HOTSPOTS: dict[str, list[str]] = {"TR-11": ["HS-KURLA-LBS"], "TR-09": [], "TR-14": ["HS-SION-CIRCLE"]}
 HAZARD_MIN_VEHICLES = 3
 HAZARD_SPEED_RATIO = 0.3
+
+
+# ---------------------------------------------------------------- scaled city fleet (deterministic, synthetic)
+from .fleet_scale import EXTRA_SEGMENTS, EXTRA_TRIPS, EXTRA_VEHICLES, EXTRA_ZONES, HUBS  # noqa: E402
+
+for _v in ("EV-07", "EV-02", "EV-03", "EV-05", "V-03"):
+    VEHICLES[_v]["hub"] = "H-BKC"  # the canonical S1 vans share the BKC/Sion depot
+for _z in ("Z-1", "Z-2"):
+    ZONES[_z] |= {"hub": "H-BKC", "lat": 19.0660, "lon": 72.8680}
+VEHICLES.update(EXTRA_VEHICLES)
+TRIPS.update(EXTRA_TRIPS)
+ZONES.update(EXTRA_ZONES)
+SEGMENTS.update(EXTRA_SEGMENTS)
+for _t in EXTRA_TRIPS:
+    TRIP_HOTSPOTS.setdefault(_t, [])

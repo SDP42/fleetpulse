@@ -32,9 +32,17 @@ def osrm(a, b, alternatives=False):
 
 
 if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "condense" / "fleetpulse-processor"))
+    from fleetpulse_processor.fleet_scale import EXTRA_ROUTES
+    TRIPS.update(EXTRA_ROUTES)
+    old = json.loads(OUT.read_text())["routes"] if OUT.exists() else {}
     out = {"source": "OSRM demo server over OpenStreetMap", "license": "ODbL 1.0", "attribution": "© OpenStreetMap contributors",
            "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "routes": {}}
     for vid, t in TRIPS.items():
+        if vid in old and old[vid]["from"] == t["from"] and old[vid]["to"] == t["to"]:
+            out["routes"][vid] = old[vid]  # unchanged: keep cached geometry, don't re-hit the demo server
+            continue
         d = osrm(t["from"], t["to"])
         r = d["routes"][0]
         out["routes"][vid] = {**t, "distance_km": round(r["distance"] / 1000, 2), "duration_min": round(r["duration"] / 60, 1),

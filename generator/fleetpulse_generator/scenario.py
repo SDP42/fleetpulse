@@ -161,6 +161,8 @@ def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, 
                                                 "aux_voltage_v": 13.8, "fault_flags": ["F101"] if disruption and t >= 260 else []},
                   vehicle_id="V-03")
 
+    _city_fleet(b, duration_s, disruption, dl)
+
     if disruption:
         # 10:01 road slowdown on SEG-12 (three distinct vehicles) + braking cluster
         for t in (60, 120, 180, 240, 300, 360):
@@ -190,6 +192,78 @@ def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, 
                                               "max_vehicle_length_m": 6.0 if zid == "Z-1" else 5.0, "state_version": 2 + t // 60})
     b.items.sort(key=lambda x: x[0])
     return b.items
+
+
+def _city_fleet(b: Builder, duration_s: int, disruption: bool, dl) -> None:
+    """The scaled fleet around S1: 24 more deliveries on real roads, idle vans at hubs, bays, and varied incidents."""
+    from fleetpulse_processor.fleet_scale import EXTRA_SEGMENTS, EXTRA_TRIPS, EXTRA_VEHICLES, EXTRA_ZONES
+    rnd = random.Random(b.rnd.random())
+    for tid, t in EXTRA_TRIPS.items():
+        b.add(0, "delivery.plan", t["delivery_id"], {"delivery_id": t["delivery_id"], "trip_id": tid, "vehicle_id": t["vehicle_id"],
+                                                     "deadline": dl(t["deadline_min"]), "remaining_km": t["remaining_km"],
+                                                     "service_min": t["service_min"], "status": "en_route"},
+              vehicle_id=t["vehicle_id"], trip_id=tid, delivery_id=t["delivery_id"])
+    # a few approach roads jam (each confirmed by >=3 distinct probes), the rest flow
+    jammed = set(rnd.sample(sorted(EXTRA_SEGMENTS), 5)) if disruption else set()
+    for seg, ref in EXTRA_SEGMENTS.items():
+        b.add(0, "road.status", seg, {"segment_id": seg, "mean_speed_kph": ref["baseline_speed_kph"],
+                                      "baseline_speed_kph": ref["baseline_speed_kph"], "distinct_vehicles": rnd.randint(3, 9)})
+        if seg in jammed:
+            for t in range(rnd.choice((60, 90, 150)), duration_s, 60):
+                b.add(t, "road.status", seg, {"segment_id": seg, "mean_speed_kph": round(ref["baseline_speed_kph"] * rnd.uniform(0.3, 0.55), 1),
+                                              "baseline_speed_kph": ref["baseline_speed_kph"], "distinct_vehicles": rnd.randint(3, 7)})
+    busy_bays = set(rnd.sample(sorted(EXTRA_ZONES), 6)) if disruption else set()
+    for zid, z in EXTRA_ZONES.items():
+        for t in (0, 120, 240, 360):
+            occ = 1 if zid in busy_bays and t >= 120 else 0
+            b.add(t, "zone.status", zid, {"zone_id": zid, "capacity": 1, "occupied": occ, "held": 0,
+                                          "expected_wait_min": rnd.choice((6, 9, 14, 20)) if occ else 0,
+                                          "max_vehicle_length_m": z["max_vehicle_length_m"], "state_version": 1 + t // 60})
+    # energy and health for every scaled vehicle (a couple run hot / low on purpose)
+    hot = set(rnd.sample([v for v, r in EXTRA_VEHICLES.items() if r["type"] == "ev"], 2)) if disruption else set()
+    sick = set(rnd.sample([v for v, r in EXTRA_VEHICLES.items() if r["type"] != "ev"], 2)) if disruption else set()
+    soc = {v: round(rnd.uniform(18, 96), 1) for v, r in EXTRA_VEHICLES.items() if r["type"] == "ev"}
+    moving = {t["vehicle_id"]: (tid, t) for tid, t in EXTRA_TRIPS.items()}
+    driven = {v: 0.0 for v in moving}
+    remaining = {v: t["remaining_km"] for v, (_, t) in moving.items()}
+    speed = {v: rnd.uniform(22, 38) for v in moving}
+    for t in range(0, duration_s + 1, 10):
+        for vid, (tid, trip) in moving.items():
+            seg = next(iter(trip["route_segments"]))
+            slow = seg in jammed and t >= 90
+            spd = max(3.0, (speed[vid] * (0.4 if slow else 1.0)) + rnd.uniform(-4, 4)) if remaining[vid] > 0 else 0.0
+            driven[vid] += spd * 10 / 3600
+            remaining[vid] = max(0.0, remaining[vid] - spd * 10 / 3600 * 1.35)
+            lat, lon = position_at_km(vid, driven[vid])
+            if t:
+                b.add(t, "vehicle.gps", vid, {"lat": round(lat, 6), "lon": round(lon, 6), "speed_kph": round(spd, 1),
+                                              "segment_id": seg, "position_quality": "good"},
+                      vehicle_id=vid, trip_id=tid, delivery_id=trip["delivery_id"])
+            if t and t % 30 == 0:
+                b.add(t, "delivery.status", trip["delivery_id"], {"delivery_id": trip["delivery_id"], "trip_id": tid, "vehicle_id": vid,
+                                                                  "status": "en_route" if remaining[vid] > 0.05 else "completed",
+                                                                  "remaining_km": round(remaining[vid], 2)},
+                      vehicle_id=vid, trip_id=tid, delivery_id=trip["delivery_id"])
+            if disruption and slow and t % 50 == 0 and rnd.random() < 0.35:
+                b.add(t, "driving.event", vid, {"kind": rnd.choice(("harsh_brake", "harsh_brake", "overspeed", "harsh_accel")),
+                                                "severity": round(rnd.uniform(0.35, 0.8), 2), "segment_id": seg, "synthetic_limit_kph": 40},
+                      vehicle_id=vid, trip_id=tid)
+        if t % 30 == 0:
+            for vid, r in EXTRA_VEHICLES.items():
+                if r["type"] == "ev":
+                    if vid in moving:
+                        soc[vid] = max(3.0, round(soc[vid] - rnd.uniform(0.15, 0.45), 2))
+                    temp = 30 + rnd.uniform(-1, 2) + (t / 60) * 0.4 + ((t - 150) / 25 if vid in hot and t > 150 else 0)
+                    b.add(t, "vehicle.ev", vid, {"soc_pct": soc[vid], "usable_kwh": r["usable_kwh"], "battery_temp_c": round(temp, 1),
+                                                 "kwh_per_km": r["kwh_per_km"], "soh_pct": rnd.choice((88, 91, 94, 97)),
+                                                 "soh_source": "synthetic"}, vehicle_id=vid)
+                else:
+                    et = 88 + rnd.uniform(-2, 3) + (min(t, 360) / 360 * 22 if vid in sick else 0)
+                    b.add(t, "vehicle.health", vid, {"profile_id": "diesel-van-v1", "engine_temp_c": round(et, 1),
+                                                     "rpm": rnd.randint(1500, 2400) if vid in moving else 800,
+                                                     "vibration_rms_g": round(0.85 if vid in sick and t > 200 else rnd.uniform(0.3, 0.6), 2),
+                                                     "aux_voltage_v": round(rnd.uniform(13.4, 14.1), 1),
+                                                     "fault_flags": ["P0217"] if vid in sick and t > 280 else []}, vehicle_id=vid)
 
 
 def _monsoon(b: Builder) -> None:

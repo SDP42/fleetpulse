@@ -224,7 +224,10 @@ class Processor:
 
     def _best_zone(self, t: dict) -> str:
         best, best_wait = t["zone_id"], 1e9
+        hub = ZONES.get(t["zone_id"], {}).get("hub")
         for zid in ZONES:
+            if ZONES[zid].get("hub") != hub:
+                continue
             z = self.zones.get(zid)
             if not z:
                 continue
@@ -443,8 +446,9 @@ class Processor:
         out.append(mk("alt_route", f"Alternate route avoiding {alt['avoids']}", travel + wait + service,
                       alt["extra_km"], wait, [energy_check(alt["extra_km"])]))
         # 3. alternate bay
+        hub = ZONES.get(t["zone_id"], {}).get("hub")
         for zid, zref in ZONES.items():
-            if zid == t["zone_id"]:
+            if zid == t["zone_id"] or zref.get("hub") != hub:  # alternate bays only at the same site
                 continue
             zw, fresh = self._zone_wait(zid, now)
             travel0, _ = self._travel_min(t, km)
@@ -467,9 +471,19 @@ class Processor:
                               sref["detour_km"], wait + (opt.get("queue_wait") or 0), checks))
         # 5. reassignment to backups
         busy = {x["vehicle_id"] for x in self.trips.values() if x is not t and x["status"] != "completed"}
-        for bid, bref in VEHICLES.items():
-            if bid == vid:
-                continue
+        here = (self.vehicles.get(vid, {}).get("gps") or {})
+        here = (here.get("lat", ref.get("home", [0, 0])[0]), here.get("lon", ref.get("home", [0, 0])[1]))
+
+        def dist(b: str) -> float:
+            g = self.vehicles.get(b, {}).get("gps") or {}
+            p = (g.get("lat", VEHICLES[b]["home"][0]), g.get("lon", VEHICLES[b]["home"][1]))
+            return ((p[0] - here[0]) * 111) ** 2 + ((p[1] - here[1]) * 105) ** 2
+        # consider 6 backups: idle first, same depot first, then nearest — nobody hands off across the city
+        my_hub = ref.get("hub")
+        pool = sorted((b for b in VEHICLES if b != vid),
+                      key=lambda b: (b in busy, VEHICLES[b].get("hub") != my_hub, dist(b)))[:6]
+        for bid in pool:
+            bref = VEHICLES[bid]
             h, crit, hr = self._health(bid, now)
             bz = self._best_zone(t)
             bw, _ = self._zone_wait(bz, now)

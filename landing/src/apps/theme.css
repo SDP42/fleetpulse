@@ -442,3 +442,8 @@ body:has(.fp) {
 .fp .muted { color: var(--muted); }
 /* OpenFreeMap dark is very dim on most monitors: lift the basemap only (markers are DOM, unaffected) */
 .pin.drop { width: 18px; height: 18px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--crit); box-shadow: 0 0 0 2px var(--panel), var(--shadow); border: 0; }
+
+.cmd-legend { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 12px; padding: 6px 10px; border-radius: 9px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.cmd-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.cmd-legend .pin { width: 10px; height: 10px; border-width: 2px; display: inline-block; position: relative; }
+.cmd-legend .pin::after { display: none; }

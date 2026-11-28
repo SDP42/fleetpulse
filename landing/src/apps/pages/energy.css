@@ -1,0 +1,30 @@
+.en-main { display: grid; grid-template-columns: 300px minmax(0, 1fr) 340px; gap: 14px; min-height: 480px; }
+.en-map { min-height: 480px; }
+.en-list { display: grid; gap: 8px; align-content: start; }
+.en-van { display: grid; gap: 8px; text-align: left; padding: 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid transparent; }
+.en-van.on { border-color: var(--sel); }
+.en-van small { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+.en-van-h { display: flex; justify-content: space-between; font-size: 14px; }
+.en-batt { position: relative; height: 12px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); }
+.en-batt i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; transition: width 0.7s var(--ease); }
+.en-batt em, .en-batt u { position: absolute; top: -4px; bottom: -4px; width: 2px; }
+.en-batt em { background: var(--crit); }
+.en-batt u { background: var(--ink); transition: left 0.7s var(--ease); }
+.en-legend { display: flex; gap: 12px; font-size: 11.5px; color: var(--muted); padding-top: 4px; }
+.en-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.en-legend i { width: 2px; height: 12px; display: inline-block; }
+.l-arr { background: var(--ink); }
+.l-res { background: var(--crit); }
+.en-side { align-self: start; }
+.en-side > .btn { width: 100%; }
+.en-ctrl { margin-left: auto; display: flex; gap: 10px; font-weight: 500; }
+.en-ctrl select { margin-left: 4px; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; font: inherit; }
+.en-gantt { display: grid; gap: 4px; overflow-x: auto; margin-bottom: 10px; }
+.en-row { display: grid; grid-template-columns: 96px repeat(15, minmax(28px, 1fr)) 104px; gap: 3px; align-items: center; font-size: 12.5px; }
+.en-row > span:first-child small { display: block; color: var(--muted); font-size: 11px; }
+.en-axis span { font-size: 10.5px; color: var(--faint); text-align: center; }
+.en-cell { height: 26px; border-radius: 5px; background: var(--panel-2); display: grid; place-items: center; }
+.en-cell.peak { background: color-mix(in srgb, var(--warn) 10%, var(--panel-2)); }
+.en-cell.on { background: var(--live); color: var(--on-live); }
+@media (max-width: 1200px) { .en-main { grid-template-columns: 1fr 1fr; } .en-map { grid-column: 1 / -1; grid-row: 1; } }
+@media (max-width: 700px) { .en-main { grid-template-columns: 1fr; } }

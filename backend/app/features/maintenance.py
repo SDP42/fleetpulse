@@ -57,7 +57,7 @@ def prognosis(db: Session, run_id: str) -> list[dict[str, Any]]:
         if not mine:
             continue
         t0 = _t(mine[0].event_time)
-        key = "engine_temp_c" if ref["type"] == "diesel" else "battery_temp_c"
+        key = "battery_temp_c" if ref["type"] == "ev" else "engine_temp_c"
         temps = [((_t(r.event_time) - t0).total_seconds() / 60, r.payload["payload"].get(key)) for r in mine]
         temps = [(t, v) for t, v in temps if v is not None][-20:]
         vib = [((_t(r.event_time) - t0).total_seconds() / 60, r.payload["payload"].get("vibration_rms_g")) for r in mine]

@@ -101,7 +101,8 @@ def collect() -> list[dict]:
         vid, temp, an = p["vehicle_id"], p.get("temperature") or {}, anomalies.get(p["vehicle_id"], {})
         ttc = temp.get("minutes_to_critical")
         now_pull = p.get("recommended_action") == "pull from service now"
-        if not (now_pull or an.get("flagged")):
+        strong = an.get("flagged") and (an.get("anomaly_score", 0) >= 0.6 or (ttc is not None and ttc < 30))
+        if not (now_pull or strong):  # a mild model flag with no trend toward a threshold is not worth a human's time
             continue
         why = []
         if temp:
