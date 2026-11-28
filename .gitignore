@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+*.db
+*.sqlite3
+
+# node
+node_modules/
+dist/
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/
+
+# ml artifacts (rebuilt by scripts)
+backend/app/ml/artifacts/*.joblib
