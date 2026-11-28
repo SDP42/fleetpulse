@@ -28,14 +28,15 @@ def input_topic(event_type: str) -> str:
 class Simulator:
     def __init__(self) -> None:
         self.task: asyncio.Task | None = None
-        self.reset(run_id="R1", disruption=True)
+        self.reset(disruption=True)
 
     # ---------------------------------------------------------------- control
     def reset(self, run_id: str | None = None, disruption: bool = True, seed: int = 17) -> None:
         if self.task and not self.task.done():
             self.task.cancel()
         self.task = None  # a cancelled task is not "done" until the loop yields; start fresh
-        self.run_id = run_id or f"R{uuid.uuid4().hex[:5].upper()}"
+        # every run gets its own id so replays never collide with persisted history (spec: replay changes run ID)
+        self.run_id = run_id or f"{'S1' if disruption else 'B1'}-{uuid.uuid4().hex[:5].upper()}"
         self.disruption = disruption
         self.seed = seed
         self.start = scenario_start()
