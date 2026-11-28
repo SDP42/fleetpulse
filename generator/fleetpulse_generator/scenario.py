@@ -84,6 +84,21 @@ class Builder:
         return ev
 
 
+def receiver_for(delivery_id: str, deadline: str) -> dict:
+    """Seeded receiver profile for the First-Attempt Guard: when the receiving desk closes, cash on delivery,
+    whether a safe-drop is allowed, and whether the receiver acknowledged the slot. Derived from a hash of the
+    delivery id so the scenario's random stream (and every canonical number) is untouched. Synthetic."""
+    import hashlib
+    from datetime import datetime as _dt, timedelta as _td
+    h = int(hashlib.sha1(delivery_id.encode()).hexdigest()[:8], 16)
+    dl = _dt.fromisoformat(deadline.replace("Z", "+00:00"))
+    if delivery_id == "DL-17":  # canonical: the grocer's receiving dock closes at 10:50, slot not acknowledged
+        return {"closes_at": (dl + _td(minutes=10)).isoformat(), "cod": False, "safe_drop_ok": True, "ack": "none",
+                "note": "receiving dock closes 10 min after the promise"}
+    return {"closes_at": (dl + _td(minutes=5 + (h % 4) * 10)).isoformat(), "cod": h % 5 == 0,
+            "safe_drop_ok": h % 3 != 0, "ack": "confirmed" if h % 2 else "none"}
+
+
 def _pos(vid: str, frac: float) -> tuple[float, float]:
     pts = ROUTES[vid]
     if len(pts) == 1:
@@ -104,13 +119,13 @@ def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, 
 
     # t=0 baseline: plans, infrastructure, vehicle energy
     b.add(0, "delivery.plan", "DL-17", {"delivery_id": "DL-17", "trip_id": "TR-09", "vehicle_id": "EV-07", "deadline": dl(40),
-                                        "remaining_km": 18, "service_min": 5, "status": "en_route"},
+                                        "remaining_km": 18, "service_min": 5, "status": "en_route", "receiver": receiver_for("DL-17", dl(40))},
           vehicle_id="EV-07", trip_id="TR-09", delivery_id="DL-17")
     b.add(0, "delivery.plan", "DL-19", {"delivery_id": "DL-19", "trip_id": "TR-11", "vehicle_id": "EV-03", "deadline": dl(75),
-                                        "remaining_km": 22, "service_min": 6, "status": "en_route"},
+                                        "remaining_km": 22, "service_min": 6, "status": "en_route", "receiver": receiver_for("DL-19", dl(75))},
           vehicle_id="EV-03", trip_id="TR-11", delivery_id="DL-19")
     b.add(0, "delivery.plan", "DL-23", {"delivery_id": "DL-23", "trip_id": "TR-14", "vehicle_id": "EV-05", "deadline": dl(70),
-                                        "remaining_km": 26, "service_min": 5, "status": "en_route"},
+                                        "remaining_km": 26, "service_min": 5, "status": "en_route", "receiver": receiver_for("DL-23", dl(70))},
           vehicle_id="EV-05", trip_id="TR-14", delivery_id="DL-23")
     for seg, base in (("SEG-12", 38), ("SEG-07", 45), ("SEG-21", 40)):
         b.add(0, "road.status", seg, {"segment_id": seg, "mean_speed_kph": base, "baseline_speed_kph": base,
@@ -202,7 +217,8 @@ def _city_fleet(b: Builder, duration_s: int, disruption: bool, dl) -> None:
     for tid, t in EXTRA_TRIPS.items():
         b.add(0, "delivery.plan", t["delivery_id"], {"delivery_id": t["delivery_id"], "trip_id": tid, "vehicle_id": t["vehicle_id"],
                                                      "deadline": dl(t["deadline_min"]), "remaining_km": t["remaining_km"],
-                                                     "service_min": t["service_min"], "status": "en_route"},
+                                                     "service_min": t["service_min"], "status": "en_route",
+                                                     "receiver": receiver_for(t["delivery_id"], dl(t["deadline_min"]))},
               vehicle_id=t["vehicle_id"], trip_id=tid, delivery_id=t["delivery_id"])
     # a few approach roads jam (each confirmed by >=3 distinct probes), the rest flow
     jammed = set(rnd.sample(sorted(EXTRA_SEGMENTS), 5)) if disruption else set()

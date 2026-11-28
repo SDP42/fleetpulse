@@ -16,6 +16,7 @@ from . import RULE_VERSION
 from .contracts import derived, iso, parse_time
 from .hazard import HazardDetector
 from .metrics import StageMeter
+from .first_attempt import FLAG_AT as FIRST_ATTEMPT_FLAG, assess as first_attempt
 from .partners import SAFE_DROP_SERVICE_MIN, PartnerRouter, PartnerState, apply_reply
 from .truth import ChargerTruth
 from .reference import (BACKUP_HANDOFF_MIN, CONFIG_VERSION, PLAN_SPEED_KPH, PROFILES, RESERVE_PCT, STATIONS,
@@ -229,6 +230,8 @@ class Processor:
             if et == "delivery.plan":
                 t["plan"] = {"deadline": parse_time(p["deadline"]), "remaining_km": p["remaining_km"],
                              "service_min": p["service_min"]}
+                if isinstance(p.get("receiver"), dict):
+                    t["receiver"] = p["receiver"]
             else:
                 t["status"] = p.get("status", t["status"])
                 if p.get("remaining_km") is not None and t["plan"]:
@@ -488,12 +491,22 @@ class Processor:
             "valid_until": iso(now + timedelta(seconds=60)), "requires_human_review": True,
             "partner_refs": list(self.partners.refs.get(tid, [])),
         }
+        # First-Attempt Guard: will the first attempt fail (receiver closed, unacknowledged, cash, no safe-drop)?
+        fa = first_attempt(t.get("receiver"), eta, eta_hi, max(0.0, -slack),
+                           t["delivery_id"] in self.partners.safe_drop, bool(t.get("customer_reschedule")))
+        if fa["risk"] is not None:
+            t["fa_peak"] = max(t.get("fa_peak", 0.0), fa["risk"])
+            fa["peak"] = t["fa_peak"]
+            fa["avoided"] = t["fa_peak"] >= FIRST_ATTEMPT_FLAG and fa["status"] == "resolved"
+            if fa["status"] == "flagged":
+                state["reason_codes"] = sorted(set(state["reason_codes"]) | {"FIRST_ATTEMPT_RISK"})
+        state["first_attempt"] = fa
         alert = self._lifecycle(t, now, res.R, critical, state)
         # change suppression: only emit when something a person or partner would act on changed, plus a heartbeat
         sig = (round(res.R), state["risk"]["band"], str(state.get("eta"))[:16], round(state.get("lateness_min") or 0),
                tuple(state.get("reason_codes") or ()), state.get("status"), repr(state.get("choice")),
                tuple((c["candidate_id"], c["feasible"], c.get("rank"), round(c.get("lateness_min") or 0)) for c in state.get("candidates") or ()),
-               state.get("freshness_status"), len(state.get("partner_refs") or ()),
+               state.get("freshness_status"), len(state.get("partner_refs") or ()), (state.get("first_attempt") or {}).get("risk"),
                None if state.get("arrival_soc_pct") is None else round(state["arrival_soc_pct"]), tuple(state.get("missing_inputs") or ()))
         last = t.get("last_emit")
         if not force and alert is None and sig == t.get("last_sig") and last is not None and now - last < STATE_HEARTBEAT:

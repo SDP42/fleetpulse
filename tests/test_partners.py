@@ -35,7 +35,9 @@ def test_dl17_fans_out_to_partners_once():
     full = requests(run(Processor(), 10_000))
     cpo = [r for r in full if r["payload"]["party"] == "cpo"]
     assert any(r["payload"]["delivery_id"] == "DL-17" for r in cpo)  # EV-07 arrives at 9.7 % vs 10 % reserve
-    keys = [(r["payload"]["party"], r["payload"].get("delivery_id"), r["payload"].get("verb"), r["payload"].get("lateness_min")) for r in requests(outs, "chat")]
+    keys = [(r["payload"]["party"], r["payload"].get("delivery_id"), r["payload"].get("verb"),
+             r["payload"].get("lateness_min") if r["payload"].get("verb") == "proactive_delay" else r["payload"].get("first_attempt_risk"))
+            for r in requests(outs, "chat")]
     assert len(keys) == len(set(keys))  # deduplicated per lateness step
 
 

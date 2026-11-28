@@ -143,6 +143,14 @@ class PartnerRouter:
             attribution = "road" if {"ROAD_DELAY", "WATERLOGGING_HAZARD", "ROAD_CLOSED"} & rc else \
                 "consignee site" if {"BAY_WAIT", "ZONE_STALE"} & rc else "carrier"
             out.append(("shipper", {**base, "verb": "sla_update", "attribution": attribution, "reason_codes": state["reason_codes"]}))
+        # First-Attempt Guard: ask the customer before the van arrives, so the first attempt does not fail
+        fa = state.get("first_attempt") or {}
+        prev = self.sent.get(f"chat-fa:{did}")
+        if fa.get("status") == "flagged" and (prev is None or (fa.get("risk") or 0) >= prev + 0.2):
+            self.sent[f"chat-fa:{did}"] = fa.get("risk") or 0  # ask once; again only if the risk climbs further
+            out.append(("chat", {**base, "verb": "pre_arrival_check", "customer": state.get("customer"),
+                                 "window": state.get("eta_interval"), "first_attempt_risk": fa.get("risk"),
+                                 "factors": [f["code"] for f in fa.get("factors", [])], "options": fa.get("options", ["reschedule"])}))
         # Customer chat: proactive message once lateness crosses 10-minute steps
         if late >= 10 and self._once(f"chat:{did}", int(late // 10)):
             out.append(("chat", {**base, "verb": "proactive_delay", "customer": state.get("customer"),
