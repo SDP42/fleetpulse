@@ -17,6 +17,7 @@ const City = lazy(() => import('./apps/pages/City'))
 const Insights = lazy(() => import('./apps/pages/Insights'))
 const Xray = lazy(() => import('./apps/pages/Xray'))
 const Clone = lazy(() => import('./clones'))
+const Theatre = lazy(() => import('./apps/pages/Theatre'))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -38,6 +39,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/insights" element={<Insights />} />
           <Route path="/xray" element={<Xray />} />
           <Route path="/c/:name" element={<Clone />} />
+          <Route path="/theatre" element={<Theatre />} />
           <Route path="*" element={<Navigate to="/hub" replace />} />
         </Routes>
       </Suspense>
