@@ -199,3 +199,22 @@
 .fp-abody i { font-style: normal; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.07); white-space: nowrap; }
 .t-autonomous, .m-real { color: #65e8cb; } .t-auto_with_undo { color: #9fd8ff; } .t-human_required { color: #f0a434; } .t-prohibited { color: #e5484d; }
 .m-sandbox { color: #9fd8ff; }
+.fp-why { display: grid; gap: 4px; margin-bottom: 10px; font-size: 12.5px; color: #c3d3de; }
+.fp-why div { padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.035); }
+.fp-lab { display: flex; gap: 8px; margin: 8px 0; }
+.fp-lab input { flex: 1; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(240,164,52,.35); background: rgba(0,0,0,.25); color: inherit; font: inherit; }
+.fp-lab button, .fp-labgrid button { font: 600 12px Inter, sans-serif; border-radius: 10px; cursor: pointer; }
+.fp-lab button { padding: 0 14px; border: 0; background: #f0a434; color: #1b1203; }
+.fp-labgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fp-labgrid button { text-align: left; padding: 9px 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: #f4f2eb; }
+.fp-labgrid button:hover { background: rgba(240,164,52,.14); }
+.fp-labmsg { padding: 8px 10px; border-radius: 8px; background: rgba(101,232,203,.1); color: #65e8cb; font-size: 12.5px; }
+button.link { background: none; border: 0; color: #65e8cb; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+.fp-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.fp-kpis div { padding: 10px; border-radius: 10px; background: rgba(255,255,255,.04); display: grid; }
+.fp-kpis small { color: #8aa3b5; font-size: 11px; } .fp-kpis b { font: 700 18px 'Space Grotesk', Inter, sans-serif; } .fp-kpis em { font-style: normal; color: #5f7a8c; font-size: 11px; }
+.q-fresh { color: #65e8cb; } .q-late { color: #f0a434; } .q-stale { color: #e5484d; }
+.fp-led { font-size: 12px; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.04); } .fp-led code { color: #9fd8ff; font: 11px 'JetBrains Mono', monospace; } .fp-led small { color: #5f7a8c; }
+.fp-apps { display: grid; gap: 8px; } .fp-apps a { display: block; padding: 12px 14px; border-radius: 12px; text-decoration: none; color: #f4f2eb;
+  background: rgba(101,232,203,.06); border: 1px solid rgba(101,232,203,.2); } .fp-apps a:hover { background: rgba(101,232,203,.14); }
+.fp-apps small { display: block; color: #8aa3b5; }

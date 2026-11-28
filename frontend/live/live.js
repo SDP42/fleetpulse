@@ -3,7 +3,7 @@
 const API = location.origin.includes(':5173') ? 'http://127.0.0.1:8000' : '';
 const WS_URL = (API ? 'ws://127.0.0.1:8000' : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host) + '/api/ws/changes';
 
-const store = { snap: null, cursor: null, connected: false, lastMsgAt: 0, inputs: [], open: false, selTrip: null, busy: false };
+const store = { snap: null, cursor: null, connected: false, lastMsgAt: 0, inputs: [], open: false, selTrip: null, busy: false, changes: {} };
 const listeners = new Set();
 const emit = () => listeners.forEach((f) => f(store));
 export const onLive = (f) => (listeners.add(f), f(store), () => listeners.delete(f));
@@ -60,6 +60,9 @@ function connect() {
     } else if (msg.type === 'sim') {
       if (store.snap.sim?.run_id && store.snap.sim.run_id !== d.run_id) { store.snap.sim = d; return snapshot(); }
       store.snap.sim = d;
+    } else if (msg.type === 'change') {
+      (store.changes[d.trip_id] ||= []).unshift(d);
+      store.changes[d.trip_id].length = Math.min(store.changes[d.trip_id].length, 6);
     } else if (msg.type === 'input') {
       store.inputs.unshift(d);
       store.inputs.length = Math.min(store.inputs.length, 40);
@@ -154,6 +157,7 @@ function detail(t) {
     <div class="fp-codes">${(t.reason_codes || []).map((r) => `<i>${esc(r)}</i>`).join('') || '<i class="ok">NO_ISSUES</i>'}</div>
     <div class="fp-bars">${bars}</div>
     ${choice}
+    ${(store.changes[t.trip_id] || []).length ? `<h4>Why it changed</h4><div class="fp-why">${store.changes[t.trip_id].slice(0, 3).map((c) => `<div><b class="${c.risk_to > c.risk_from ? 'bad' : 'good'}">${c.risk_to > c.risk_from ? '▲' : '▼'}</b> ${esc(c.sentence)}</div>`).join('')}</div>` : ''}
     <h4>Ranked recovery options <small>valid until ${ist(t.valid_until)} · human review required</small></h4>
     <div class="fp-cands">${cands || '<p class="fp-empty">No action needed — continue monitoring.</p>'}</div>
     <p class="fp-fresh">${t.freshness_status === 'fresh' ? 'Evidence fresh' : '⚠ Provisional: ' + esc((t.missing_inputs || []).join(', ') || 'low-confidence inputs')} · ${esc(t.model_or_rule_version)} · as of ${ist(t.feature_as_of)}</p>`;
