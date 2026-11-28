@@ -218,3 +218,42 @@ button.link { background: none; border: 0; color: #65e8cb; text-decoration: unde
 .fp-apps { display: grid; gap: 8px; } .fp-apps a { display: block; padding: 12px 14px; border-radius: 12px; text-decoration: none; color: #f4f2eb;
   background: rgba(101,232,203,.06); border: 1px solid rgba(101,232,203,.2); } .fp-apps a:hover { background: rgba(101,232,203,.14); }
 .fp-apps small { display: block; color: #8aa3b5; }
+
+/* ---------- judge demo ---------- */
+.fp-demo { position: fixed; top: 64px; left: 50%; translate: -50% 0; z-index: 5004; display: flex; gap: 8px; }
+.fp-dbtn { padding: 8px 16px; border-radius: 999px; border: 0; cursor: pointer; font: 700 12.5px Inter, sans-serif; color: #03231d;
+  background: linear-gradient(120deg, #65e8cb, #f0a434); box-shadow: 0 8px 30px rgba(101,232,203,.35); }
+.fp-dbtn.ghost { background: rgba(12,32,51,.92); color: #f4f2eb; border: 1px solid rgba(101,232,203,.4); }
+.fp-demo.running [data-start] { animation: fpPulse 1.6s infinite; }
+.fp-caption { position: fixed; left: 50%; bottom: 84px; translate: -50% 30px; z-index: 5006; width: min(720px, 94vw); padding: 18px 22px 14px;
+  border-radius: 18px; background: rgba(5,13,22,.95); border: 1px solid rgba(101,232,203,.35); box-shadow: 0 30px 80px rgba(0,0,0,.55);
+  color: #f4f2eb; font: 14px/1.5 Inter, sans-serif; opacity: 0; pointer-events: none; transition: opacity .4s, translate .4s; }
+.fp-caption.on { opacity: 1; translate: -50% 0; pointer-events: auto; }
+.fp-cstep { font: 11px 'JetBrains Mono', monospace; letter-spacing: .14em; color: #65e8cb; text-transform: uppercase; }
+.fp-caption h3 { margin: 4px 0 6px; font: 700 24px 'Space Grotesk', Inter, sans-serif; }
+.fp-caption p { margin: 0; color: #c3d3de; } .fp-caption em { color: #9fd8ff; font-style: normal; }
+.fp-cmet { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
+.fp-cmet span { padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.05); display: grid; }
+.fp-cmet small { color: #8aa3b5; font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; } .fp-cmet b { color: #f0a434; }
+.fp-cprog { height: 3px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+.fp-cprog i { display: block; height: 100%; background: linear-gradient(90deg, #008c83, #65e8cb); transition: width .6s; }
+.fp-caption [data-stop] { position: absolute; top: 12px; right: 14px; background: none; border: 1px solid rgba(255,255,255,.2); color: #8aa3b5; border-radius: 8px; padding: 3px 8px; cursor: pointer; font: inherit; font-size: 11px; }
+.fp-spot { outline: 2px solid #f0a434; outline-offset: 4px; border-radius: 10px; transition: outline-color .4s; }
+
+/* ---------- live pipeline ---------- */
+.fp-pipe { position: fixed; left: 50%; top: 110px; translate: -50% 0; z-index: 5005; width: min(1180px, 96vw); display: none;
+  border-radius: 18px; background: rgba(4,12,20,.97); border: 1px solid rgba(101,232,203,.3); box-shadow: 0 30px 90px rgba(0,0,0,.6); color: #f4f2eb; font: 12px Inter, sans-serif; }
+.fp-pipe.on { display: block; }
+.fp-pipe header { display: flex; gap: 12px; align-items: baseline; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.fp-pipe header small { color: #8aa3b5; } .fp-pipe header button { margin-left: auto; background: none; border: 0; color: #8aa3b5; font-size: 16px; cursor: pointer; }
+.fp-pipe svg { width: 100%; display: block; padding: 6px 0; }
+.fp-pipe .pe { fill: none; stroke: rgba(101,232,203,.18); stroke-width: 1.5; }
+.fp-pipe .pn rect { fill: #0c2033; stroke: rgba(255,255,255,.12); }
+.fp-pipe .pn.condense rect { fill: #062a2a; stroke: rgba(101,232,203,.55); }
+.fp-pipe .pn.t rect, .fp-pipe .pn.o rect { fill: #10243a; stroke: rgba(159,216,255,.4); }
+.fp-pipe .pn .l { fill: #f4f2eb; font: 600 11.5px Inter, sans-serif; } .fp-pipe .pn .s { fill: #8aa3b5; font-size: 9.5px; }
+.fp-pipe .cnt { fill: #f0a434; font: 600 10px 'JetBrains Mono', monospace; }
+.fp-pipe .cbox { fill: rgba(101,232,203,.04); stroke: rgba(101,232,203,.35); stroke-dasharray: 5 5; }
+.fp-pipe .clabel { fill: #65e8cb; font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .08em; }
+.fp-pipe .dot { filter: drop-shadow(0 0 4px currentColor); }
+.fp-pipe footer { display: flex; gap: 18px; padding: 8px 16px 12px; font: 12px 'JetBrains Mono', monospace; color: #8aa3b5; }
