@@ -368,10 +368,11 @@ body:has(.fp) {
   border: 2px solid var(--live);
   box-shadow: var(--shadow);
   cursor: pointer;
-  transition: transform 0.2s var(--ease);
+  transition: scale 0.2s var(--ease);
 }
+.van-anchor { cursor: pointer; }
 .van:hover {
-  transform: scale(1.12);
+  scale: 1.12;
 }
 .van svg {
   transition: transform 0.6s var(--ease);
@@ -384,7 +385,7 @@ body:has(.fp) {
 }
 .van.sel {
   border-color: var(--sel);
-  transform: scale(1.18);
+  scale: 1.18;
 }
 .van-label {
   position: absolute;

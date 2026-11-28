@@ -34,8 +34,12 @@ def live():
         g, prev = st.get("gps"), st.get("prev_gps")
         lat, lon = (g["lat"], g["lon"]) if g else (ref["home"][0], ref["home"][1])
         heading = None
-        if g and prev and (prev["lat"], prev["lon"]) != (lat, lon):
-            heading = round(routing.bearing((prev["lat"], prev["lon"]), (lat, lon)))
+        # Only trust a bearing when the van actually moved (> ~12 m) and isn't crawling; otherwise GPS jitter
+        # produces random directions. None tells the map to keep the last good heading.
+        if g and prev and (g.get("speed_kph") or 0) >= 3:
+            moved_m = (((lat - prev["lat"]) * 111_000) ** 2 + ((lon - prev["lon"]) * 105_000) ** 2) ** 0.5
+            if moved_m > 12:
+                heading = round(routing.bearing((prev["lat"], prev["lon"]), (lat, lon)))
         trip_id = next((k for k, t in sim.processor.trips.items() if t["vehicle_id"] == vid), None)
         out.append({"vehicle_id": vid, "type": ref["type"], "lat": lat, "lon": lon, "heading": heading,
                     "speed_kph": (g or {}).get("speed_kph", 0), "soc_pct": (st.get("ev") or {}).get("soc_pct"),

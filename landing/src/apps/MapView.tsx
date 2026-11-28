@@ -138,20 +138,24 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
       seen.add(v.vehicle_id)
       let mk = markers.current.get(v.vehicle_id)
       if (!mk) {
-        const d = document.createElement('div')
-        d.className = 'van'
-        d.innerHTML = `${ARROW}<span class="van-label">${v.vehicle_id}</span>`
-        d.addEventListener('click', () => onSelect?.(v.vehicle_id))
-        mk = new maplibregl.Marker({ element: d }).setLngLat([v.lon, v.lat]).addTo(m)
+        // MapLibre positions markers with a transform on the OUTER element; all visual scaling lives on the inner .van
+        const wrap = document.createElement('div')
+        wrap.className = 'van-anchor'
+        wrap.innerHTML = `<div class="van">${ARROW}<span class="van-label">${v.vehicle_id}</span></div>`
+        wrap.addEventListener('click', () => onSelect?.(v.vehicle_id))
+        mk = new maplibregl.Marker({ element: wrap }).setLngLat([v.lon, v.lat]).addTo(m)
         markers.current.set(v.vehicle_id, mk)
       }
       mk.setLngLat([v.lon, v.lat])
-      const d = mk.getElement()
+      const d = mk.getElement().firstElementChild as HTMLElement
       d.className = `van ${v.tone || ''} ${selected === v.vehicle_id ? 'sel' : ''} ${v.trip_id === null && !v.tone && selected !== v.vehicle_id ? 'idle' : ''}`
       d.setAttribute('aria-label', `${v.vehicle_id}${v.speed_kph != null ? `, ${Math.round(v.speed_kph)} km/h` : ''}`)
       const svg = d.querySelector('svg') as SVGElement | null
-      headings.current.set(v.vehicle_id, v.heading ?? 0)
-      if (svg) svg.style.transform = `rotate(${(v.heading ?? 0) - m.getBearing()}deg)`
+      const prev = headings.current.get(v.vehicle_id)
+      let h = v.heading ?? prev ?? 0 // a stopped van keeps pointing where it was going
+      if (prev != null) h = prev + ((((h - prev) % 360) + 540) % 360) - 180 // shortest turn
+      headings.current.set(v.vehicle_id, h)
+      if (svg) svg.style.transform = `rotate(${h - m.getBearing()}deg)`
       svg?.setAttribute('color', selected === v.vehicle_id ? 'var(--sel)' : v.tone === 'urgent' ? 'var(--crit)' : v.tone === 'high' ? 'var(--warn)' : 'var(--live)')
     }
     for (const [id, mk] of markers.current) if (!seen.has(id)) (mk.remove(), markers.current.delete(id))
