@@ -538,3 +538,33 @@ body:has(.fp) {
 .fp-sw-group a small { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
 .fp-sw-all { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 8px; padding: 10px 8px 2px; margin-top: 4px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted) !important; text-decoration: none; }
 @media (max-width: 760px) { .fp-sw-menu { grid-template-columns: 1fr; position: fixed; top: 58px; left: 12px; right: 12px; width: auto; max-height: calc(100dvh - 80px); overflow-y: auto; } .fp-sep, .fp-brand span, .fp-sw-btn small { display: none; } }
+
+/* ---------------------------------------------------------------- chart kit */
+.ch-empty { color: var(--faint); font-size: 12.5px; padding: 18px 0; text-align: center; }
+.ch-tip { position: absolute; z-index: 5; translate: -50% -100%; pointer-events: none; display: grid; gap: 2px; padding: 6px 9px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 12px; white-space: nowrap; box-shadow: var(--shadow); }
+.ch-tip span { opacity: 0.75; }
+.ch-hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.ch-hbars li { position: relative; display: grid; grid-template-columns: minmax(84px, 38%) 1fr 62px; gap: 10px; align-items: center; font-size: 13px; padding: 2px 0; }
+.ch-hb-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.ch-hb-t { height: 10px; }
+.ch-hb-t i { display: block; height: 100%; border-radius: 0 4px 4px 0; transition: width 0.7s var(--ease); }
+.ch-hb-v { text-align: right; color: var(--muted); }
+.ch-hbars li.on .ch-hb-v { color: var(--ink); }
+.ch-hb-note { position: absolute; right: 0; top: -22px; font-size: 11.5px; color: var(--muted); background: var(--panel); padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line); }
+.ch-cols, .ch-line { margin: 0; display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 8px; row-gap: 6px; }
+.ch-yax { display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: 10.5px; color: var(--faint); transform: translateY(-0.5em); }
+.ch-yax span { line-height: 1; height: 0; }
+.ch-plot { position: relative; }
+.ch-grid { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); }
+.ch-colrow { position: absolute; inset: 0; display: grid; gap: 2px; align-items: end; }
+.ch-col { position: relative; height: 100%; display: flex; align-items: end; justify-content: center; }
+.ch-col i { display: block; width: min(24px, 70%); border-radius: 4px 4px 0 0; transition: height 0.6s var(--ease), opacity 0.15s; }
+.ch-cap { position: absolute; font-size: 11px; color: var(--ink); }
+.ch-col .ch-tip { left: 50%; }
+.ch-xax { grid-column: 2; display: grid; gap: 2px; font-size: 10.5px; color: var(--faint); text-align: center; }
+.ch-xax-line { display: flex; justify-content: space-between; }
+.ch-line svg { display: block; overflow: visible; }
+.ch-dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; translate: -50% -50%; box-shadow: 0 0 0 2px var(--panel); pointer-events: none; }
+.ch-end { position: absolute; right: -4px; translate: 100% -50%; font-size: 11px; color: var(--ink); }
+.ch-line .ch-plot { margin-right: 44px; }
+.ch-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--faint); pointer-events: none; }

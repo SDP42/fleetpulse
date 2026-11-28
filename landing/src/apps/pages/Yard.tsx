@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Shell } from '../Shell'
 import { ist, post, usePoll } from '../api'
 import { useToast } from '../ui'
+import { Columns, STATUS } from '../charts'
 import './yard.css'
 
 const SPAN_MIN = 120
@@ -85,11 +86,7 @@ export default function Yard() {
             <div className="yd-two">
               <div className="card">
                 <h3>Bay utilisation by hour</h3>
-                <div className="yd-bars" role="img" aria-label="Hourly utilisation">
-                  {hub.hourly_utilisation.map((u: number, i: number) => (
-                    <div key={i} className="yd-bar"><i style={{ height: `${u}%` }} className={u > 85 ? 'hot' : ''} /><small className="mono">{String(hub.hours[i]).padStart(2, '0')}</small></div>
-                  ))}
-                </div>
+                <Columns label="Bay utilisation by hour" unit="%" height={150} data={hub.hourly_utilisation.map((u: number, i: number) => ({ x: String(hub.hours[i]).padStart(2, '0'), y: u, tip: `${String(hub.hours[i]).padStart(2, '0')}:00 · ${u}% of bay time in use` }))} tone={(d) => (d.y > 85 ? STATUS.warning : undefined)} />
               </div>
               <div className="card">
                 <h3>Vans assigned to this hub <span className="chip">{hub.arrivals.length}</span></h3>

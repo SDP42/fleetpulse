@@ -1,20 +1,10 @@
 import { Shell } from '../Shell'
 import { usePoll } from '../api'
+import { Columns, HBars, Line, SERIES, STATUS, useSeries } from '../charts'
 import './insights.css'
 
 const REASON: Record<string, string> = { LATE: 'Projected late', ROAD_DELAY: 'Road congestion', BAY_WAIT: 'Bay wait', LOW_RESERVE: 'Battery below reserve', TEMP_SUSTAINED: 'Overheating', VIBRATION: 'Vibration', SAFETY_PATTERN: 'Harsh driving pattern', HAZARD_FLOOD: 'Flooded road', DATA_STALE: 'Stale data', FAULT_CODE: 'Fault code' }
 const BAND = ['routine', 'monitor', 'high', 'urgent']
-
-function Bars({ rows, max, fmt = (v: number) => String(v), tone }: { rows: [string, number][]; max?: number; fmt?: (v: number) => string; tone?: (k: string) => string }) {
-  const m = max ?? Math.max(1, ...rows.map((r) => r[1]))
-  return (
-    <ol className="in-bars">
-      {rows.map(([k, v]) => (
-        <li key={k}><span className="in-bars-k">{k}</span><span className="in-bars-t"><i style={{ width: `${(v / m) * 100}%` }} className={tone?.(k) ?? ''} /></span><span className="mono">{fmt(v)}</span></li>
-      ))}
-    </ol>
-  )
-}
 
 export default function Insights() {
   const { data: s } = usePoll<any>('/api/insights/summary', 5000, ['trip', 'alert'])
@@ -22,9 +12,11 @@ export default function Insights() {
   const { data: health } = usePoll<any>('/api/health', 5000)
   const hubs = Object.entries<any>(s?.by_hub ?? {}).map(([h, v]) => [h.replace('H-', ''), v] as [string, any]).sort((a, b) => b[1].late / b[1].trips - a[1].late / a[1].trips)
   const hist: [number, number][] = s?.lateness_hist ?? []
-  const hMax = Math.max(1, ...hist.map((h) => h[1]))
   const topics = Object.entries<number>(s?.events_by_topic ?? {}).sort((a, b) => b[1] - a[1])
   const auto = s?.automation ?? { tiers: {}, status: {}, total: 0 }
+  const onTime = useSeries(s?.on_time_pct, s?.clock_ist)
+  const prod = useSeries(health?.kafka?.produced, health?.sim?.clock_ist)
+  const rate = prod.slice(1).map((p, i) => ({ x: p.x, y: Math.max(0, p.y - prod[i].y) }))
 
   return (
     <Shell theme="ops" title="Insights">
@@ -43,31 +35,36 @@ export default function Insights() {
         <div className="in-grid">
           <article className="card">
             <h3>Why deliveries are at risk</h3>
-            <Bars rows={Object.entries<number>(s?.reasons ?? {}).map(([k, v]) => [REASON[k] ?? k, v] as [string, number]).slice(0, 9)} />
-            {!Object.keys(s?.reasons ?? {}).length && <div className="empty">No risk drivers yet.</div>}
+            <HBars rows={Object.entries<number>(s?.reasons ?? {}).slice(0, 9).map(([k, v]) => ({ label: REASON[k] ?? k.replace(/_/g, ' ').toLowerCase(), value: v, note: `${v} of ${s?.trips} deliveries` }))} />
           </article>
           <article className="card">
             <h3>Lateness distribution <span className="muted">minutes vs promise</span></h3>
-            <div className="in-hist">
-              {hist.map(([b, n]) => <div key={b} className={b > 0 ? 'late' : ''}><i style={{ height: `${(n / hMax) * 100}%` }} /><small className="mono">{b > 0 ? `+${b}` : b}</small><span className="mono">{n}</span></div>)}
-            </div>
+            <Columns label="Deliveries by minutes late" data={hist.map(([b, n]) => ({ x: b > 0 ? `+${b}` : String(b), y: n, tip: `${n} deliveries ${b > 0 ? `≈${b} min late` : b < 0 ? `≈${-b} min early` : 'on the dot'}` }))} tone={(d) => (d.x.startsWith('+') ? STATUS.warning : STATUS.good)} />
           </article>
           <article className="card">
             <h3>Risk bands now</h3>
-            <Bars rows={BAND.map((b) => [b, s?.risk_bands?.[b] ?? 0] as [string, number])} tone={(k) => k === 'urgent' ? 'crit' : k === 'high' ? 'warn' : k === 'monitor' ? 'sel' : ''} />
+            <HBars rows={BAND.map((b) => ({ label: b, value: s?.risk_bands?.[b] ?? 0, color: b === 'urgent' ? STATUS.critical : b === 'high' ? STATUS.warning : b === 'monitor' ? STATUS.info : STATUS.good }))} />
           </article>
           <article className="card">
             <h3>Late share by hub</h3>
-            <Bars rows={hubs.map(([h, v]) => [h, Math.round((100 * v.late) / Math.max(1, v.trips))] as [string, number])} max={100} fmt={(v) => `${v}%`} tone={(k) => { const v = s?.by_hub?.[`H-${k}`]; return v && v.late / v.trips > 0.4 ? 'warn' : '' }} />
+            <HBars max={100} unit="%" rows={hubs.map(([h, v]) => ({ label: h, value: Math.round((100 * v.late) / Math.max(1, v.trips)), note: `${v.late} of ${v.trips} late`, color: v.late / v.trips > 0.4 ? STATUS.warning : SERIES[0] }))} />
           </article>
           <article className="card">
             <h3>Automation by tier <span className="muted">who acted without a human</span></h3>
-            <Bars rows={Object.entries<number>(auto.tiers).map(([k, v]) => [k.replace(/_/g, ' '), v] as [string, number])} />
+            <HBars rows={Object.entries<number>(auto.tiers).map(([k, v]) => ({ label: k.replace(/_/g, ' '), value: v }))} />
             <p className="in-sub">{Object.entries<number>(auto.status).map(([k, v]) => `${v} ${k.replace(/_/g, ' ')}`).join(' · ') || 'No automations fired yet.'}</p>
           </article>
           <article className="card">
             <h3>Records per Kafka topic</h3>
-            <Bars rows={topics.map(([k, v]) => [k, v] as [string, number])} fmt={(v) => v.toLocaleString()} />
+            <HBars rows={topics.map(([k, v]) => ({ label: k, value: v }))} />
+          </article>
+          <article className="card in-half">
+            <h3>On-time rate · live <span className="muted">this run, by simulated minute</span></h3>
+            <Line label="On-time percentage over time" points={onTime} unit="%" yMin={0} />
+          </article>
+          <article className="card in-half">
+            <h3>Kafka throughput · live <span className="muted">records produced per poll</span></h3>
+            <Line label="Kafka records per interval" points={rate} color={SERIES[2]} />
           </article>
           <article className="card in-wide">
             <h3>Model quality · held-out synthetic scenarios</h3>

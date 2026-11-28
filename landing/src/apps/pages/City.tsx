@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { MapView, type Point, type Van } from '../MapView'
 import { Shell } from '../Shell'
 import { usePoll } from '../api'
+import { Columns, Line, SERIES } from '../charts'
 import './city.css'
 
 const AQI = (v?: number | null) => v == null ? ['—', ''] : v <= 50 ? ['Good', 'live'] : v <= 100 ? ['Moderate', 'live'] : v <= 150 ? ['Unhealthy for sensitive', 'warn'] : v <= 200 ? ['Unhealthy', 'crit'] : ['Very unhealthy', 'crit']
@@ -18,7 +19,6 @@ export default function City() {
   const vans: Van[] = (live?.vehicles ?? []).map((v: any) => ({ ...v, tone: v.speed_kph < 8 && v.trip_id ? 'high' : '' }))
   const points: Point[] = useMemo(() => (data?.hotspots ?? []).map((h: any) => ({ id: h.id, lat: h.lat, lon: h.lon, kind: h.active ? 'flood' : 'bay', label: `${h.name}${h.active ? ' — flooding confirmed by probes' : ' — watched low point'}` })), [JSON.stringify(data?.hotspots?.map((h: any) => h.active))])
   const outlook: any[] = data?.outlook ?? []
-  const maxRain = Math.max(1, ...outlook.map((o) => o.rain_mm))
   const arts = (news?.articles ?? []).filter((a: any) => tag === 'all' || a.tags.includes(tag))
   const crawling = vans.filter((v) => v.tone === 'high').length
 
@@ -41,15 +41,12 @@ export default function City() {
 
           <div className="ct-sec">
             <h2>Next 24 hours</h2>
-            <div className="ct-rain" role="img" aria-label="Hourly rain forecast">
-              {outlook.map((o, i) => (
-                <div key={i} title={`${o.t}: ${o.rain_mm} mm, ${o.rain_prob}% chance, ${o.temp_c}°C`}>
-                  <i style={{ height: `${Math.max(3, (o.rain_mm / maxRain) * 100)}%`, opacity: 0.35 + (o.rain_prob ?? 0) / 160 }} />
-                  {i % 3 === 0 && <small className="mono">{o.t}</small>}
-                </div>
-              ))}
-            </div>
-            <p className="muted ct-cap">Bars = forecast rain (mm), opacity = probability. {data?.attribution}</p>
+            <Columns label="Forecast rain by hour" unit=" mm" height={110} data={outlook.map((o) => ({ x: o.t, y: o.rain_mm, tip: `${o.t} · ${o.rain_mm} mm · ${o.rain_prob}% chance` }))} />
+            <h2 style={{ marginTop: 18 }}>Feels-like temperature</h2>
+            <Line label="Feels-like temperature next 24 h" height={110} color={SERIES[1]} unit="°" points={outlook.map((o) => ({ x: o.t, y: o.feels_c }))} yMin={Math.floor(Math.min(...outlook.map((o) => o.feels_c), 20) / 5) * 5} />
+            <h2 style={{ marginTop: 18 }}>Air quality today <span className="muted" style={{ fontWeight: 500 }}>US AQI</span></h2>
+            <Columns label="US AQI by hour" height={110} data={(data?.aq_hourly ?? []).map((a: any) => ({ x: a.t, y: a.aqi ?? 0, tip: `${a.t} · AQI ${a.aqi} · PM2.5 ${a.pm2_5}` }))} tone={(d) => (d.y > 150 ? 'var(--crit)' : d.y > 100 ? 'var(--warn)' : 'var(--live)')} />
+            <p className="muted ct-cap">{data?.attribution}</p>
           </div>
 
           <div className="ct-sec">
