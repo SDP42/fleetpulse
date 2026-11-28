@@ -105,7 +105,7 @@ def ics():
     return Response("\r\n".join(lines) + "\r\n", media_type="text/calendar")
 
 
-@router.get("/metrics", response_class=PlainTextResponse)
+@router.get("/prometheus", response_class=PlainTextResponse)
 def prometheus():
     c = sim.processor.counters
     out = ["# HELP fleetpulse_events_total Events seen by the stream processor", "# TYPE fleetpulse_events_total counter"]

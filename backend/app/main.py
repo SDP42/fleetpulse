@@ -38,6 +38,7 @@ app.include_router(ai.router)
 app.include_router(automation.router)
 app.include_router(integrations.router)
 app.include_router(sandbox.router)
+app.add_api_route("/metrics", integrations.prometheus, include_in_schema=False)  # Prometheus scrape path
 
 app.mount("/app", StaticFiles(directory=ROOT / "frontend", html=True), name="control-room")
 
