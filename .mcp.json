@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "condense": {
+      "type": "http",
+      "url": "https://app.condense.io/api/mcp_servers/mcp"
+    }
+  }
+}
