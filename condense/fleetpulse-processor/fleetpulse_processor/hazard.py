@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from .reference import HAZARD_MIN_VEHICLES, HAZARD_SPEED_RATIO, HOTSPOTS
 
 WINDOW = timedelta(minutes=5)
+CLEAR_AFTER = timedelta(seconds=60)  # no crawling probe for a minute + two free-flowing ones
 
 
 def distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -59,7 +60,8 @@ class HazardDetector:
                 self.active[hid] = h
                 self.history.append({**h, "status": "open"})
                 out.append({"event_type": "city.hazard_opened", **h})
-            elif hid in self.active and len(fast_vehicles) >= 2 and len(slow_vehicles) < 2:
+            recent_slow = {v for t, v, _, _ in self.slow[hid] if now - t <= CLEAR_AFTER}
+            if hid in self.active and len(fast_vehicles) >= 2 and not recent_slow:
                 h = self.active.pop(hid)
                 self.history.append({**h, "status": "cleared", "cleared_at": now.isoformat()})
                 out.append({"event_type": "city.hazard_cleared", **h, "cleared_at": now.isoformat()})
