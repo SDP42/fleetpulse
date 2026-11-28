@@ -42,6 +42,7 @@ function connect() {
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);
     store.lastMsgAt = Date.now();
+    document.dispatchEvent(new CustomEvent('fp:msg', { detail: msg }));
     if (msg.type === 'reset') return snapshot();
     store.cursor = msg.cursor;
     const d = msg.data;
