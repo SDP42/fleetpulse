@@ -1,0 +1,473 @@
+"""Stages A–F as one stateful processor.
+
+`Processor.handle(raw)` takes one raw input event and returns a list of `(topic_suffix, key, event)` to
+publish. It is transport-agnostic: the Condense runner feeds it from Kafka; the local runner feeds it
+in-process for development.
+"""
+from __future__ import annotations
+
+import copy
+from collections import deque
+from datetime import datetime, timedelta
+from typing import Any
+
+from . import RULE_VERSION
+from .contracts import derived, iso, parse_time
+from .reference import (BACKUP_HANDOFF_MIN, CONFIG_VERSION, PLAN_SPEED_KPH, PROFILES, RESERVE_PCT, STATIONS,
+                        TRIPS, VEHICLES, ZONES)
+from .risk import (arrival_soc, charge_minutes, clip, congestion, deadline_pressure, energy_deficit,
+                   loading_uncertainty, safety_patterns, score)
+from .validate import Rejected, dead_letter, validate
+
+Out = tuple[str, str, dict[str, Any]]
+
+DEDUPE_HORIZON = timedelta(minutes=10)
+STALE_AFTER = timedelta(seconds=120)  # scenario-clock freshness for infrastructure feeds
+OPEN_THRESHOLD = 60.0
+SUSTAIN_OPEN = timedelta(seconds=30)
+SUSTAIN_RESOLVE = timedelta(seconds=60)
+EVENT_WEIGHTS = {"harsh_brake": 1.0, "harsh_accel": 0.8, "overspeed": 1.2}
+
+
+class Processor:
+    def __init__(self) -> None:
+        self.seen: dict[str, datetime] = {}
+        self.vehicles: dict[str, dict[str, Any]] = {vid: {"driving": deque(), "temp_hist": deque()} for vid in VEHICLES}
+        self.roads: dict[str, dict[str, Any]] = {}
+        self.zones: dict[str, dict[str, Any]] = {}
+        self.stations: dict[str, dict[str, Any]] = {}
+        self.trips: dict[str, dict[str, Any]] = {tid: {**copy.deepcopy(t), "version": 0, "plan": None, "parents": [],
+                                                       "choice": None, "status": "en_route", "alert": None}
+                                                 for tid, t in TRIPS.items()}
+        self.counters = {"in": 0, "processed": 0, "duplicates": 0, "rejected": 0, "out": 0}
+
+    # ------------------------------------------------------------------ A. ingest
+    def handle(self, raw: Any) -> list[Out]:
+        self.counters["in"] += 1
+        try:
+            ev = validate(raw)
+        except Rejected as err:
+            self.counters["rejected"] += 1
+            dl = dead_letter(raw, err)
+            return [("rejected.v1", str(dl.get("source_event_id") or "unknown"), dl)]
+        now = parse_time(ev["event_time"])
+        key = f"{ev.get('run_id')}:{ev['event_id']}"
+        if key in self.seen:
+            self.counters["duplicates"] += 1
+            return []
+        self.seen[key] = now
+        if len(self.seen) > 5000:
+            self.seen = {k: t for k, t in self.seen.items() if now - t < DEDUPE_HORIZON}
+        self.counters["processed"] += 1
+        affected = self._apply(ev, now)
+        outs: list[Out] = []
+        for tid in affected:
+            outs.extend(self._recompute(tid, now, ev))
+        self.counters["out"] += len(outs)
+        return outs
+
+    # ------------------------------------------------------------------ C/D. enrich + correlate
+    def _apply(self, ev: dict, now: datetime) -> list[str]:
+        et, p, eid = ev["event_type"], ev["payload"], ev["entity_id"]
+        vid = ev.get("vehicle_id") or eid
+        if et.startswith("vehicle.") or et == "driving.event":
+            v = self.vehicles.setdefault(vid, {"driving": deque(), "temp_hist": deque()})
+            if et == "vehicle.gps":
+                v["gps"] = {**p, "at": now}
+            elif et == "vehicle.ev":
+                v["ev"] = {**p, "at": now}
+                if p.get("battery_temp_c") is not None:
+                    v["temp_hist"].append((now, p["battery_temp_c"]))
+            elif et == "vehicle.health":
+                v["health"] = {**p, "at": now}
+                if p.get("engine_temp_c") is not None:
+                    v["temp_hist"].append((now, p["engine_temp_c"]))
+            elif et == "driving.event":
+                v["driving"].append((now, p["kind"], p["severity"]))
+            while v["temp_hist"] and now - v["temp_hist"][0][0] > timedelta(minutes=5):
+                v["temp_hist"].popleft()
+            while v["driving"] and now - v["driving"][0][0] > timedelta(minutes=5):
+                v["driving"].popleft()
+            self._remember(vid, ev["event_id"])
+            return [tid for tid, t in self.trips.items() if t["vehicle_id"] == vid and t["status"] != "completed"] \
+                + self._trips_with_backup(vid)
+        if et == "road.status":
+            self.roads[p["segment_id"]] = {**p, "at": now, "event_id": ev["event_id"]}
+            return [tid for tid, t in self.trips.items() if p["segment_id"] in t["route_segments"]]
+        if et == "zone.status":
+            self.zones[p["zone_id"]] = {**p, "at": now, "event_id": ev["event_id"]}
+            return list(self.trips)
+        if et == "charger.status":
+            self.stations[p["station_id"]] = {**p, "at": now, "event_id": ev["event_id"]}
+            return [tid for tid, t in self.trips.items() if VEHICLES.get(t["vehicle_id"], {}).get("type") == "ev"]
+        if et in ("delivery.plan", "delivery.status"):
+            tid = ev.get("trip_id") or p.get("trip_id")
+            if tid not in self.trips:
+                return []
+            t = self.trips[tid]
+            if et == "delivery.plan":
+                t["plan"] = {"deadline": parse_time(p["deadline"]), "remaining_km": p["remaining_km"],
+                             "service_min": p["service_min"]}
+            else:
+                t["status"] = p.get("status", t["status"])
+                if p.get("remaining_km") is not None and t["plan"]:
+                    t["plan"]["remaining_km"] = p["remaining_km"]
+            t["parents"].append(ev["event_id"])
+            return [tid]
+        if et == "action.review":
+            return self._apply_action(ev)
+        return []
+
+    def _remember(self, vid: str, event_id: str) -> None:
+        for t in self.trips.values():
+            if t["vehicle_id"] == vid:
+                t["parents"].append(event_id)
+                del t["parents"][:-30]
+
+    def _trips_with_backup(self, vid: str) -> list[str]:
+        """A backup vehicle's change can alter another trip's candidate list."""
+        if any(t["vehicle_id"] == vid for t in self.trips.values()):
+            return []
+        return [tid for tid, t in self.trips.items() if t.get("alert")]
+
+    def _apply_action(self, ev: dict) -> list[str]:
+        p = ev["payload"]
+        tid = ev.get("trip_id")
+        if tid not in self.trips:
+            return []
+        t = self.trips[tid]
+        if p.get("expected_version") is not None and int(p["expected_version"]) != t["version"]:
+            t["last_action"] = {"request_id": p.get("request_id"), "status": "conflict", "reason": "STALE_VERSION"}
+            return [tid]
+        action = p.get("action")
+        cand = p.get("candidate_id") or ""
+        if action == "accept":
+            if cand.startswith("reassign:"):
+                t["vehicle_id"] = cand.split(":", 1)[1]
+                t["choice"] = {"kind": "reassign", "handoff_min": BACKUP_HANDOFF_MIN, "zone": self._best_zone(t)}
+            elif cand == "alt_route":
+                t["choice"] = {"kind": "alt_route"}
+            elif cand.startswith("alt_bay:"):
+                t["zone_id"] = cand.split(":", 1)[1]
+                t["choice"] = {"kind": "alt_bay"}
+            elif cand.startswith("charge:"):
+                t["choice"] = {"kind": "charge", "station": cand.split(":", 1)[1]}
+        t["last_action"] = {"request_id": p.get("request_id"), "status": "applied" if action == "accept" else action,
+                            "candidate_id": cand, "actor": p.get("actor_alias")}
+        t["parents"].append(ev["event_id"])
+        return [tid]
+
+    # ------------------------------------------------------------------ E. predict + constrain
+    def _travel_min(self, t: dict, km: float, *, avoid: str | None = None, free_flow: bool = False) -> tuple[float, dict]:
+        mult, detail = 1.0, {}
+        if not free_flow:
+            for seg, share in t["route_segments"].items():
+                road = self.roads.get(seg)
+                if seg == avoid or not road:
+                    continue
+                ratio = road["baseline_speed_kph"] / max(3.0, road["mean_speed_kph"])
+                mult += share * max(0.0, ratio - 1)
+                detail[seg] = round(ratio, 2)
+        return km / PLAN_SPEED_KPH * 60 * mult, detail
+
+    def _zone_wait(self, zid: str, now: datetime) -> tuple[float | None, bool]:
+        z = self.zones.get(zid)
+        if not z:
+            return None, False
+        fresh = now - z["at"] <= STALE_AFTER
+        if z["occupied"] + z.get("held", 0) >= z["capacity"]:
+            return float(z.get("expected_wait_min") or 15), fresh
+        return 0.0, fresh
+
+    def _best_zone(self, t: dict) -> str:
+        best, best_wait = t["zone_id"], 1e9
+        for zid in ZONES:
+            z = self.zones.get(zid)
+            if not z:
+                continue
+            w = 0 if z["occupied"] + z.get("held", 0) < z["capacity"] else z.get("expected_wait_min") or 15
+            if w < best_wait:
+                best, best_wait = zid, w
+        return best
+
+    def _health(self, vid: str, now: datetime) -> tuple[float, bool, list[str]]:
+        v = self.vehicles.get(vid, {})
+        ref = VEHICLES.get(vid, {})
+        prof = PROFILES.get(ref.get("profile", ""), {})
+        reasons: list[str] = []
+        h, critical = 0.0, False
+        hist = list(v.get("temp_hist", []))
+        warn = prof.get("battery_temp_warn_c") or prof.get("engine_temp_warn_c")
+        crit = prof.get("battery_temp_crit_c") or prof.get("engine_temp_crit_c")
+        if hist and warn:
+            hot = [x for x in hist if x[1] >= warn]
+            if hot and (now - hot[0][0]) >= SUSTAIN_OPEN and len(hot) >= 2:
+                h = max(h, 0.7)
+                reasons.append("TEMP_SUSTAINED")
+            if hist[-1][1] >= crit:
+                h, critical = 1.0, True
+                reasons.append("TEMP_CRITICAL")
+        health = v.get("health") or {}
+        vib = health.get("vibration_rms_g")
+        if vib is not None and vib >= prof.get("vibration_warn_g", 99):
+            h = max(h, 0.5 if not reasons else 0.9)
+            reasons.append("VIBRATION")
+        for f in health.get("fault_flags") or []:
+            reasons.append(f"FAULT_{f}")
+            h = max(h, 0.6)
+            if str(f).startswith("C"):
+                h, critical = 1.0, True
+        ev = v.get("ev") or {}
+        if ev.get("battery_temp_c") is not None and crit and ev["battery_temp_c"] >= crit:
+            h, critical = 1.0, True
+            if "TEMP_CRITICAL" not in reasons:
+                reasons.append("TEMP_CRITICAL")
+        return h, critical, reasons
+
+    def _recompute(self, tid: str, now: datetime, trigger: dict) -> list[Out]:
+        t = self.trips[tid]
+        if not t["plan"]:
+            return []
+        vid = t["vehicle_id"]
+        ref = VEHICLES.get(vid, {})
+        v = self.vehicles.get(vid, {})
+        plan = t["plan"]
+        km = float(plan["remaining_km"])
+        missing: list[str] = []
+        reasons: list[str] = []
+        choice = t.get("choice") or {}
+
+        # --- ETA
+        extra_km = 0.0
+        if choice.get("kind") == "alt_route":
+            extra_km = t["alt_route"]["extra_km"]
+            travel, cong_detail = self._travel_min(t, km + extra_km, avoid=t["alt_route"]["avoids"])
+        elif choice.get("kind") == "reassign":
+            travel, cong_detail = self._travel_min(t, km, free_flow=True)
+        else:
+            travel, cong_detail = self._travel_min(t, km)
+        zone_id = choice.get("zone") or t["zone_id"]
+        wait, zone_fresh = self._zone_wait(zone_id, now)
+        if wait is None:
+            missing.append(f"zone:{zone_id}")
+        handoff = choice.get("handoff_min", 0) if choice.get("kind") == "reassign" else 0
+        charge_stop = 0.0
+        if choice.get("kind") == "charge":
+            charge_stop = self._charge_option(t, now, choice["station"])["added_min"] or 0.0
+        service = float(plan["service_min"])
+        eta_min = handoff + travel + (wait or 0) + service + charge_stop
+        eta = now + timedelta(minutes=eta_min)
+        slack = (plan["deadline"] - eta).total_seconds() / 60
+        eta_lo = now + timedelta(minutes=eta_min - travel * 0.06)
+        eta_hi = now + timedelta(minutes=eta_min + travel * 0.1)
+
+        # --- components
+        D = deadline_pressure(slack)
+        if slack < 0:
+            reasons.append("LATE")
+        E: float | None = None
+        arr_soc = None
+        if ref.get("type") == "ev":
+            evs = v.get("ev")
+            if evs and now - evs["at"] <= STALE_AFTER * 2:
+                arr_soc = arrival_soc(evs["usable_kwh"], evs["soc_pct"], km + extra_km, evs["kwh_per_km"])
+                if choice.get("kind") == "charge":
+                    arr_soc = max(arr_soc, RESERVE_PCT + 8)
+                E = energy_deficit(arr_soc, RESERVE_PCT)
+                if arr_soc < RESERVE_PCT:
+                    reasons.append("LOW_RESERVE")
+            else:
+                missing.append("vehicle.ev")
+                E = 0.5
+        C = 0.0
+        confident_c = True
+        for seg in t["route_segments"]:
+            road = self.roads.get(seg)
+            if road and not (choice.get("kind") == "alt_route" and seg == t["alt_route"]["avoids"]) \
+                    and choice.get("kind") != "reassign":
+                c, ok = congestion(road["mean_speed_kph"], road["baseline_speed_kph"], int(road["distinct_vehicles"]))
+                if c > C:
+                    C, confident_c = c, ok
+        if C >= 0.4:
+            reasons.append("ROAD_DELAY")
+        L = loading_uncertainty(wait, zone_fresh)
+        if wait and wait > 0:
+            reasons.append("BAY_WAIT")
+        if not zone_fresh and wait is not None:
+            reasons.append("ZONE_STALE")
+        weighted = sum(EVENT_WEIGHTS.get(k, 1) * sev for _, k, sev in v.get("driving", []))
+        S = safety_patterns(weighted)
+        if S >= 0.4:
+            reasons.append("SAFETY_PATTERN")
+        H, critical, h_reasons = self._health(vid, now)
+        reasons.extend(h_reasons)
+
+        res = score({"D": D, "H": H, "E": E, "C": C, "L": L, "S": S})
+        provisional = bool(missing) or not confident_c
+
+        candidates = self._candidates(t, now, km, wait or 0, service, plan["deadline"], eta_min) \
+            if (res.R >= 35 or critical or slack < 5) and choice.get("kind") is None else []
+
+        t["version"] += 1
+        gps = v.get("gps") or {}
+        state = {
+            "trip_id": tid, "delivery_id": t["delivery_id"], "vehicle_id": vid, "vehicle_type": ref.get("type"),
+            "status": t["status"], "customer": t.get("customer"), "load": t.get("load"),
+            "deadline": iso(plan["deadline"]), "eta": iso(eta), "eta_interval": [iso(eta_lo), iso(eta_hi)],
+            "slack_min": round(slack, 1), "lateness_min": round(max(0.0, -slack), 1),
+            "breakdown_min": {"handoff": handoff, "travel": round(travel, 1), "bay_wait": wait, "service": service,
+                              "charge_stop": round(charge_stop, 1)},
+            "remaining_km": round(km + extra_km, 2), "arrival_soc_pct": None if arr_soc is None else round(arr_soc, 1),
+            "reserve_pct": RESERVE_PCT, "soc_pct": (v.get("ev") or {}).get("soc_pct"),
+            "position": {"lat": gps.get("lat"), "lon": gps.get("lon"), "speed_kph": gps.get("speed_kph")},
+            "zone_id": zone_id, "congestion_detail": cong_detail,
+            "risk": {"R": res.R, "band": "urgent" if critical else res.band,
+                     "components": {k: (None if val is None else round(val, 3)) for k, val in res.components.items()},
+                     "weights": {k: round(w, 3) for k, w in res.weights.items()}, "critical": critical},
+            "reason_codes": sorted(set(reasons)), "candidates": candidates, "choice": choice or None,
+            "last_action": t.get("last_action"),
+            "state_version": t["version"], "feature_as_of": trigger["event_time"], "trigger_event": trigger["event_type"],
+            "missing_inputs": missing, "freshness_status": "provisional" if provisional else "fresh",
+            "model_or_rule_version": RULE_VERSION, "config_version": CONFIG_VERSION,
+            "valid_until": iso(now + timedelta(seconds=60)), "requires_human_review": True,
+        }
+        outs: list[Out] = [("state.v1", vid, derived("trip.state", tid, state, parents=t["parents"],
+                                                      run_id=trigger.get("run_id"), trace_id=trigger.get("trace_id"),
+                                                      vehicle_id=vid, trip_id=tid, delivery_id=t["delivery_id"]))]
+        alert = self._lifecycle(t, now, res.R, critical, state)
+        if alert:
+            outs.append(("alerts.v1", vid, derived(alert["event_type"], tid, alert["payload"], parents=t["parents"],
+                                                   run_id=trigger.get("run_id"), trace_id=trigger.get("trace_id"),
+                                                   vehicle_id=vid, trip_id=tid, delivery_id=t["delivery_id"])))
+        return outs
+
+    # ------------------------------------------------------------------ candidates
+    def _charge_option(self, t: dict, now: datetime, sid: str) -> dict:
+        st = self.stations.get(sid)
+        ref = STATIONS[sid]
+        if not st or now - st["at"] > STALE_AFTER:
+            return {"added_min": None, "reason": "STATION_UNKNOWN"}
+        if st.get("status", "online") != "online":
+            return {"added_min": None, "reason": "STATION_OFFLINE"}
+        free = st["total_ports"] - st["occupied_ports"]
+        queue_wait = 0.0 if free > 0 else (st["queue_count"] + 1) * 7.0
+        evs = self.vehicles.get(t["vehicle_id"], {}).get("ev") or {}
+        need_kwh = max(4.0, ((RESERVE_PCT + 15) / 100) * evs.get("usable_kwh", 50))
+        mins = charge_minutes(need_kwh, st["effective_kw"])
+        return {"added_min": ref["detour_min"] + queue_wait + mins, "queue_wait": queue_wait, "charge_min": mins,
+                "added_kwh": need_kwh, "detour_km": ref["detour_km"]}
+
+    def _candidates(self, t: dict, now: datetime, km: float, wait: float, service: float, deadline: datetime,
+                    current_eta_min: float) -> list[dict]:
+        vid = t["vehicle_id"]
+        ref = VEHICLES.get(vid, {})
+        evs = self.vehicles.get(vid, {}).get("ev")
+        out: list[dict] = []
+
+        def soc_after(extra: float, vehicle: str = vid) -> float | None:
+            e = self.vehicles.get(vehicle, {}).get("ev")
+            if VEHICLES.get(vehicle, {}).get("type") != "ev" or not e:
+                return None
+            return arrival_soc(e["usable_kwh"], e["soc_pct"], km + extra, e["kwh_per_km"])
+
+        def mk(cid, label, eta_min, extra_km, wait_min, checks):
+            failed = [c["code"] for c in checks if not c["ok"]]
+            eta = now + timedelta(minutes=eta_min)
+            late = (eta - deadline).total_seconds() / 60
+            return {"candidate_id": cid, "label": label, "eta": iso(eta), "lateness_min": round(late, 1),
+                    "extra_km": round(extra_km, 1), "wait_min": round(wait_min, 1), "feasible": not failed,
+                    "rejected_reasons": failed, "constraint_checks": checks}
+
+        def energy_check(extra, vehicle=vid):
+            s = soc_after(extra, vehicle)
+            return {"code": "RESERVE", "ok": s is None or s >= RESERVE_PCT,
+                    "detail": "n/a (non-EV)" if s is None else f"arrival {s:.1f}% vs reserve {RESERVE_PCT:.0f}%"}
+
+        # 1. continue / wait
+        out.append(mk("wait", "Continue and wait", current_eta_min, 0, wait, [energy_check(0)]))
+        # 2. alternate route
+        alt = t["alt_route"]
+        travel, _ = self._travel_min(t, km + alt["extra_km"], avoid=alt["avoids"])
+        out.append(mk("alt_route", f"Alternate route avoiding {alt['avoids']}", travel + wait + service,
+                      alt["extra_km"], wait, [energy_check(alt["extra_km"])]))
+        # 3. alternate bay
+        for zid, zref in ZONES.items():
+            if zid == t["zone_id"]:
+                continue
+            zw, fresh = self._zone_wait(zid, now)
+            travel0, _ = self._travel_min(t, km)
+            checks = [energy_check(0),
+                      {"code": "ZONE_FRESH", "ok": zw is not None and fresh, "detail": "occupancy feed fresh" if fresh else "stale/unknown"},
+                      {"code": "VEHICLE_FIT", "ok": ref.get("length_m", 0) <= zref["max_vehicle_length_m"],
+                       "detail": f"{ref.get('length_m')} m ≤ {zref['max_vehicle_length_m']} m"}]
+            out.append(mk(f"alt_bay:{zid}", f"Use bay {zid}", travel0 + (zw or 0) + service, 0.3, zw or 0, checks))
+        # 4. charging stops
+        if ref.get("type") == "ev" and evs:
+            for sid, sref in STATIONS.items():
+                opt = self._charge_option(t, now, sid)
+                reach = arrival_soc(evs["usable_kwh"], evs["soc_pct"], sref["detour_km"] + 2, evs["kwh_per_km"])
+                checks = [{"code": "STATION_AVAILABLE", "ok": opt["added_min"] is not None, "detail": opt.get("reason", "fresh")},
+                          {"code": "REACHABLE", "ok": reach >= RESERVE_PCT - 4, "detail": f"{reach:.1f}% at station"},
+                          {"code": "CONNECTOR", "ok": sref["connector"] == "CCS2", "detail": sref["connector"]}]
+                travel0, _ = self._travel_min(t, km)
+                added = opt["added_min"] or 0
+                out.append(mk(f"charge:{sid}", f"Charge at {sref['name']}", travel0 + wait + service + added,
+                              sref["detour_km"], wait + (opt.get("queue_wait") or 0), checks))
+        # 5. reassignment to backups
+        busy = {x["vehicle_id"] for x in self.trips.values() if x is not t and x["status"] != "completed"}
+        for bid, bref in VEHICLES.items():
+            if bid == vid:
+                continue
+            h, crit, hr = self._health(bid, now)
+            bz = self._best_zone(t)
+            bw, _ = self._zone_wait(bz, now)
+            travel_b, _ = self._travel_min(t, km, free_flow=True)
+            checks = [{"code": "AVAILABLE", "ok": bid not in busy, "detail": "idle" if bid not in busy else "on another trip"},
+                      {"code": "HEALTH_CLEAR", "ok": h < 0.5 and not crit, "detail": ",".join(hr) or "no anomalies"},
+                      energy_check(0, bid),
+                      {"code": "EV_DATA_FRESH", "ok": bref.get("type") != "ev" or bool(self.vehicles.get(bid, {}).get("ev")),
+                       "detail": "telemetry present"}]
+            out.append(mk(f"reassign:{bid}", f"Reassign to {bid} (handoff)",
+                          BACKUP_HANDOFF_MIN + travel_b + (bw or 0) + service, 1.0, bw or 0, checks))
+        feasible = sorted([c for c in out if c["feasible"]], key=lambda c: (c["lateness_min"], c["extra_km"] + c["wait_min"]))
+        rejected = [c for c in out if not c["feasible"]]
+        for i, c in enumerate(feasible):
+            c["rank"] = i + 1
+        return feasible + rejected
+
+    # ------------------------------------------------------------------ alert lifecycle (hysteresis)
+    def _lifecycle(self, t: dict, now: datetime, r: float, critical: bool, state: dict) -> dict | None:
+        a = t.get("alert")
+        payload_base = {"score": r, "reason_codes": state["reason_codes"], "eta": state["eta"],
+                        "lateness_min": state["lateness_min"], "band": state["risk"]["band"],
+                        "top_candidate": next((c for c in state["candidates"] if c.get("rank") == 1), None)}
+        if a is None or a["status"] == "resolved":
+            if critical or r >= OPEN_THRESHOLD:
+                pending = t.setdefault("pending_since", now)
+                if critical or now - pending >= SUSTAIN_OPEN:
+                    t.pop("pending_since", None)
+                    n = (a or {}).get("n", 0) + 1
+                    t["alert"] = {"alert_id": f"C-{t['delivery_id']}-{n}", "status": "open", "n": n, "opened": now,
+                                  "band": state["risk"]["band"]}
+                    return {"event_type": "alert.opened", "payload": {**payload_base, "alert_id": t["alert"]["alert_id"],
+                                                                      "severity": "critical" if critical else state["risk"]["band"],
+                                                                      "lifecycle_status": "open"}}
+            else:
+                t.pop("pending_since", None)
+            return None
+        # open alert
+        if not critical and r < OPEN_THRESHOLD - 5:
+            below = t.setdefault("below_since", now)
+            if now - below >= SUSTAIN_RESOLVE or state.get("choice"):
+                t.pop("below_since", None)
+                a["status"] = "resolved"
+                return {"event_type": "alert.resolved", "payload": {**payload_base, "alert_id": a["alert_id"],
+                                                                    "lifecycle_status": "resolved"}}
+            return None
+        t.pop("below_since", None)
+        if state["risk"]["band"] != a["band"]:
+            a["band"] = state["risk"]["band"]
+            return {"event_type": "alert.updated", "payload": {**payload_base, "alert_id": a["alert_id"],
+                                                               "severity": "critical" if critical else a["band"],
+                                                               "lifecycle_status": "open"}}
+        return None
