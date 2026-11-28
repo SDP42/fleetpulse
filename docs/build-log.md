@@ -1,0 +1,63 @@
+# Build log — Configure 2026 (28 Nov 2026, IST)
+
+A chronological record of what was built, in what order, and why. Times are commit times (IST). Every
+entry maps to commits in `git log`; nothing here was built before the window opened except the
+disclosed static frontend.
+
+## 09:49 – 09:52 · Foundation
+- Created a fresh repository (no history copied from the earlier prototype repo) with MIT license.
+- Copied the pre-window static control-room UI into `frontend/` and disclosed it in `frontend/REUSE.md`
+  (rules §8 allow reused frontend only with disclosure).
+- Wrote the architecture and event contracts first, so every later component had a contract to meet.
+- **Why first:** the rules judge "effective use of Condense" at 30 %; designing the topic and connector
+  budget up front (6 topics, ≤4 of the 10 allowed connectors) prevents a late disqualification risk.
+
+## 09:54 – 09:59 · Landing experience
+- Vite + React + TypeScript, three.js via react-three-fiber, framer-motion and Lenis smooth scroll.
+- Procedural, seeded 3D night city (instanced buildings, river, glowing routes, moving vans, data rain)
+  with a scroll-driven camera rig through seven keyframes; bloom/aberration/vignette post-processing.
+- Sections tell the problem story: six alerts fuse into one decision → pipeline walkthrough → interactive
+  risk formula → minute-by-minute DL-17 case → ecosystem orbit → portal transition into the app.
+- Fixes after browser review: readability scrim over the city; signal cards fade as they fuse.
+
+## 10:00 – 10:03 · Stream processor (the solution concept, implemented exactly)
+- `condense/fleetpulse-processor/` — transport-agnostic stages A–F; `Processor.handle(event)` returns
+  `(topic, key, event)` tuples, so the same code runs inside Condense or in-process.
+- Validation with bounds checks and sanitized dead letters; versioned synthetic reference data;
+  six-factor explainable risk; ETA, energy, constraints, ranked candidates, alert hysteresis.
+- Seeded generator for scenario S1 (+ no-disruption baseline + malformed samples).
+- Tests assert the concept document's canonical numbers (ETA 10:30, arrival SoC 9.4 %, worked R = 55.4).
+
+## 10:03 – 10:11 · Backend + live loop
+- FastAPI, SQLAlchemy, append-only event log with `(run_id, event_id)` uniqueness, versioned projections,
+  WebSocket hub with change cursor and gap-triggered re-snapshot, scenario-clock simulator.
+- Two real bugs found by exercising the API and fixed: cancelled simulator task never restarted;
+  reused run IDs let older persisted versions block new state (fixed with unique run IDs per replay —
+  which the spec required anyway).
+- Live layer added to the control room: run clock, counters, risk board, raw-topic feed, decisions.
+  Two UI bugs fixed (map layers above the dock; repaint replaying a fade-in).
+
+## 10:13 – 10:19 · Ecosystem features + AI
+- Counterfactual replay, SLA evidence pack (sha256-sealed), partner packets (insurer FNOL, OEM warranty,
+  GLEC carbon ledger, e-way bill Part-B, multilingual customer ETA, OCPI-style charger request).
+- Playbook knowledge base; TF-IDF retrieval; IsolationForest anomaly model; Claude tool-runner copilot
+  with an offline planner fallback (no credentials on the build machine).
+
+## 10:20 – 10:24 · More unique features
+- Crowd-sensed monsoon waterlogging detection inside the processor (fleet as a city flood sensor),
+  anonymised city feed, driver fair-score, battery usage certificate, festival surge digital twin,
+  trip lineage. Surge model rewritten after its first output was unrealistic (12 % on-time).
+
+## 10:24 – 10:26 · Risk-tiered automation
+- Policy catalogue: autonomous / auto-with-undo / human-required / prohibited, with runtime escalation.
+- Engine reacts to every projected output; undo windows; approvals; full audit log.
+
+## 10:26 – 10:30 · Data quality, ML/DL, pre-trained models
+- Labeled scenario generator with hidden ground truth; models trained on features produced by the real
+  processor; held-out evaluation vs rules and a GPS-only ablation (see [testing.md](testing.md)).
+- Hybrid RAG with pre-trained `BAAI/bge-small-en-v1.5` embeddings; contextual chunking; a reranker was
+  tried and rejected because it did not improve the failing case (documented in ADR-009).
+
+## 10:32 – · Open data and documentation
+- OpenStreetMap charging-station fetcher (ODbL) with Overpass backoff; nearest-public-charger lookup.
+- This documentation set.
