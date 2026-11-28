@@ -11,6 +11,7 @@ Configuration (environment variables; Condense injects these at deploy time):
   KAFKA_USERNAME          | FP_KAFKA_USERNAME
   KAFKA_PASSWORD          | FP_KAFKA_PASSWORD
   TOPIC_PREFIX            | FP_KAFKA_PREFIX              (e.g. outliers_)
+  INPUT_TOPICS            optional comma list overriding the default input topics
   CONSUMER_GROUP          (default <prefix>processor-v1)
 """
 from __future__ import annotations
@@ -59,7 +60,9 @@ def main() -> None:
                          "reconnect.backoff.ms": 500, "reconnect.backoff.max.ms": 10000})
     producer = Producer({**base, "enable.idempotence": True, "linger.ms": 20, "compression.type": "lz4",
                          "retries": 10, "retry.backoff.ms": 300})
-    consumer.subscribe([prefix + t for t in INPUTS])
+    override = env("INPUT_TOPICS", "KAFKA_INPUT_TOPICS")  # optional: topics as entered on the Condense node
+    names = [t.strip() for t in override.split(",") if t.strip()] if override else list(INPUTS)
+    consumer.subscribe([t if prefix and t.startswith(prefix) else prefix + t for t in names])
     proc = Processor()
     running = True
 

@@ -1,4 +1,4 @@
-import { ChevronDown, Activity, BarChart3, Crosshair, Battery, Building2, LayoutGrid, MapPinned, Navigation, ScanLine, Theater, ShieldAlert, Truck, Warehouse } from 'lucide-react'
+import { ChevronDown, Activity, Fingerprint, Network, ShieldCheck, BarChart3, Crosshair, Battery, Building2, LayoutGrid, MapPinned, Navigation, ScanLine, Theater, ShieldAlert, Truck, Warehouse } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Assistant } from './Assistant'
@@ -21,13 +21,16 @@ export const PERSONAS = [
   { to: '/insights', label: 'Insights', icon: BarChart3, who: 'Operations lead', job: 'BI: on-time rate, causes, automation, pipeline health.' },
   { to: '/theatre', label: 'Theatre', icon: Theater, who: 'Ecosystem', job: 'One stream, a whole city: every partner reacting live.' },
   { to: '/xray', label: 'X-Ray', icon: ScanLine, who: 'Pipeline', job: 'Every record through the Condense transform, stage by stage, live.' },
+  { to: '/flow', label: 'Pipeline', icon: Network, who: 'Stream topology', job: 'Every source, topic, Condense transform and consumer group, live.' },
+  { to: '/quality', label: 'Quality', icon: ShieldCheck, who: 'Data quality', job: 'Dead-letter scorecards and schema-drift alerts from a Condense transform.' },
+  { to: '/notary', label: 'Notary', icon: Fingerprint, who: 'Tamper evidence', job: 'Merkle-sealed, chained checkpoints over every decision record.' },
 ] as const
 
 const GROUPS: [string, string[]][] = [
   ['Run the operation', ['/command', '/ops', '/yard', '/energy', '/fleet']],
   ['In the field', ['/driver', '/track']],
   ['Oversight', ['/safety', '/city', '/insights']],
-  ['Experiences', ['/theatre', '/xray']],
+  ['Stream', ['/flow', '/xray', '/quality', '/notary', '/theatre']],
 ]
 
 function Switcher({ current }: { current?: (typeof PERSONAS)[number] }) {

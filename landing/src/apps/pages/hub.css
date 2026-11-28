@@ -58,7 +58,7 @@
 .hb2-clone em { margin-left: auto; font: 400 11px var(--mono); font-style: normal; color: var(--faint); white-space: nowrap; }
 .hb2-clone em.on { color: var(--ink); }
 
-.hb2-exp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hb2-exp { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .hb2-x { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px; padding: 14px 16px; border-radius: var(--r-pan); text-decoration: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); box-shadow: var(--bezel-shadow); transition: border-color var(--t-fast); }
 .hb2-x > svg:first-child { color: var(--sel); }
 .hb2-x b { font-size: 14px; font-weight: 600; }

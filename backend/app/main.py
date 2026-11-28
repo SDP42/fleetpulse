@@ -16,7 +16,7 @@ from .config import settings
 from .db import Base, engine
 from .integrations import sandbox
 from . import clones
-from .routers import ai, api, automation, cases, city, command, features, field, geo, integrations, lab, ops, quality
+from .routers import ai, api, automation, cases, city, command, features, field, geo, integrations, lab, ops, quality, streamops
 from .simulator import sim
 
 
@@ -30,7 +30,11 @@ async def lifespan(_: FastAPI):
         clones.start_consumers(asyncio.get_running_loop(), lambda: sim.run_id)
     if settings.sim_autostart:
         sim.ensure_running()
+    import asyncio as _aio
+    from . import stream_ops
+    ops_task = _aio.create_task(stream_ops.ticker(lambda: sim.run_id))  # fleetpulse-quality / -notary time-driven outputs
     yield
+    ops_task.cancel()
     if settings.mode == "kafka":
         from .kafka_bridge import bridge
         bridge.close()
@@ -57,6 +61,7 @@ app.include_router(command.router)
 app.include_router(cases.router)
 app.include_router(city.router)
 app.include_router(clones.router)
+app.include_router(streamops.router)
 app.add_api_route("/metrics", integrations.prometheus, include_in_schema=False, response_class=PlainTextResponse)  # Prometheus scrape path
 
 # The legacy image-based control room (frontend/) is retired: /app now points at the live persona apps.

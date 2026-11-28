@@ -1,0 +1,24 @@
+{
+  "name": "fleetpulse-quality",
+  "kind": "custom transform",
+  "inputs": [
+    "rejected.v1",
+    "state.v1"
+  ],
+  "outputs": [
+    "state.v1",
+    "alerts.v1"
+  ],
+  "topic_prefix": "outliers_",
+  "consumer_group": "outliers_quality-v1",
+  "condense_topics": {
+    "input": [
+      "outliers_rejected.v1",
+      "outliers_state.v1"
+    ],
+    "output": [
+      "outliers_state.v1",
+      "outliers_alerts.v1"
+    ]
+  }
+}

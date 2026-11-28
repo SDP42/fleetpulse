@@ -1,6 +1,6 @@
 // /hub: City at a glance. Left: the machined Condense instrument, live, with the headline readouts. Right: one
 // instrument per app (odometer readout, trend trace, what you do there), then the partner ecosystem and experiences.
-import { ArrowUpRight, ScanLine, Theater } from 'lucide-react'
+import { ArrowUpRight, Fingerprint, Network, ScanLine, ShieldCheck, Theater } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PERSONAS, Shell } from '../Shell'
@@ -120,10 +120,17 @@ export default function Hub() {
           </section>
 
           <section className="hb2-group" aria-labelledby="g-exp">
-            <header><h2 id="g-exp">Experiences</h2><p>For the big screen and the video</p></header>
+            <header><h2 id="g-exp">The stream itself</h2><p>Condense transforms, topics and proofs, live</p></header>
             <div className="hb2-exp">
-              <Link to="/theatre" className="hb2-x"><Theater size={18} strokeWidth={1.75} /><b>Ecosystem Theatre</b><ArrowUpRight size={15} className="hb2-go" /><small>Trigger one incident and watch every partner react through Condense.</small></Link>
-              <Link to="/xray" className="hb2-x"><ScanLine size={18} strokeWidth={1.75} /><b>Pipeline X-Ray</b><ArrowUpRight size={15} className="hb2-go" /><small>Every record through stages A to F, live, with offsets and consumer lag.</small></Link>
+              {([
+                ['/flow', Network, 'Pipeline canvas', 'Every source, topic, transform and consumer group as one live graph. Export it as a PNG.'],
+                ['/xray', ScanLine, 'Pipeline X-Ray', 'Every record through stages A to F, live, with offsets and consumer lag.'],
+                ['/quality', ShieldCheck, 'Data quality', 'Dead-letter scorecards and schema-drift alerts from the fleetpulse-quality transform.'],
+                ['/notary', Fingerprint, 'Notary chain', 'Merkle-sealed checkpoints over every decision. Verify one, or run the tamper drill.'],
+                ['/theatre', Theater, 'Ecosystem Theatre', 'Trigger one incident and watch every partner react through Condense.'],
+              ] as const).map(([to, Icon, t, d]) => (
+                <Link key={to} to={to} className="hb2-x"><Icon size={18} strokeWidth={1.75} /><b>{t}</b><ArrowUpRight size={15} className="hb2-go" /><small>{d}</small></Link>
+              ))}
             </div>
           </section>
         </div>

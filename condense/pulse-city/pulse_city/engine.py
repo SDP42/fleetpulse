@@ -114,6 +114,14 @@ class CityProcessor:
             self.counters["rejected"] += 1
             return []
         self.counters["processed"] += 1
+        try:
+            return self._route(raw, now, t0)
+        except (KeyError, TypeError, ValueError):
+            # Malformed input is the main transform's job to dead-letter (stage B); this transform just skips it.
+            self.counters["invalid"] += 1
+            return []
+
+    def _route(self, raw: dict, now, t0: float) -> list[tuple[str, str, dict]]:
         et, p = raw["event_type"], raw["payload"]
         vid = raw.get("vehicle_id") or raw.get("entity_id")
         outs: list[tuple[str, str, dict]] = []
