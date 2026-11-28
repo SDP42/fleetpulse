@@ -36,6 +36,9 @@ export default function Ops() {
     ...(live?.hazards ?? []).map((h: any) => ({ id: h.id, lat: h.lat, lon: h.lon, kind: 'flood' as const, label: `${h.name}: flooding likely (${Math.round(h.confidence * 100)}%)` })),
   ], [world, live?.hazards?.length])
   const fit = cmp?.routes?.[0]?.geometry ?? null
+  const [flyKey, setFlyKey] = useState<string | null>(null) // only user selections fly; polling never moves the camera
+  const focusVan = flyKey ? vans.find((v) => v.vehicle_id === trip?.vehicle_id) : null
+  const focus = useMemo(() => (focusVan && flyKey ? { key: flyKey, lon: focusVan.lon, lat: focusVan.lat } : null), [flyKey])
 
   async function compare() {
     if (!trip) return
@@ -67,7 +70,7 @@ export default function Ops() {
           {trips.map((t) => {
             const b = bandOf(t.risk.R, t.risk.critical)
             return (
-              <button key={t.trip_id} className={`trip ${t.trip_id === trip?.trip_id ? 'on' : ''}`} onClick={() => { setSel(t.trip_id); setCmp(null) }}>
+              <button key={t.trip_id} className={`trip ${t.trip_id === trip?.trip_id ? 'on' : ''}`} onClick={() => { setSel(t.trip_id); setCmp(null); setFlyKey(`${t.trip_id}:${Date.now()}`) }}>
                 <span className={`r tone-${b}`}>{Math.round(t.risk.R)}</span>
                 <span className="t"><b>{t.delivery_id}</b> <span className="mono">{t.vehicle_id}</span><small>ETA {ist(t.eta)} · due {ist(t.deadline)}</small></span>
                 <span className={`late ${t.lateness_min > 0 ? 'tone-high' : 'tone-routine'}`}>{t.lateness_min > 0 ? `+${Math.round(t.lateness_min)}m` : 'on time'}</span>
@@ -77,8 +80,8 @@ export default function Ops() {
         </aside>
 
         <section className="ops-map" aria-label="Live fleet map">
-          <MapView theme="dark" vans={vans} lines={lines} points={points} selected={trip?.vehicle_id} onSelect={(vid) => { const t = trips.find((x) => x.vehicle_id === vid); if (t) setSel(t.trip_id) }} fit={fit} pitch={45} twin={twin} />
-          <TwinLegend layers={layers} onChange={setLayers} />
+          <MapView theme="dark" vans={vans} lines={lines} points={points} selected={trip?.vehicle_id} onSelect={(vid) => { const t = trips.find((x) => x.vehicle_id === vid); if (t) setSel(t.trip_id) }} fit={fit} pitch={45} twin={twin} focus={focus} sunAt={fleet?.as_of} />
+          <TwinLegend layers={layers} onChange={setLayers} sunAt={fleet?.as_of} />
           {live?.rain_mm_h ? <div className="map-chip chip warn">Rain {Math.round(live.rain_mm_h)} mm/h</div> : null}
           <div className="legend"><span><i style={{ background: '#6cb6ff' }} />Selected route</span><span><i style={{ background: '#3ee6c1' }} />Recommended</span><span><i style={{ background: '#ffb020' }} />Alternative</span><span><i style={{ background: '#ff5468' }} />Blocked</span></div>
         </section>
