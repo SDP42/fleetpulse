@@ -29,21 +29,23 @@
   or infrastructure control.
 * **Human in the loop.** Every recommendation has `requires_human_review=true`.
 
-## Kafka topic budget
-
-Rules §7: every resource must start with the team prefix `P`; usage limits are published by the
-organizers. We keep the physical layout **at 6 topics** (well under a 10-topic quota):
+## Kafka topic budget (9 of 10, created in the Condense portal with prefix `outliers_`)
 
 | Topic | Key | Producer → Consumer |
 |---|---|---|
-| `P.raw.vehicle.v1` | vehicle_id | generator → Condense (GPS, health, EV, driving events) |
-| `P.raw.ops.v1` | vehicle_id | generator + backend outbox → Condense (delivery plans, dispatcher actions) |
-| `P.raw.infra.v1` | entity_id | generator → Condense (road segments, bays, chargers) |
-| `P.state.v1` | vehicle_id | Condense → backend (trip state, features, recommendations; `event_type` distinguishes) |
-| `P.alerts.v1` | vehicle_id | Condense → backend (risk band transitions with evidence) |
-| `P.rejected.v1` | source_event_id | Condense → backend (sanitized dead letters) |
+| `outliers_raw.vehicle.v1` | vehicle_id | generator / driver app → transform |
+| `outliers_raw.ops.v1` | vehicle_id | plans, dispatcher + customer actions → transform |
+| `outliers_raw.infra.v1` | entity_id | roads, bays, chargers → transform |
+| `outliers_raw.context.v1` | area | live weather (Open-Meteo), lab, context feeds → transform |
+| `outliers_state.v1` | vehicle_id | transform → app (trip state, options, lineage) |
+| `outliers_alerts.v1` | vehicle_id / hotspot | transform → app, automation |
+| `outliers_workflow.v1` | rule:target | automation engine → any consumer (decisions, approvals, partner calls) |
+| `outliers_ml.v1` | trip_id | ML scoring → consumers |
+| `outliers_rejected.v1` | source_event_id | transform → diagnostics |
 
-Consumer groups: `P.app-state-v1`, `P.processor-v1`.
+Topics are created by the team in the Condense portal (the team ACL allows read/write/describe/delete but not create).
+User-role topics: 2 partitions, replication 1, 30-minute retention — history lives in the app database.
+Verified end to end on 28 Nov 2026: 607 events produced, 307 processed, 261 outputs consumed, 0 errors.
 
 ## Connector budget (hard cap: 10 per workspace, rules §7/§16)
 
