@@ -10,6 +10,8 @@ proposes **feasible, constraint-checked recovery actions** for a human to approv
 into **ready-made evidence for every company around the delivery** (shipper, insurer, OEM, charge-point
 operator, tax authority, end customer).
 
+New here? Read the **[complete explainer](docs/EXPLAINER.md)** first.
+
 ## What works today
 
 | Area | Feature |

@@ -5,6 +5,7 @@ window so judges, teammates and future maintainers can audit every decision.
 
 | Start here | |
 |---|---|
+| **[Complete explainer](EXPLAINER.md)** | **What the hackathon asks, the problem, our solution and every feature in plain language** |
 | [Build log](build-log.md) | Chronological journal of the 48-hour build, linked to commits |
 | [Architecture](architecture.md) | Data flow, Kafka topic budget, connector budget |
 | [Event contracts](event-contracts.md) | Envelope and payload schemas |

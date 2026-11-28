@@ -86,3 +86,9 @@ disclosed static frontend.
 - Pipeline SLO (ingest→projection p95 ≈ 11 ms) and data-quality scorecard; generated shift handover report.
 - Fixes driven by what the new features revealed: LOW_RESERVE flapping (hysteresis), pending approvals that
   outlived their need (auto-expire on recovery), UTC times in summaries (IST), automation panel wiping typed input.
+
+## 11:10 – 11:35 · Planning tools, live demo and the explainer
+- Smart charging planner (−16.7 % overnight cost by avoiding the evening peak), atomic loading-bay booking
+  (5-way race → one hold), predictive maintenance (time to threshold), promise engine (keepable windows).
+- Live demo: 11-beat narrated simulation driven by live numbers; live pipeline visualiser animating real events.
+- `docs/EXPLAINER.md`: the hackathon brief, our problem, solution and every feature in plain language.
