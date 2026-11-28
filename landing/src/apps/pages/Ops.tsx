@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Clock, ExternalLink, GitCompareArrows, Route, Sparkles, XCircle, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { MapView, type Line, type Point } from '../MapView'
 import { TwinLegend } from '../twin/TwinLegend'
 import { useTwinData } from '../twin/data'
@@ -14,12 +15,18 @@ export default function Ops() {
   const { data: live } = usePoll<any>('/api/geo/live', 1500)
   const { data: world } = usePoll<any>('/api/geo/world', 600000)
   const [sel, setSel] = useState<string | null>(null)
+  const [flyKey, setFlyKey] = useState<string | null>(null) // only user selections fly; polling never moves the camera
   const [cmp, setCmp] = useState<any | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const trips: any[] = fleet?.trips ?? []
   const trip = trips.find((t) => t.trip_id === sel) ?? trips[0]
-  useEffect(() => { if (!sel && trips[0]) setSel(trips[0].trip_id) }, [trips.length])
+  const [params] = useSearchParams()
+  useEffect(() => {
+    const want = params.get('trip')
+    if (want && trips.some((t) => t.trip_id === want)) { setSel(want); setFlyKey(`${want}:${Date.now()}`) } // ⌘K / deep link
+  }, [params.get('trip'), trips.length > 0])
+  useEffect(() => { if (!sel && trips[0] && !params.get('trip')) setSel(trips[0].trip_id) }, [trips.length])
   const { data: changes } = usePoll<any[]>(trip ? `/api/runs/current/trips/${trip.trip_id}/changes?limit=4` : null, 4000, ['change'])
 
   const { vans, twin, layers, setLayers } = useTwinData(fleet, live)
@@ -36,9 +43,8 @@ export default function Ops() {
     ...(live?.hazards ?? []).map((h: any) => ({ id: h.id, lat: h.lat, lon: h.lon, kind: 'flood' as const, label: `${h.name}: flooding likely (${Math.round(h.confidence * 100)}%)` })),
   ], [world, live?.hazards?.length])
   const fit = cmp?.routes?.[0]?.geometry ?? null
-  const [flyKey, setFlyKey] = useState<string | null>(null) // only user selections fly; polling never moves the camera
   const focusVan = flyKey ? vans.find((v) => v.vehicle_id === trip?.vehicle_id) : null
-  const focus = useMemo(() => (focusVan && flyKey ? { key: flyKey, lon: focusVan.lon, lat: focusVan.lat } : null), [flyKey])
+  const focus = useMemo(() => (focusVan && flyKey ? { key: flyKey, lon: focusVan.lon, lat: focusVan.lat } : null), [flyKey, !!focusVan])
 
   async function compare() {
     if (!trip) return
