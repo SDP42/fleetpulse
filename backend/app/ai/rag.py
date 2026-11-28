@@ -1,7 +1,10 @@
-"""Retrieval over the dispatcher playbook (docs/playbook/*.md).
+"""Hybrid retrieval over the dispatcher playbook (docs/playbook/*.md).
 
-Section-level chunks, TF-IDF with bigrams and cosine similarity — fully local and deterministic, so the
-copilot's retrieval works offline. Each hit carries its source for citation.
+Section-level chunks scored two ways and fused with reciprocal-rank fusion (RRF):
+  * lexical  — TF-IDF with bigrams (exact policy terms such as "Part-B", "10%")
+  * semantic — pre-trained BAAI/bge-small-en-v1.5 sentence embeddings (MIT) via fastembed/ONNX
+If the embedding model is unavailable (offline first run), retrieval degrades to lexical only.
+Each hit carries its source for citation.
 """
 from __future__ import annotations
 
@@ -51,10 +54,38 @@ def _index():
     return chunks, vec, matrix
 
 
+EMBED_MODEL = "BAAI/bge-small-en-v1.5"
+
+
+@lru_cache(maxsize=1)
+def _embeddings():
+    try:
+        import numpy as np
+        from fastembed import TextEmbedding
+        model = TextEmbedding(EMBED_MODEL)
+        chunks, _, _ = _index()
+        docs = np.array(list(model.embed([f"{c.heading}. {c.text}" for c in chunks])))
+        return model, docs / np.linalg.norm(docs, axis=1, keepdims=True)
+    except Exception:  # model download blocked / package missing → lexical only
+        return None
+
+
 def search(query: str, k: int = 3) -> list[dict]:
     chunks, vec, matrix = _index()
     q = re.sub(r"[^\w\s%°.-]", " ", query)
-    sims = cosine_similarity(vec.transform([q]), matrix)[0]
-    order = sims.argsort()[::-1][:k]
+    lex = cosine_similarity(vec.transform([q]), matrix)[0]
+    ranks = {i: 1 / (60 + r) for r, i in enumerate(lex.argsort()[::-1])}
+    sem = None
+    emb = _embeddings()
+    if emb:
+        import numpy as np
+        model, docs = emb
+        qv = np.array(list(model.query_embed([query])))[0]
+        sem = docs @ (qv / np.linalg.norm(qv))
+        for r, i in enumerate(sem.argsort()[::-1]):
+            ranks[i] += 1 / (60 + r)
+    order = sorted(ranks, key=ranks.get, reverse=True)[:k]
     return [{"source": chunks[i].source, "section": chunks[i].heading, "text": chunks[i].text,
-             "score": round(float(sims[i]), 3)} for i in order if sims[i] > 0.02]
+             "lexical": round(float(lex[i]), 3), "semantic": None if sem is None else round(float(sem[i]), 3),
+             "retrieval": "hybrid-rrf" if sem is not None else "lexical"} for i in order
+            if lex[i] > 0.02 or (sem is not None and sem[i] > 0.55)]

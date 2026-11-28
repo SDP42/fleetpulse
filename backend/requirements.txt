@@ -9,3 +9,4 @@ numpy
 scikit-learn==1.9.*
 httpx
 pytest==8.*
+fastembed>=0.4
