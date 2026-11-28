@@ -117,7 +117,9 @@ class PartnerRouter:
         # CPO: an EV whose arrival charge is short, or whose best option is a charging stop → reservation request
         charge = [c for c in cands if c["candidate_id"].startswith("charge:") and not any(
             ch["code"] == "STATION_AVAILABLE" and not ch["ok"] for ch in c["constraint_checks"])]
-        if vtype == "ev" and charge and ((comp.get("E") or 0) >= 0.4 or (top and top["candidate_id"].startswith("charge:"))):
+        arr, res = state.get("arrival_soc_pct"), state.get("reserve_pct") or 10
+        short = arr is not None and arr < res + 5  # arriving at or near the reserve floor
+        if vtype == "ev" and charge and (short or (comp.get("E") or 0) >= 0.4 or (top and top["candidate_id"].startswith("charge:"))):
             best = min(charge, key=lambda c: c["lateness_min"])
             sid = best["candidate_id"].split(":", 1)[1]
             if self._once(f"cpo:{tid}", sid):
