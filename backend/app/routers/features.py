@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..features import counterfactual, evidence, partners
+from ..features import counterfactual, evidence, insights, partners
 from ..simulator import sim
 
 router = APIRouter(prefix="/api/runs/{r}")
@@ -63,3 +63,19 @@ def cpo(r: str, trip_id: str, db: Session = Depends(get_db)):
 @router.get("/city/hazards")
 def city_hazards(r: str, db: Session = Depends(get_db)):
     return partners.city_hazards(db, _run(r))
+
+
+@router.get("/vehicles/{vehicle_id}/fair-score")
+def fair_score(r: str, vehicle_id: str, db: Session = Depends(get_db)):
+    return insights.driver_fair_score(db, _run(r), vehicle_id)
+
+
+@router.get("/vehicles/{vehicle_id}/battery-certificate")
+def battery_certificate(r: str, vehicle_id: str, db: Session = Depends(get_db)):
+    return _guard(insights.battery_certificate, db, _run(r), vehicle_id)
+
+
+@router.get("/planning/surge")
+def surge(r: str, demand: float = Query(1.5, ge=1.0, le=3.0), vans: int = Query(5, ge=1, le=40),
+          bays: int = Query(2, ge=1, le=20), chargers: int = Query(4, ge=1, le=40)):
+    return insights.surge_twin(round(demand, 2), vans, bays, chargers)
