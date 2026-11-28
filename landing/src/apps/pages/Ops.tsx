@@ -1,8 +1,8 @@
 import { AlertTriangle, CheckCircle2, Clock, ExternalLink, GitCompareArrows, Route, Sparkles, XCircle, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { MapView, type Line, type Point, type Van } from '../MapView'
+import { MapView, type Line, type Point } from '../MapView'
 import { TwinLegend } from '../twin/TwinLegend'
-import type { TwinData, TwinLayers } from '../twin/useTwin'
+import { useTwinData } from '../twin/data'
 import { Shell } from '../Shell'
 import { bandOf, get, ist, post, usePoll } from '../api'
 import './ops.css'
@@ -22,17 +22,7 @@ export default function Ops() {
   useEffect(() => { if (!sel && trips[0]) setSel(trips[0].trip_id) }, [trips.length])
   const { data: changes } = usePoll<any[]>(trip ? `/api/runs/current/trips/${trip.trip_id}/changes?limit=4` : null, 4000, ['change'])
 
-  const tone = (vid: string) => { const t = trips.find((x) => x.vehicle_id === vid); return t ? bandOf(t.risk.R, t.risk.critical) : 'routine' }
-  const riskOf = (vid: string) => trips.find((x) => x.vehicle_id === vid)?.risk.R
-  const vans: Van[] = (live?.vehicles ?? []).map((v: any) => ({ ...v, tone: tone(v.vehicle_id), risk: riskOf(v.vehicle_id) }))
-  const [layers, setLayers] = useState<TwinLayers>({ trails: true, hex: true, infra: true, hazards: true })
-  const twin: TwinData = useMemo(() => ({
-    layers,
-    stations: Object.values<any>(fleet?.stations ?? {}).map((s) => ({ id: s.station_id, lat: s.lat, lon: s.lon, queue: s.queue_count ?? 0, ports: s.total_ports ?? 1, occupied: s.occupied_ports ?? 0, status: s.status })),
-    bays: Object.values<any>(fleet?.zones ?? {}).map((z) => ({ id: z.zone_id, lat: z.lat, lon: z.lon, occupied: (z.occupied ?? 0) + (z.held ?? 0), capacity: z.capacity ?? 1, wait: z.expected_wait_min })),
-    hazards: (live?.hazards ?? []).map((h: any) => ({ id: h.id, lat: h.lat, lon: h.lon, confidence: h.confidence, radius_m: 700 })),
-    orbit: new URLSearchParams(location.search).has('demo'),
-  }), [fleet?.as_of, live?.hazards?.length, layers])
+  const { vans, twin, layers, setLayers } = useTwinData(fleet, live)
   const lines: Line[] = useMemo(() => {
     const out: Line[] = []
     for (const [vid, r] of Object.entries<any>(world?.routes ?? {})) {
