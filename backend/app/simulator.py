@@ -34,6 +34,7 @@ class Simulator:
     def reset(self, run_id: str | None = None, disruption: bool = True, seed: int = 17) -> None:
         if self.task and not self.task.done():
             self.task.cancel()
+        self.task = None  # a cancelled task is not "done" until the loop yields; start fresh
         self.run_id = run_id or f"R{uuid.uuid4().hex[:5].upper()}"
         self.disruption = disruption
         self.seed = seed
