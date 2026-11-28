@@ -513,7 +513,7 @@ class Processor:
             t["version"] -= 1  # nothing emitted: the version a dispatcher sees stays valid
             self.counters["suppressed"] = self.counters.get("suppressed", 0) + 1
             return []
-        t["last_sig"], t["last_emit"] = sig, now
+        t["last_sig"], t["last_emit"], t["last_eta"] = sig, now, eta
         outs: list[Out] = [("state.v1", vid, derived("trip.state", tid, state, parents=t["parents"],
                                                       run_id=trigger.get("run_id"), trace_id=trigger.get("trace_id"),
                                                       vehicle_id=vid, trip_id=tid, delivery_id=t["delivery_id"]))]
@@ -648,11 +648,48 @@ class Processor:
                        "detail": "telemetry present"}]
             out.append(mk(f"reassign:{bid}", f"Reassign to {bid} (handoff)",
                           BACKUP_HANDOFF_MIN + travel_b + (bw or 0) + service, 1.0, bw or 0, checks))
-        feasible = sorted([c for c in out if c["feasible"]], key=lambda c: (c["lateness_min"], c["extra_km"] + c["wait_min"]))
+        # Domino View: what does each option cost the *other* deliveries? (tie-breaker after the delivery's own lateness)
+        for c in out:
+            c["cascade"] = self._cascade(t, c, now)
+        feasible = sorted([c for c in out if c["feasible"]],
+                          key=lambda c: (c["lateness_min"], c["cascade"]["minutes"], c["extra_km"] + c["wait_min"]))
         rejected = [c for c in out if not c["feasible"]]
         for i, c in enumerate(feasible):
             c["rank"] = i + 1
         return feasible + rejected
+
+    def _cascade(self, t: dict, c: dict, now: datetime) -> dict:
+        """Knock-on minutes this option pushes onto other active deliveries (and which ones)."""
+        cid = c["candidate_id"]
+        service = float((t.get("plan") or {}).get("service_min") or 5)
+        eta = parse_time(c["eta"])
+        hit: list[str] = []
+        minutes = 0.0
+        others = [x for x in self.trips.values() if x is not t and x["status"] != "completed" and x.get("last_eta")]
+        if cid.startswith("alt_bay:"):
+            zid = cid.split(":", 1)[1]
+            for x in others:  # deliveries due at that bay within 30 min of our arrival queue behind us
+                if x["zone_id"] == zid and abs((x["last_eta"] - eta).total_seconds()) <= 1800:
+                    hit.append(x["delivery_id"])
+                    minutes += service
+        elif cid.startswith("charge:"):
+            sid = cid.split(":", 1)[1]
+            st = self.stations.get(sid) or {}
+            if st and st.get("total_ports", 0) - st.get("occupied_ports", 0) <= 0:  # no free port: we push the queue
+                opt = self._charge_option(t, now, sid)
+                for x in others:
+                    ch = x.get("choice") or {}
+                    if ch.get("kind") == "charge" and ch.get("station") == sid:
+                        hit.append(x["delivery_id"])
+                        minutes += opt.get("charge_min") or 0
+        elif cid.startswith("reassign:"):
+            bid = cid.split(":", 1)[1]
+            for x in others:  # a backup that is already committed would leave its own delivery behind
+                if x["vehicle_id"] == bid:
+                    hit.append(x["delivery_id"])
+                    minutes += 30.0
+        return {"minutes": round(minutes, 1), "affected": hit[:6],
+                "note": "no knock-on for other deliveries" if not hit else f"pushes {len(hit)} other deliveries by ~{round(minutes)} min"}
 
     # ------------------------------------------------------------------ alert lifecycle (hysteresis)
     def _lifecycle(self, t: dict, now: datetime, r: float, critical: bool, state: dict) -> dict | None:
