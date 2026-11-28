@@ -1,0 +1,377 @@
+/* FleetPulse persona apps — two light regimes chosen by use scene (see .impeccable/surfaces/persona-apps.md). */
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+.fp {
+  --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --r: 10px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: var(--sans);
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: auto;
+}
+/* control room: long shifts, low ambient light, several monitors */
+.fp.ops {
+  --bg: #0b1118;
+  --panel: #111a24;
+  --panel-2: #16212d;
+  --line: #1e2a37;
+  --ink: #e8eef3;
+  --muted: #8a9aa8;
+  --faint: #5c6b78;
+  --live: #3ee6c1;
+  --warn: #ffb020;
+  --crit: #ff5468;
+  --sel: #6cb6ff;
+  --on-live: #052a22;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+/* field: a phone in a van or a hand, often in daylight */
+.fp.field {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --panel-2: #eef2f5;
+  --line: #dde3e8;
+  --ink: #0d1720;
+  --muted: #52606d;
+  --faint: #8794a1;
+  --live: #00897b;
+  --warn: #b26a00;
+  --crit: #c62839;
+  --sel: #1565c0;
+  --on-live: #ffffff;
+  --shadow: 0 6px 20px rgba(13, 23, 32, 0.12);
+  color-scheme: light;
+}
+.fp *,
+.fp *::before,
+.fp *::after {
+  box-sizing: border-box;
+}
+.fp ::selection {
+  background: var(--live);
+  color: var(--on-live);
+}
+.fp :focus-visible {
+  outline: 2px solid var(--sel);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.fp ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.fp ::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 8px;
+}
+.fp a {
+  color: inherit;
+}
+.fp button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.fp .mono {
+  font-family: var(--mono);
+}
+.fp h1,
+.fp h2,
+.fp h3 {
+  margin: 0;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* ---------------------------------------------------------------- shell */
+.fp-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 52px;
+  padding: 0 16px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: saturate(140%) blur(8px);
+}
+.fp-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.fp-nav {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1;
+}
+.fp-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13.5px;
+  white-space: nowrap;
+  transition: background 0.2s var(--ease), color 0.2s;
+}
+.fp-nav a:hover {
+  background: var(--panel-2);
+  color: var(--ink);
+}
+.fp-nav a.active {
+  background: var(--panel-2);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.fp-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.fp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.fp-dot.on {
+  background: var(--live);
+}
+.fp-dot.stale {
+  background: var(--warn);
+}
+.fp-dot.off {
+  background: var(--crit);
+}
+
+/* ---------------------------------------------------------------- primitives */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--panel-2);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.chip.live {
+  color: var(--live);
+  border-color: color-mix(in srgb, var(--live) 40%, transparent);
+  background: color-mix(in srgb, var(--live) 10%, transparent);
+}
+.chip.warn {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+}
+.chip.crit {
+  color: var(--crit);
+  border-color: color-mix(in srgb, var(--crit) 40%, transparent);
+  background: color-mix(in srgb, var(--crit) 10%, transparent);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-weight: 600;
+  font-size: 13.5px;
+  transition: transform 0.15s var(--ease), background 0.2s, border-color 0.2s;
+  text-decoration: none;
+}
+.btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--faint);
+}
+.btn:active {
+  transform: translateY(0) scale(0.98);
+}
+.btn.primary {
+  background: var(--live);
+  color: var(--on-live);
+  border-color: var(--live);
+}
+.btn.danger {
+  background: var(--crit);
+  border-color: var(--crit);
+  color: #fff;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.kv {
+  display: grid;
+  gap: 2px;
+}
+.kv small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.kv b {
+  font-size: 18px;
+  font-weight: 700;
+}
+.empty {
+  color: var(--muted);
+  font-size: 13.5px;
+  padding: 16px;
+  text-align: center;
+}
+.skel {
+  background: linear-gradient(90deg, var(--panel-2), var(--line), var(--panel-2));
+  background-size: 200% 100%;
+  animation: skel 1.4s infinite;
+  border-radius: 8px;
+}
+@keyframes skel {
+  to {
+    background-position: -200% 0;
+  }
+}
+.bar {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--live);
+  transition: width 0.7s var(--ease);
+}
+.bar i.warn {
+  background: var(--warn);
+}
+.bar i.crit {
+  background: var(--crit);
+}
+.tone-routine {
+  color: var(--live);
+}
+.tone-monitor {
+  color: var(--sel);
+}
+.tone-high {
+  color: var(--warn);
+}
+.tone-urgent {
+  color: var(--crit);
+}
+
+/* ---------------------------------------------------------------- map */
+.map {
+  position: absolute;
+  inset: 0;
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10.5px;
+}
+.fp.ops .maplibregl-ctrl-attrib {
+  background: rgba(11, 17, 24, 0.7) !important;
+  color: #8a9aa8;
+}
+.fp.ops .maplibregl-ctrl-attrib a {
+  color: #8a9aa8;
+}
+.van {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 2px solid var(--live);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.2s var(--ease);
+}
+.van:hover {
+  transform: scale(1.12);
+}
+.van svg {
+  transition: transform 0.6s var(--ease);
+}
+.van.high {
+  border-color: var(--warn);
+}
+.van.urgent {
+  border-color: var(--crit);
+}
+.van.sel {
+  border-color: var(--sel);
+  transform: scale(1.18);
+}
+.van-label {
+  position: absolute;
+  top: 32px;
+  left: 50%;
+  translate: -50% 0;
+  font: 600 10.5px var(--mono);
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.pin {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--panel);
+  box-shadow: 0 0 0 2px var(--sel), var(--shadow);
+  background: var(--sel);
+}
+.pin.flood {
+  background: var(--crit);
+  box-shadow: 0 0 0 2px var(--crit), var(--shadow);
+}
+.pin.charger {
+  background: var(--live);
+  box-shadow: 0 0 0 2px var(--live), var(--shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp *,
+  .fp *::before,
+  .fp *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
