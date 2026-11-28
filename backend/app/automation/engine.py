@@ -161,7 +161,7 @@ async def _trip(run_id: str, t: dict[str, Any]) -> None:
     if top and top["candidate_id"].startswith("reassign:") and band in ("high", "urgent"):
         await _fire(run_id, "reassign_vehicle", tid, f"{top['label']} for {t['delivery_id']} → ETA "
                     f"{top['eta'][11:16]}Z ({'on time' if top['lateness_min'] <= 0 else '+' + str(top['lateness_min']) + ' min'})",
-                    f"{tid}:{top['candidate_id']}", {"trip_id": tid, "candidate_id": top["candidate_id"],
+                    f"{tid}:{top['candidate_id']}", {"trip_id": tid, "candidate_id": top["candidate_id"], "from_vehicle": t["vehicle_id"],
                                                     "expected_version": t["state_version"]})
 
 

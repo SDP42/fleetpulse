@@ -120,9 +120,12 @@ def driver_view(vehicle_id: str):
                                                         AutomationRun.status == "approved")).all()
     trip = next((r.payload for r in rows if r.payload["vehicle_id"] == vid), None)
     st = sim.processor.vehicles.get(vid, {})
-    handoffs = [{"trip_id": o.payload["trip_id"], "to": o.payload["candidate_id"].split(":", 1)[1], "summary": o.summary}
-                for o in orders if vid in (o.payload["candidate_id"].split(":", 1)[1],) or
-                any(r.payload["trip_id"] == o.payload["trip_id"] for r in rows)]
+    handoffs = []
+    for o in orders:
+        to, frm = o.payload["candidate_id"].split(":", 1)[1], o.payload.get("from_vehicle")
+        if vid in (to, frm):
+            handoffs.append({"trip_id": o.payload["trip_id"], "from": frm, "to": to,
+                             "role": "receive the load" if vid == to else "hand over the load", "summary": o.summary})
     hazards = []
     if trip:
         hazards = [HOTSPOTS[h]["name"] for h in TRIP_HOTSPOTS.get(trip["trip_id"], []) if h in sim.processor.hazards.active]
