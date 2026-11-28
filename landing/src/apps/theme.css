@@ -447,3 +447,13 @@ body:has(.fp) {
 .cmd-legend span { display: inline-flex; gap: 6px; align-items: center; }
 .cmd-legend .pin { width: 10px; height: 10px; border-width: 2px; display: inline-block; position: relative; }
 .cmd-legend .pin::after { display: none; }
+
+/* data tables (shared) */
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl td small { display: block; color: var(--muted); font-size: 11.5px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tbl tbody tr { cursor: pointer; transition: background 0.15s; }
+.tbl tbody tr:hover { background: var(--panel-2); }
+.tbl tbody tr.on { background: color-mix(in srgb, var(--sel) 10%, transparent); }
+.codes { display: flex; flex-wrap: wrap; gap: 4px; }

@@ -99,14 +99,6 @@
 
 .cv-split { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); gap: 14px; align-items: start; }
 .cv-scroll { max-height: calc(100dvh - 200px); overflow-y: auto; }
-.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
-.tbl th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.tbl td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.tbl td small { display: block; color: var(--muted); font-size: 11.5px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tbl tbody tr { cursor: pointer; transition: background 0.15s; }
-.tbl tbody tr:hover { background: var(--panel-2); }
-.tbl tbody tr.on { background: color-mix(in srgb, var(--sel) 10%, transparent); }
-.codes { display: flex; flex-wrap: wrap; gap: 4px; }
 .gantt { position: relative; padding-top: 26px; }
 .gantt-axis { position: absolute; left: 130px; right: 120px; top: 0; height: 20px; }
 .gantt-axis span { position: absolute; translate: -50% 0; font: 11px var(--mono); color: var(--faint); }

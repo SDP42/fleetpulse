@@ -59,7 +59,7 @@ def fleet(r: str, db: Session = Depends(get_db)):
     for vid, ref in VEHICLES.items():
         st = sim.processor.vehicles.get(vid, {})
         gps, ev, h = st.get("gps") or {}, st.get("ev") or {}, st.get("health") or {}
-        vehicles.append({"vehicle_id": vid, **{k: ref[k] for k in ("type", "model")},
+        vehicles.append({"vehicle_id": vid, **{k: ref[k] for k in ("type", "model")}, "hub": ref.get("hub"), "length_m": ref.get("length_m"),
                          "lat": gps.get("lat", ref["home"][0]), "lon": gps.get("lon", ref["home"][1]),
                          "speed_kph": gps.get("speed_kph", 0), "soc_pct": ev.get("soc_pct"),
                          "battery_temp_c": ev.get("battery_temp_c"), "engine_temp_c": h.get("engine_temp_c"),
