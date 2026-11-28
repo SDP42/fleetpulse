@@ -122,3 +122,4 @@ disclosed static frontend.
 - Condense: repo made public (history scanned clean); fleetpulse-processor created, built (vendored confluent-kafka wheel; PyPI unreachable from Condense), published v1.0.2 and deployed; consumption not yet confirmed. Runbook: [condense-deploy.md](condense-deploy.md).
 - 22:05 IST: pulse-city v1.0.0 deployed in Condense as the second custom transform; group outliers_pulse-city-v1 STABLE, pipeline.metrics runtime=condense; a Lab GPS spoof produced security.alert from Condense. Both transforms now run in Condense.
 - 22:30 IST: Kafka efficiency pass: batch coalescing + change suppression in the transform (S1: −80 % trip states, −78 % bytes, 2.6× less CPU), app-state group commits offsets for true lag.
+- 22:55 IST: processor v1.0.3 live in Condense with 250m CPU: 0.33 state outputs per input (was 2.85), lag drains to 0 (was 400–490). Simulator loop made resilient (skip failing events, health watchdog).

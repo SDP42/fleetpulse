@@ -37,3 +37,11 @@ Measured on the shared cluster before the change: inputs ≈ 11.5 msg/s, but `st
 
 Same S1 scenario, offline: 4,757 → **963** trip states (−80 %), 18.9 → **4.1 MB** (−78 %), 0.52 → **0.20 s** CPU.
 All 44 tests, including the canonical DL-17 numbers, pass unchanged.
+
+**Live in Condense after the upgrade (v1.0.3, CPU 50m → 250m, 28 Nov ~22:55 IST):** inputs 23.9 msg/s, `state.v1`
+7.9 msg/s (0.33 outputs per input, was 2.85), processor lag 0–103 draining to 0 (was a steady 400–490), pulse-city lag
+2–4, app-state lag 0–17 (now real). Condense's own observability had shown the processor pinned at its 50m CPU limit.
+
+**Resilience:** the API's simulator loop now skips a failing event instead of dying (logged in `/api/health` →
+`sim_errors`), and `/api/health` restarts the loop if it ever stops. This was found when the producer's idle broker
+connection timed out and the live feed silently stopped.

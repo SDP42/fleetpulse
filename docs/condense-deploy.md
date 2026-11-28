@@ -6,7 +6,7 @@ Last updated: Sat 28 Nov 2026, ~22:10 IST (both transforms live).
 
 | Transform | Condense state | Consuming? |
 |---|---|---|
-| `fleetpulse-processor` | **v1.0.2 deployed and LIVE** in the Outliers workspace pipeline | **Yes.** Group `outliers_processor-v1` has 1 member (Condense), lag 0; app pill reads `Condense · live`, runtime `condense`. Root cause of the earlier 0 members: wrong `KAFKA_PASSWORD` value (fixed). |
+| `fleetpulse-processor` | **v1.0.3 deployed and LIVE** (CPU 250m; batch coalescing + change suppression) in the Outliers workspace pipeline | **Yes.** Group `outliers_processor-v1` has 1 member (Condense), lag 0; app pill reads `Condense · live`, runtime `condense`. Root cause of the earlier 0 members: wrong `KAFKA_PASSWORD` value (fixed). |
 | `pulse-city` | **v1.0.0 deployed and LIVE** (Transform) | **Yes.** Group `outliers_pulse-city-v1` STABLE with 1 Condense member; its `pipeline.metrics` report `runtime: condense`; first live check: 707 in / 617 processed, a Lab GPS spoof produced `security.alert` + insurer request. The backend's in-process copy steps aside automatically. |
 
 The local runner is now stopped. If Condense ever stops consuming, the app falls back by itself; to bridge manually run the identical processor locally against Condense Kafka
@@ -67,3 +67,14 @@ labels this honestly (`Kafka · live` with runtime `kafka-runner`, or `Local fai
 - "Open Sandbox" opens a new tab and must be a real user click.
 - In the variables panel, choosing a type clears that row's value; set the type first. Clicking outside the panel
   raises "Unsaved changes" — choose Cancel to keep your edits.
+
+### Upgrading a deployed transform (done for v1.0.3)
+Applications → card ⋯ → **Edit Application** → toggle the panel to open a terminal → re-clone and copy the folder →
+**Publish Application → Update Existing** → pick the app, new version → wait for *Build Complete* → close the deploy
+dialog → **Pipelines** → node → **Edit** → version dropdown → (optionally raise *Requests / Limits for CPU*, max 300m) → **Save**.
+Do not use "Deploy Application" for an upgrade: it would add a second node and a second connector.
+
+### Watch-outs
+- Rules §07: *applications left in draft with no activity for more than 3 hours are deleted automatically.* Both apps
+  show "In Drafts" in the Applications list although their versions are published and deployed. Keep the code in Git
+  (it is) and re-check the Pipelines page before recording.
