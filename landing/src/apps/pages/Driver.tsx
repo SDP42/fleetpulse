@@ -91,7 +91,18 @@ export default function Driver() {
   const best = route?.routes?.find((r: any) => r.recommended) ?? route?.routes?.[0]
   const van = live?.vehicles?.find((v: any) => v.vehicle_id === vid)
   const a = me?.assignment
-  const lines: Line[] = useMemo(() => best ? [{ id: 'nav', coords: best.geometry, color: '#1565c0', width: 7, opacity: 0.9 }] : [], [best?.id, best?.geometry?.length])
+  // the road the van is actually driving (its planned route), trimmed from where it is now; OSRM's best is a dashed alternative
+  const plan: [number, number][] = useMemo(() => (world?.routes?.[vid]?.coords ?? []).map((c: number[]) => [c[1], c[0]] as [number, number]), [world, vid])
+  const ahead = useMemo(() => {
+    if (!van || plan.length < 2) return plan
+    let bi = 0, bd = Infinity
+    plan.forEach(([lo, la], i) => { const d = (lo - van.lon) ** 2 + (la - van.lat) ** 2; if (d < bd) { bd = d; bi = i } })
+    return [[van.lon, van.lat] as [number, number], ...plan.slice(bi + 1)]
+  }, [plan, Math.round((van?.lat ?? 0) * 2000), Math.round((van?.lon ?? 0) * 2000)])
+  const lines: Line[] = useMemo(() => [
+    ...(best ? [{ id: 'nav-alt', coords: best.geometry, color: '#1565c0', width: 4, opacity: 0.45, dashed: true }] : []),
+    ...(ahead.length > 1 ? [{ id: 'nav', coords: ahead, color: '#1565c0', width: 7, opacity: 0.95 }] : []),
+  ], [best?.id, best?.geometry?.length, ahead])
   const points: Point[] = useMemo(() => {
     const pts: Point[] = []
     const r = world?.routes?.[vid]
@@ -112,7 +123,7 @@ export default function Driver() {
     <Shell theme="field" title="Driver">
       <div className="drv">
         <section className="drv-map">
-          <MapView theme="street" vans={van ? [{ ...van, tone: '' }] : []} lines={lines} points={points} selected={vid} follow={vid} zoom={14} pitch={45} fit={best?.geometry} />
+          <MapView theme="street" vans={van ? [{ ...van, tone: '' }] : []} lines={lines} points={points} selected={vid} follow={vid} zoom={15} pitch={50} />
           <label className="drv-who">
             <span className="sr">Vehicle</span>
             <select value={vid} onChange={(e) => setVid(e.target.value)}>{(live?.vehicles ?? [{ vehicle_id: vid }]).map((v: any) => <option key={v.vehicle_id}>{v.vehicle_id}</option>)}</select>
