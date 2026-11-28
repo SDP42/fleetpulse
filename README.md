@@ -22,6 +22,10 @@ operator, tax authority, end customer).
 | Counterfactual replay | Re-runs the seeded scenario under each decision and decision time ("deciding at 10:01 still leaves +11 min; at 10:02 on time") |
 | SLA evidence pack | Delay minutes attributed to road / consignee site / carrier with cited event IDs and a sha256 seal |
 | Partner packets | Insurer FNOL, OEM warranty pre-assessment + dealer slot, GLEC carbon ledger, e-way bill Part-B draft, multilingual customer ETA (EN/HI/MR), OCPI-style charger slot request |
+| Explainability & trust | "Why it changed" with per-component risk points · hash-chained audit ledger with `/api/ledger/verify` · pipeline SLO and data-quality scorecard · generated shift handover report |
+| Connected apps | Customer tracking page (signed link, honest ETA window, reschedule → pipeline) · installable driver PWA (handoffs, hazards, one-tap field reports) |
+| Scenario Lab | Inject road closures, floods, bay blocks, charger outages, overheating, rain — by button or plain English |
+| Integrations | Live Open-Meteo weather, OSRM routing, OpenStreetMap chargers; partner clones (OCPI, e-way bill, FNOL, dealer, messaging, yard, city) called over HTTP; GeoJSON / ICS / Prometheus exports |
 | AI | Ops Copilot (Claude tool-runner agent: agentic RAG over the playbook, read-only SQL, what-if, evidence, health) with an offline planner fallback; IsolationForest health-anomaly model |
 
 ## Run it locally
@@ -40,7 +44,8 @@ python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
 npm --prefix landing install && npm --prefix landing run dev
 ```
 
-Open http://localhost:5173 (landing) → **Launch FleetPulse** → control room at `/app/`. In the control room,
+Open http://localhost:5173 (landing) → **Launch FleetPulse** → control room at `/app/`. Driver app: `/app/driver/`. Customer tracking links: Automation → Apps.
+Full documentation: [docs/README.md](docs/README.md). In the control room,
 press **Shift+L** or click **LIVE** for the live dock, and **Ask FleetPulse** for the copilot.
 
 Tests: `.venv/bin/pytest -q tests`
