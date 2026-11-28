@@ -71,7 +71,6 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
   const role = ({ '/command': 'supervisor', '/ops': 'dispatcher', '/driver': 'driver', '/track': 'customer', '/fleet': 'fleet', '/energy': 'energy', '/safety': 'safety', '/city': 'city', '/yard': 'yard', '/insights': 'insights' } as Record<string, string>)[path]
   const { data: health } = usePoll<any>('/api/health', 4000)
   const stale = live.connected && live.lastAt && Date.now() - live.lastAt > 8000
-  const kafka = health?.kafka
   return (
     <div className={`fp t-${theme}`}>
       <header className="fp-top">
@@ -82,8 +81,8 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
         <span className="fp-sep" aria-hidden />
         <Switcher current={current} />
         {title && current?.label !== title && <span className="fp-title">{title}</span>}
-        <span className="fp-live" title={kafka ? `Kafka prefix ${kafka.prefix}: ${kafka.produced} produced, ${kafka.consumed} consumed` : 'Local pipeline'}>
-          {kafka ? (kafka.fallback ? <span className="chip warn">Kafka · local failover</span> : <span className="chip live">Condense Kafka</span>) : <span className="chip">Local</span>}
+        <span className="fp-live">
+          <PipePill p={health?.pipeline} />
           <span className={`fp-dot ${live.connected ? (stale ? 'stale' : 'on') : 'off'}`} aria-label={live.connected ? 'live' : 'offline'} />
           <span className="mono">{health?.sim?.clock_ist ?? '—'}</span>
         </span>
@@ -91,5 +90,17 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
       {children}
       {role && <Assistant key={role} role={role} />}
     </div>
+  )
+}
+
+/** Honest pipeline status from /api/health → pipeline (backend/app/pipeline_status.py). Click opens X-Ray. */
+function PipePill({ p }: { p?: any }) {
+  if (!p) return <span className="chip pipe-pill local"><i />…</span>
+  const tip = [p.label, p.reason, p.runtime && `transform runtime: ${p.runtime}`, p.processor_lag != null && `transform lag: ${p.processor_lag.toLocaleString()}`,
+    p.prefix && `topics ${p.prefix}*`].filter(Boolean).join('\n')
+  return (
+    <NavLink to="/xray" className={`chip pipe-pill ${p.state}`} title={tip} aria-label={`${p.label}. ${p.reason}`}>
+      <i aria-hidden />{p.label}
+    </NavLink>
   )
 }

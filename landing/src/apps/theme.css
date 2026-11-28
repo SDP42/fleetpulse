@@ -10,6 +10,28 @@ body:has(.fp) {
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --r: 10px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* v2 tokens (docs/next/UI-UX-SPEC.md §3) */
+  --condense: #8b7bff; /* anything computed inside Condense */
+  --sim: #c0a6ff1a;
+  --glass: rgba(17, 26, 36, 0.72);
+  --glass-blur: 14px;
+  --elev-1: 0 1px 0 #ffffff08 inset, 0 8px 24px #00000059;
+  --elev-2: 0 1px 0 #ffffff0d inset, 0 18px 48px #00000080;
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 18px;
+  --t-hero: 600 44px/1 var(--sans);
+  --t-kpi: 600 28px/1.1 var(--sans);
+  --ease-std: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --topic-raw-vehicle: #6cb6ff;
+  --topic-raw-ops: #ffb020;
+  --topic-raw-infra: #3ee6c1;
+  --topic-raw-context: #7dd3fc;
+  --topic-state: #e8eef3;
+  --topic-alerts: #ff5468;
+  --topic-workflow: #8b7bff;
+  --topic-ml: #f472b6;
+  --topic-rejected: #ff5468;
   font-family: var(--sans);
   font-feature-settings: 'tnum' 1;
   -webkit-font-smoothing: antialiased;
@@ -206,6 +228,15 @@ body:has(.fp) {
   border-color: color-mix(in srgb, var(--warn) 40%, transparent);
   background: color-mix(in srgb, var(--warn) 10%, transparent);
 }
+/* Condense status pill (UI-UX-SPEC §6): live = violet pulse, degraded = amber, failover = grey */
+.pipe-pill { text-decoration: none; cursor: pointer; }
+.pipe-pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.pipe-pill.live { color: var(--condense); border-color: color-mix(in srgb, var(--condense) 45%, transparent); background: color-mix(in srgb, var(--condense) 12%, transparent); }
+.pipe-pill.live i { animation: pipe-pulse 1.6s var(--ease-std) infinite; }
+.pipe-pill.degraded { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.pipe-pill.failover, .pipe-pill.local { color: var(--muted); }
+@keyframes pipe-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--condense) 60%, transparent); } 60% { box-shadow: 0 0 0 5px transparent; } }
+@media (prefers-reduced-motion: reduce) { .pipe-pill.live i { animation: none; } }
 .chip.crit {
   color: var(--crit);
   border-color: color-mix(in srgb, var(--crit) 40%, transparent);
