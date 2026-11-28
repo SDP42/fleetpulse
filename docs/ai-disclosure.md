@@ -4,6 +4,7 @@
 | Tool | What it produced | How it was checked |
 |---|---|---|
 | Claude Code (Anthropic) | Code and documentation in this repository during the build window | Automated tests, live API runs, browser screenshots, manual review of outputs; several bugs found this way and fixed in separate commits |
+| Claude Code subagents (Anthropic) | Research notes in `docs/next/` (IDEATION-2, VISUAL-RESEARCH, RESEARCH-ADJACENT): idea ranking, licence checks, MapLibre/deck.gl API checks | Claims spot-checked against the live APIs and style files; licences re-read before any source was used |
 | OpenAI Codex | The pre-window static frontend prototype (`frontend/`, excluding `frontend/live/`) | Disclosed in `frontend/REUSE.md` |
 
 ## AI and ML inside the product
@@ -16,3 +17,10 @@
 | Health anomalies | IsolationForest (scikit-learn) | Trained on synthetic normal telemetry |
 
 No event credentials, other teams' code or personal data were given to any AI tool.
+
+## v2 work (28–29 Nov)
+Claude Code also helped write the v2 surfaces: pipeline metrics and status, City Twin (deck.gl), Pipeline X-Ray, partner
+fan-out in the transform, the seven sandbox clones, Ecosystem Theatre, the three.js Condense core, ⌘K and recording mode.
+Each slice was checked with the test suite (`pytest`), a production build, and screenshots at 1440×900 and 375×812 before
+its commit. Bugs found this way are fixed in separate commits (for example the OpenMP CPU starvation and the WebSocket
+replay latency).

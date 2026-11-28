@@ -26,7 +26,9 @@ driver identity or real location history appears anywhere.
 | Source | License | Attribution |
 |---|---|---|
 | OpenStreetMap (charging stations via Overpass; OSRM routing; map tiles) | ODbL 1.0 | © OpenStreetMap contributors |
-| Open-Meteo forecast API | CC BY 4.0 | Weather data by Open-Meteo.com |
+| Open-Meteo forecast + air-quality APIs (live, every 3 min into `raw.context.v1`) | CC BY 4.0 | Weather data by Open-Meteo.com |
+| OpenFreeMap vector tiles (positron, liberty) incl. OSM building footprints and `render_height` for the 3D City Twin | ODbL 1.0 (data) · OpenFreeMap terms (free, no key) | OpenFreeMap © OpenMapTiles Data from OpenStreetMap |
+| GDELT news (City page headlines) | Free to use with citation | The GDELT Project |
 | BAAI/bge-small-en-v1.5 embeddings | MIT | BAAI |
 | India grid emission factor (~0.716 kgCO2e/kWh) | Public (CEA CO2 baseline database) | Central Electricity Authority, illustrative |
 | Tata Ace preview image (frontend) | CC BY 4.0 | ppetrickshiv / Sketchfab |
@@ -34,3 +36,12 @@ driver identity or real location history appears anywhere.
 ## Reference data
 Vehicle profiles, segments, bays, stations and hotspots live in `reference.py`, versioned by
 `CONFIG_VERSION`; every derived event carries the config and rule versions that produced it.
+
+## v2 additions
+- **Partner clones** (VoltGrid, ServiceBay, ShieldSure, QuickKart, PulseChat, Ward War-Room, eWay Sandbox) are fictional
+  brands with synthetic data, modelled on categories (OCPI-style CPO, dealer scheduling, FNOL intake, marketplace SLA,
+  conversational updates, ward control room, generic e-way bill Part-B). Nothing is filed, charged or claimed anywhere.
+- **3D buildings** are OpenStreetMap footprints with OpenMapTiles heights; coverage in Mumbai is patchy and labelled "OSM buildings".
+- **Sun position** is computed (NOAA approximation) for the run clock; not a data source.
+- Candidate open sources researched for the next packs (licences checked) are in [next/RESEARCH-ADJACENT.md](next/RESEARCH-ADJACENT.md);
+  TomTom/HERE are excluded because their terms forbid storing results in our stream or database.

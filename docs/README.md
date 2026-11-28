@@ -6,6 +6,7 @@ window so judges, teammates and future maintainers can audit every decision.
 | Start here | |
 |---|---|
 | **[Complete explainer](EXPLAINER.md)** | **What the hackathon asks, the problem, our solution and every feature in plain language** |
+| **[v2 plan](next/MASTER_PROMPT.md)** | The v2 brief: [ideation](next/IDEATION.md), [UI/UX spec](next/UI-UX-SPEC.md), [ideation round 2](next/IDEATION-2.md), [visual research](next/VISUAL-RESEARCH.md), [adjacent problems & open data](next/RESEARCH-ADJACENT.md) |
 | [Build log](build-log.md) | Chronological journal of the 48-hour build, linked to commits |
 | [Architecture](architecture.md) | Data flow, Kafka topic budget, connector budget |
 | [Event contracts](event-contracts.md) | Envelope and payload schemas |
