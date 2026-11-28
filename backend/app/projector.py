@@ -46,6 +46,8 @@ async def record_input(run_id: str, topic: str, ev: dict[str, Any]) -> None:
 
 async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
     kind = TOPIC_KIND.get(topic, topic)
+    if str(ev.get("event_type", "")).startswith("city."):
+        kind = "hazard"
     stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
     with SessionLocal() as s:
         if not _log(s, run_id, topic, ev):
@@ -62,6 +64,17 @@ async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
                 s.add(row)
             row.version, row.as_of, row.payload = p["state_version"], ev["event_time"], {**p, "event_id": ev["event_id"],
                                                                                           "parent_event_ids": ev["parent_event_ids"]}
+        elif kind == "hazard":
+            p = ev["payload"]
+            row = s.scalar(select(Projection).where(Projection.run_id == run_id, Projection.kind == "hazard",
+                                                    Projection.entity_id == p["hotspot_id"]))
+            if not row:
+                row = Projection(run_id=run_id, kind="hazard", entity_id=p["hotspot_id"], version=0)
+                s.add(row)
+            row.version += 1
+            row.as_of = ev["event_time"]
+            row.payload = {**p, "status": "cleared" if ev["event_type"] == "city.hazard_cleared" else "open",
+                           "event_id": ev["event_id"]}
         elif kind == "alert":
             p = ev["payload"]
             row = s.scalar(select(Alert).where(Alert.run_id == run_id, Alert.alert_id == p["alert_id"]))
@@ -72,6 +85,6 @@ async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
             row.severity = p.get("severity") or row.severity or p.get("band", "high")
             row.score, row.updated_at, row.payload = p["score"], ev["event_time"], {**p, "event_type": ev["event_type"]}
         s.commit()
-    out = ev["payload"] if kind in ("trip", "alert") else ev
+    out = ev["payload"] if kind in ("trip", "alert", "hazard") else ev
     await hub.publish(kind, {**out, "event_type": ev.get("event_type"), "trip_id": ev.get("trip_id"),
                              "event_time": ev.get("event_time")})
