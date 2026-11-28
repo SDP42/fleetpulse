@@ -101,6 +101,11 @@ class Bridge:
                     except Exception as e:  # keep consuming; the record is logged in stats
                         self.stats["errors"] += 1
                         self.stats["last_error"] = f"projector: {type(e).__name__}"
+                if msgs:  # report real progress so the group's lag in X-Ray / the Condense UI is true (restart still starts at the live end)
+                    try:
+                        c.commit(asynchronous=True)
+                    except Exception:
+                        pass
             c.close()
 
         self.thread = threading.Thread(target=run, name="kafka-consumer", daemon=True)
