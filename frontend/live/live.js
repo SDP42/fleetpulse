@@ -195,6 +195,7 @@ function render() {
         <section class="fp-detail">${detail(sel)}</section>
       </div>
     </div>`;
+  document.dispatchEvent(new Event('fp:render'));
 }
 
 dock.addEventListener('click', (e) => {
