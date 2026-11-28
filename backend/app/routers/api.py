@@ -29,6 +29,22 @@ def health():
     return {"live": True, "ready": True, "sim": sim.status(), "ws_clients": len(hub.clients)}
 
 
+def _ml(state: dict) -> dict | None:
+    """Learned second opinion beside the rules; never replaces them."""
+    from ..ml import models
+    try:
+        return models.predict(state, models.context_from(sim.processor, state))
+    except Exception as e:  # model unavailable must not break the dispatcher view
+        return {"error": type(e).__name__}
+
+
+@router.get("/ml/metrics")
+def ml_metrics():
+    import json
+    from ..ml import models
+    return json.loads(models.METRICS.read_text()) if models.METRICS.exists() else {}
+
+
 @router.get("/runs/{r}/fleet")
 def fleet(r: str, db: Session = Depends(get_db)):
     run = _run(r)
@@ -44,6 +60,8 @@ def fleet(r: str, db: Session = Depends(get_db)):
                          "battery_temp_c": ev.get("battery_temp_c"), "engine_temp_c": h.get("engine_temp_c"),
                          "fault_flags": h.get("fault_flags", []),
                          "trip_id": next((t["trip_id"] for t in trips if t["vehicle_id"] == vid), None)})
+    for t in trips:
+        t["ml"] = _ml(t)
     return {"run_id": run, "as_of": sim.status()["clock_utc"], "cursor": hub.cursor, "sim": sim.status(),
             "trips": sorted(trips, key=lambda t: -t["risk"]["R"]), "vehicles": vehicles,
             "open_cases": [{"alert_id": a.alert_id, "trip_id": a.trip_id, "severity": a.severity, "score": a.score,
@@ -60,10 +78,11 @@ def trip(r: str, trip_id: str, db: Session = Depends(get_db)):
                                              Projection.entity_id == trip_id))
     if not row:
         raise HTTPException(404, "trip not found in this run")
+    ml = _ml(row.payload)
     actions = db.scalars(select(Action).where(Action.run_id == run, Action.trip_id == trip_id)
                          .order_by(desc(Action.created_at))).all()
     alerts = db.scalars(select(Alert).where(Alert.run_id == run, Alert.trip_id == trip_id)).all()
-    return {**row.payload, "actions": [_action_dict(a) for a in actions],
+    return {**row.payload, "ml": ml, "actions": [_action_dict(a) for a in actions],
             "alerts": [{"alert_id": a.alert_id, "status": a.status, "severity": a.severity, "score": a.score,
                         "opened_at": a.opened_at, "updated_at": a.updated_at} for a in alerts]}
 
