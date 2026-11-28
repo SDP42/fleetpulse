@@ -120,3 +120,18 @@ class TripChange(Base):
     at: Mapped[str] = mapped_column(String(40))
     sentence: Mapped[str] = mapped_column(String(600))
     payload: Mapped[dict] = mapped_column(JSON)
+
+
+class LedgerEntry(Base):
+    """Append-only, hash-chained audit record. hash = sha256(prev_hash + canonical JSON of the entry)."""
+
+    __tablename__ = "ledger"
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(32), index=True)
+    kind: Mapped[str] = mapped_column(String(40))
+    ref: Mapped[str] = mapped_column(String(80))
+    actor: Mapped[str] = mapped_column(String(40))
+    at: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[dict] = mapped_column(JSON)
+    prev_hash: Mapped[str] = mapped_column(String(64))
+    hash: Mapped[str] = mapped_column(String(64), unique=True)
