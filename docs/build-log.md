@@ -114,3 +114,4 @@ disclosed static frontend.
 - /hub is now City at a glance: a live three.js Condense core (stage rings lit by pipeline.metrics, real-record particles) beside live app tiles with tickers and sparklines, the clone ecosystem and the experiences.
 - ⌘K command palette (apps, clones, experiences, deliveries, vans, Scenario Lab triggers); /ops?trip= deep link selects and flies to the delivery.
 - ?demo=1 recording mode: 8-beat guided tour with captions, beat indicator, idle cursor hiding, keys → ← T R.
+- pulse-city, the second Condense transform: tide+rain flood risk (live Open-Meteo Marine tide), Cargo Shield, heat & air, duty hours; 9 tests; runs in-process until deployed ([features/pulse-city.md](features/pulse-city.md)).

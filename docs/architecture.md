@@ -89,3 +89,8 @@ connector is strictly required. Planned total ≤ 4; never exceed 10.
 **Status honesty.** The header pill reads `Condense · live` only when transform output arrived ≤ 10 s ago *and* the transform
 reports `runtime=condense`; otherwise `Kafka · live`, `degraded` or `Local failover`, each with its measured reason
 (see [features/pipeline-status.md](features/pipeline-status.md)).
+
+**Second transform: `pulse-city`** (consumer group `pulse-city-v1`, raw.vehicle + raw.context in). It emits
+`flood.risk` / `security.alert` / `welfare.*` to alerts.v1, `partner.request` (city, insurer) to workflow.v1 and its
+own `pipeline.metrics`. Live tide (`tide.observation`, Open-Meteo Marine) enters on raw.context.v1. See
+[features/pulse-city.md](features/pulse-city.md).

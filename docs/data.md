@@ -28,6 +28,7 @@ driver identity or real location history appears anywhere.
 | OpenStreetMap (charging stations via Overpass; OSRM routing; map tiles) | ODbL 1.0 | © OpenStreetMap contributors |
 | Open-Meteo forecast + air-quality APIs (live, every 3 min into `raw.context.v1`) | CC BY 4.0 | Weather data by Open-Meteo.com |
 | OpenFreeMap vector tiles (positron, liberty) incl. OSM building footprints and `render_height` for the 3D City Twin | ODbL 1.0 (data) · OpenFreeMap terms (free, no key) | OpenFreeMap © OpenMapTiles Data from OpenStreetMap |
+| Open-Meteo Marine API (live sea level / tide off Mumbai, every 3 min into `raw.context.v1`) | CC BY 4.0 | Weather data by Open-Meteo.com (Copernicus Marine) |
 | GDELT news (City page headlines) | Free to use with citation | The GDELT Project |
 | BAAI/bge-small-en-v1.5 embeddings | MIT | BAAI |
 | India grid emission factor (~0.716 kgCO2e/kWh) | Public (CEA CO2 baseline database) | Central Electricity Authority, illustrative |
