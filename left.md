@@ -5,7 +5,7 @@ Status as of Sat 28 Nov 2026 evening IST. Everything below is **not built yet**.
 Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
 
 ## 1. Must do (blocks the 30 % Condense criterion)
-- [ ] **Deploy both transforms in the Condense workspace.** Today the `outliers_processor-v1` group has 0 members, so
+- [ ] **Deploy both transforms in the Condense workspace.** IN PROGRESS — processor v1.0.2 deployed but not yet confirmed consuming; pulse-city not created. Runbook and exact next steps: `docs/condense-deploy.md`. Today the `outliers_processor-v1` group has 0 members, so
   the app runs on the labelled local failover.
   - `condense/fleetpulse-processor`: Applications → build from folder → Pipeline → Add custom transform. Set the masked env
     vars `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_USERNAME`, `KAFKA_PASSWORD`, `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`,

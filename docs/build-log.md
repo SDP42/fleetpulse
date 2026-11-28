@@ -119,3 +119,4 @@ disclosed static frontend.
 - P1-4 Charger Truth Layer in the transform (stage D): `charger.observed` → reliability, ghost and derated per station; ghost excluded (`CHARGER_TRUSTED`), derated planned at delivered kW; `charger.truth` output; Lab kill/derate; Energy + VoltGrid Uptime SLA; 3 tests ([features/charger-truth.md](features/charger-truth.md)).
 - Clones: header tabs, live facts strip, full-width content, sticky inbox, one-click scenario trigger in every empty state; real secondary tabs (Penalties/Payouts, Parts/Warranty, Fleet policy, Help).
 - /command: tabs grouped into Live · Plans · Automation · Pipeline with in-group sub-views.
+- Condense: repo made public (history scanned clean); fleetpulse-processor created, built (vendored confluent-kafka wheel; PyPI unreachable from Condense), published v1.0.2 and deployed; consumption not yet confirmed. Runbook: [condense-deploy.md](condense-deploy.md).

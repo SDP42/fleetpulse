@@ -1,0 +1,63 @@
+# Deploying the transforms in Condense — status and runbook
+
+Last updated: Sat 28 Nov 2026, ~21:00 IST.
+
+## Status
+
+| Transform | Condense state | Consuming? |
+|---|---|---|
+| `fleetpulse-processor` | Application created, 8 variables set, **v1.0.2 published and deployed** in the Outliers workspace pipeline (shows *Running*, 1 replica) | **Not confirmed.** v1.0.1 never joined group `outliers_processor-v1` (0 members). v1.0.2 adds stdout logs + a Kafka error callback to find out why. |
+| `pulse-city` | Not created yet | — (runs in-process in the backend until a deployed copy reports `pipeline.metrics`) |
+
+Until the Condense copy consumes, the app runs the identical processor locally against Condense Kafka
+(`cd condense/fleetpulse-processor && set -a && . ../../.env && set +a && python -u main.py`); the header pill
+labels this honestly (`Kafka · live` with runtime `kafka-runner`, or `Local failover`).
+
+## What we learned
+
+- **Workspace:** Condense console → Environments → Sandbox → **Open Sandbox** (must be your own click; it opens app.condense.io with your session). Workspace name: *Outliers*.
+- **Applications** = custom transforms. Create Application → name + Python → a code-server (VS Code in the browser) opens. Workspace folder: `/home/condense/workspace`.
+- **Getting code in:** the repo is public, so in the code-server terminal (command bar → `>Terminal: Create New Terminal`; keyboard shortcuts don't reach the iframe):
+  ```bash
+  rm -rf ~/fp-src && git clone -q --depth 1 https://github.com/SDP42/fleetpulse.git ~/fp-src
+  cp -r ~/fp-src/condense/fleetpulse-processor/. ~/workspace/
+  ```
+  The code-server container can restart and lose `~/fp-src`; the workspace folder survives.
+- **PyPI is not reachable** from Condense build servers or the code-server. Each transform therefore vendors
+  `vendor/confluent_kafka-2.6.1-cp312-cp312-manylinux_2_28_x86_64.whl` (official wheel, sha256 in `vendor/README.md`)
+  and the Dockerfile installs with `pip install --no-index --find-links vendor/`. Do not remove it.
+- **The Kafka broker is reachable** from the code-server (`timeout 6 bash -c '</dev/tcp/20.219.168.118/9093'` → open;
+  the first try once timed out). No Kafka variables are injected by Condense; we pass our own.
+- **Variables** (left panel → Add/Edit ENVs). Types matter; choosing a type clears the value, so set type first, then type the value:
+
+  | Name | Type | Value |
+  |---|---|---|
+  | `KAFKA_BOOTSTRAP_SERVERS` | String | broker `host:9093` (from `.env` `FP_KAFKA_BOOTSTRAP`) |
+  | `KAFKA_SECURITY_PROTOCOL` | String | `SASL_PLAINTEXT` |
+  | `KAFKA_SASL_MECHANISM` | String | `SCRAM-SHA-512` |
+  | `KAFKA_USERNAME` | String | `outliers` |
+  | `KAFKA_PASSWORD` | **Password** | paste from `.env` yourself (never commit, never paste in chat) |
+  | `TOPIC_PREFIX` | String | `outliers_` |
+  | `FP_RUNTIME` | String | `condense` (makes `pipeline.metrics` say runtime=condense) |
+  | `title` | (built-in, locked) | leave as is |
+
+  Check after saving that all rows are listed — one row was silently dropped once.
+- **Publish:** Publish Application → *Version Control Not Connected* → Yes, Proceed → name, description (≤ 90 chars),
+  Docker image = app name, version, **Publish as = Transform**. Later versions: choose **Update Existing**, pick the app, new version.
+- **Deploy:** after *Build Complete*, fill **Title** (required) → Deploy Application → it appears on Pipelines.
+  To roll a new version: Pipelines → click the node → **Edit** → version dropdown → Save.
+- **Logs:** Pipelines → node → **Logs** (only stdout is shown; both `main.py` now log to stdout).
+
+## Next steps
+
+1. Pipelines → `fleetpulse-processor` → **Logs**. Expect `starting: bootstrap=… prefix='outliers_' runtime=condense` and then either `processor started` or `kafka error: …`.
+   - Auth error → re-paste `KAFKA_PASSWORD` (Edit ENVs, Password type) and redeploy.
+   - Bootstrap missing/None → re-add `KAFKA_BOOTSTRAP_SERVERS`.
+   - Connection timeout → raise with Condense support (egress from deployed apps to the sandbox broker).
+2. When it consumes: `curl -s localhost:8000/api/pipeline/live` shows `processor_members ≥ 1`, then **stop the local runner**
+   so the Condense copy owns all partitions; the pill should read `Condense · live` (runtime `condense`).
+3. Deploy `pulse-city` the same way: new Application `pulse-city` (Python), copy `~/fp-src/condense/pulse-city/.`
+   into the workspace, same 7 variables, publish as Transform, deploy. Its group is `outliers_pulse-city-v1`; the
+   backend stops the in-process copy automatically once the deployed one reports metrics.
+4. Update README's connector table (2 custom transforms) and `left.md` §1.
+5. Rotate the Kafka password after the event (it was shared in a chat).
