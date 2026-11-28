@@ -99,3 +99,11 @@ def test_stale_action_is_refused_by_the_pipeline():
              "payload": {"request_id": "r2", "candidate_id": "reassign:EV-02", "action": "accept", "expected_version": 1}}
     after = next(o for t, _, o in p.handle(stale) if t == "state.v1")["payload"]
     assert after["vehicle_id"] == "EV-07" and after["last_action"]["status"] == "conflict"
+
+
+def test_counterfactual_shows_acting_beats_waiting():
+    from backend.app.features.counterfactual import compare
+    r = compare("TR-09", 17, 300.0)
+    assert r["best"]["candidate"] == "reassign:EV-02"
+    assert r["minutes_saved"] > 10
+    assert r["baseline"]["candidate"] == "wait"
