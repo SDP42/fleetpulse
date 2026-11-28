@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .partners import REPLIES as PARTNER_REPLIES
 from .contracts import ENVELOPE_REQUIRED, INPUT_TYPES, iso, parse_time, utcnow
 
 
@@ -78,6 +79,10 @@ def validate(raw: Any) -> dict[str, Any]:
             parse_time(str(p["new_deadline"]))
         except Exception:
             raise Rejected("BAD_TIME", "new_deadline must be RFC 3339 with timezone") from None
+    if et in PARTNER_REPLIES:
+        missing = [f for f in PARTNER_REPLIES[et] if p.get(f) in (None, "")]
+        if missing:
+            raise Rejected("MISSING_FIELD", f"{et} needs {', '.join(missing)}")
     if et == "driving.event" and p.get("kind") not in ("harsh_brake", "harsh_accel", "overspeed"):
         raise Rejected("BAD_ENUM", "driving.event kind invalid")
     out = dict(raw)

@@ -23,7 +23,8 @@ def test_metrics_counts_and_reasons():
     assert s["B"]["out"] == p.counters["processed"]
     assert s["A"]["in"] - s["B"]["out"] == sum(ev["payload"]["rejected_by_reason"].values())
     assert ev["payload"]["rejected_by_reason"]["DUPLICATE"] == 1
-    assert s["F"]["out"] == ev["payload"]["out_by_topic"].get("state.v1", 0) + ev["payload"]["out_by_topic"].get("alerts.v1", 0)
+    routed = ev["payload"]["out_by_topic"]
+    assert s["F"]["out"] == sum(v for k, v in routed.items() if k != "rejected.v1")
     assert s["E"]["p95_ms"] is not None and s["D"]["timed_with"] == "C"
     assert ev["payload"]["runtime"] == "test" and ev["payload"]["config_version"]
     assert p.metrics_due() is None  # next one only after 5 s

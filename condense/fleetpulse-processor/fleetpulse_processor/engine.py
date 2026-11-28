@@ -16,6 +16,7 @@ from . import RULE_VERSION
 from .contracts import derived, iso, parse_time
 from .hazard import HazardDetector
 from .metrics import StageMeter
+from .partners import SAFE_DROP_SERVICE_MIN, PartnerRouter, PartnerState, apply_reply
 from .reference import (BACKUP_HANDOFF_MIN, CONFIG_VERSION, PLAN_SPEED_KPH, PROFILES, RESERVE_PCT, STATIONS,
                         TRIP_HOTSPOTS, TRIPS, VEHICLES, ZONES)
 from .risk import (arrival_soc, charge_minutes, clip, congestion, deadline_pressure, energy_deficit,
@@ -39,13 +40,15 @@ class Processor:
         self.roads: dict[str, dict[str, Any]] = {}
         self.zones: dict[str, dict[str, Any]] = {}
         self.stations: dict[str, dict[str, Any]] = {}
-        self.trips: dict[str, dict[str, Any]] = {tid: {**copy.deepcopy(t), "version": 0, "plan": None, "parents": [],
+        self.trips: dict[str, dict[str, Any]] = {tid: {**copy.deepcopy(t), "trip_id": tid, "version": 0, "plan": None, "parents": [],
                                                        "choice": None, "status": "en_route", "alert": None}
                                                  for tid, t in TRIPS.items()}
         self.counters = {"in": 0, "processed": 0, "duplicates": 0, "rejected": 0, "out": 0}
         self.hazards = HazardDetector()
         self._side: list[Out] = []
         self.meter = StageMeter()
+        self.partners = PartnerState()
+        self.router = PartnerRouter()
 
     # ------------------------------------------------------------------ A. ingest
     def handle(self, raw: Any) -> list[Out]:
@@ -88,6 +91,12 @@ class Processor:
         m.count("E", "in", len(affected))
         outs: list[Out] = self._side
         self._side = []
+        for _tp, _k, o in list(outs):  # crowd-sensed hazard cells → city control room (anonymised)
+            if str(o.get("event_type", "")).startswith("city.hazard"):
+                for party, req in self.router.route_hazard(o):
+                    outs.append(("workflow.v1", f"{party}:{req['hotspot_id']}", derived(
+                        "partner.request", f"{party}:{req['hotspot_id']}", {"party": party, **req}, parents=[o["event_id"]],
+                        run_id=ev.get("run_id"), trace_id=ev.get("trace_id"))))
         for tid in affected:
             outs.extend(self._recompute(tid, now, ev))
         t3 = perf_counter()
@@ -181,6 +190,8 @@ class Processor:
             return [tid]
         if et == "action.review":
             return self._apply_action(ev)
+        if et.startswith("partner."):
+            return apply_reply(self, ev, now)
         if et == "customer.reschedule":
             # the customer accepted a later slot: the promise itself changes (new deadline), audited via parents
             tid = next((k for k, t in self.trips.items() if t["delivery_id"] == p.get("delivery_id")), None)
@@ -343,6 +354,8 @@ class Processor:
         if choice.get("kind") == "charge":
             charge_stop = self._charge_option(t, now, choice["station"])["added_min"] or 0.0
         service = float(plan["service_min"])
+        if t["delivery_id"] in self.partners.safe_drop:  # customer chose safe-drop in the chat clone
+            service = min(service, SAFE_DROP_SERVICE_MIN)
         eta_min = handoff + travel + (wait or 0) + service + charge_stop
         eta = now + timedelta(minutes=eta_min)
         slack = (plan["deadline"] - eta).total_seconds() / 60
@@ -384,6 +397,8 @@ class Processor:
             reasons.append("WATERLOGGING_HAZARD")
         if C >= 0.4:
             reasons.append("ROAD_DELAY")
+        if any((self.roads.get(sg) or {}).get("closed") for sg in t["route_segments"]) and choice.get("kind") not in ("alt_route", "reassign"):
+            reasons.append("ROAD_CLOSED")
         L = loading_uncertainty(wait, zone_fresh)
         if wait and wait > 0:
             reasons.append("BAY_WAIT")
@@ -424,6 +439,7 @@ class Processor:
             "missing_inputs": missing, "freshness_status": "provisional" if provisional else "fresh",
             "model_or_rule_version": RULE_VERSION, "config_version": CONFIG_VERSION,
             "valid_until": iso(now + timedelta(seconds=60)), "requires_human_review": True,
+            "partner_refs": list(self.partners.refs.get(tid, [])),
         }
         outs: list[Out] = [("state.v1", vid, derived("trip.state", tid, state, parents=t["parents"],
                                                       run_id=trigger.get("run_id"), trace_id=trigger.get("trace_id"),
@@ -433,6 +449,13 @@ class Processor:
             outs.append(("alerts.v1", vid, derived(alert["event_type"], tid, alert["payload"], parents=t["parents"],
                                                    run_id=trigger.get("run_id"), trace_id=trigger.get("trace_id"),
                                                    vehicle_id=vid, trip_id=tid, delivery_id=t["delivery_id"])))
+        # stage F fan-out: which partner needs to hear about this state (workflow.v1, one consumer group per clone)
+        faults = list((v.get("health") or {}).get("fault_flags") or [])
+        for party, req in self.router.route({**state, "parents": t["parents"]}, ref.get("type"), faults):
+            outs.append(("workflow.v1", f"{party}:{tid}", derived("partner.request", f"{party}:{tid}", {"party": party, **req},
+                                                                  parents=t["parents"][-6:], run_id=trigger.get("run_id"),
+                                                                  trace_id=trigger.get("trace_id"), vehicle_id=vid,
+                                                                  trip_id=tid, delivery_id=t["delivery_id"])))
         return outs
 
     # ------------------------------------------------------------------ candidates
@@ -506,8 +529,16 @@ class Processor:
                           {"code": "CONNECTOR", "ok": sref["connector"] == "CCS2", "detail": sref["connector"]}]
                 travel0, _ = self._travel_min(t, km)
                 added = opt["added_min"] or 0
-                out.append(mk(f"charge:{sid}", f"Charge at {sref['name']}", travel0 + wait + service + added,
-                              sref["detour_km"], wait + (opt.get("queue_wait") or 0), checks))
+                qwait = opt.get("queue_wait") or 0
+                label = f"Charge at {sref['name']}"
+                slot = self.partners.slot(t["trip_id"], sid)
+                if slot and slot["status"] == "confirmed":  # the CPO guaranteed a port: no queue
+                    added, qwait, label = added - qwait, 0, label + " (slot confirmed)"
+                    checks.append({"code": "CPO_SLOT", "ok": True, "detail": f"confirmed {slot.get('reservation_id') or ''}".strip()})
+                elif slot and slot["status"] == "rejected":
+                    checks.append({"code": "CPO_SLOT", "ok": False, "detail": f"CPO rejected: {slot.get('reason') or 'no port'}"})
+                out.append(mk(f"charge:{sid}", label, travel0 + wait + service + added,
+                              sref["detour_km"], wait + qwait, checks))
         # 5. reassignment to backups
         busy = {x["vehicle_id"] for x in self.trips.values() if x is not t and x["status"] != "completed"}
         here = (self.vehicles.get(vid, {}).get("gps") or {})
@@ -527,7 +558,9 @@ class Processor:
             bz = self._best_zone(t)
             bw, _ = self._zone_wait(bz, now)
             travel_b, _ = self._travel_min(t, km, free_flow=True)
-            checks = [{"code": "AVAILABLE", "ok": bid not in busy, "detail": "idle" if bid not in busy else "on another trip"},
+            booked = self.partners.unavailable.get(bid)
+            checks = [{"code": "AVAILABLE", "ok": bid not in busy and not booked,
+                       "detail": f"booked by dealer ({booked['kind']})" if booked else "idle" if bid not in busy else "on another trip"},
                       {"code": "HEALTH_CLEAR", "ok": h < 0.5 and not crit, "detail": ",".join(hr) or "no anomalies"},
                       energy_check(0, bid),
                       {"code": "EV_DATA_FRESH", "ok": bref.get("type") != "ev" or bool(self.vehicles.get(bid, {}).get("ev")),
