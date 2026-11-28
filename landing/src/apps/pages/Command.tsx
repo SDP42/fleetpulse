@@ -27,6 +27,14 @@ function age(iso?: string | null, clockIso?: string) {
 }
 
 const TABS = [['map', 'Live map'], ['exceptions', 'Exceptions'], ['trips', 'Trips'], ['windows', 'Service windows'], ['dispatch', 'Dispatch'], ['automation', 'Automation'], ['pipeline', 'Live pipeline']] as const
+// Four groups (UI-UX-SPEC §5.3): one decision per row; sub-views appear only inside the active group.
+const GROUPS: { id: string; label: string; views: string[] }[] = [
+  { id: 'live', label: 'Live', views: ['map', 'exceptions'] },
+  { id: 'plans', label: 'Plans', views: ['trips', 'windows', 'dispatch'] },
+  { id: 'automation', label: 'Automation', views: ['automation'] },
+  { id: 'pipeline', label: 'Pipeline', views: ['pipeline'] },
+]
+const LABEL = Object.fromEntries(TABS) as Record<string, string>
 
 export default function Command() {
   const { data, error } = usePoll<any>('/api/command/issues', 2500, ['alert', 'automation', 'trip', 'command', 'broadcast'])
@@ -128,8 +136,19 @@ export default function Command() {
 
         <nav className="cmd-tabs" aria-label="Command views">
           <div className="cmd-tablist" role="tablist">
-            {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setParams(k === 'map' ? {} : { view: k })}>{l}{k === 'exceptions' && data?.open ? <span className="mono">{data.open}</span> : null}</button>)}
+            {GROUPS.map((g) => {
+              const on = g.views.includes(tab)
+              return <button key={g.id} role="tab" aria-selected={on} className={on ? 'on' : ''} onClick={() => !on && setParams(g.views[0] === 'map' ? {} : { view: g.views[0] })}>{g.label}{g.id === 'live' && data?.open ? <span className="mono">{data.open}</span> : null}</button>
+            })}
           </div>
+          {(() => {
+            const g = GROUPS.find((x) => x.views.includes(tab))
+            return g && g.views.length > 1 ? (
+              <div className="seg cmd-sub" role="tablist" aria-label={`${g.label} views`}>
+                {g.views.map((v) => <button key={v} role="tab" aria-selected={tab === v} className={tab === v ? 'on' : ''} onClick={() => setParams(v === 'map' ? {} : { view: v })}>{LABEL[v]}</button>)}
+              </div>
+            ) : null
+          })()}
           <DemoBar health={health} toast={toast} />
           
         </nav>

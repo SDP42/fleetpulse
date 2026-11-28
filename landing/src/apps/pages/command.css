@@ -137,3 +137,5 @@
 .copilot input { flex: 1; height: 38px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); padding: 0 12px; font: inherit; font-size: 13.5px; }
 @media (max-width: 1100px) { .cv-split { grid-template-columns: 1fr; } .cv-scroll { max-height: none; } .cmd.v-exceptions { grid-template-columns: 1fr; } }
 @media (max-width: 880px) { .cmd { grid-template-rows: auto auto 46vh auto auto; } .cmd-map { grid-row: 3; } .demo-prog { display: none; } }
+.cmd-sub { flex: none; }
+.cmd-sub button { white-space: nowrap; }

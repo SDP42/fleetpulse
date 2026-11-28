@@ -6,7 +6,7 @@ Each page: **problem → who benefits → how it works → where in the code →
 |---|---|
 | Core pipeline | [Stream engine](stream-engine.md) · [pulse-city transform](pulse-city.md) · [Pipeline status & metrics](pipeline-status.md) · [Pipeline X-Ray](pipeline-xray.md) · [Risk model](risk-model.md) · [Recovery options & constraints](recovery-options.md) · [Dispatcher action loop](action-loop.md) · [Lineage](lineage.md) |
 | Decision support | [Counterfactual replay](counterfactual.md) · [SLA evidence pack](evidence-pack.md) · [Surge digital twin](surge-twin.md) · [Promise engine](promise-engine.md) |
-| Operations planning | [Smart charging](smart-charging.md) · [Bay booking](bay-booking.md) · [Predictive maintenance](predictive-maintenance.md) |
+| Operations planning | [Smart charging](smart-charging.md) · [Charger Truth Layer](charger-truth.md) · [Bay booking](bay-booking.md) · [Predictive maintenance](predictive-maintenance.md) |
 | Showing it | [Ecosystem Theatre](ecosystem-theatre.md) · [Recording mode](demo-mode.md) · [Live demo & simulation](demo-director.md) |
 | Ecosystem | [Sandbox City clones](sandbox-city.md) · [Partner packets](partner-packets.md) · [Monsoon crowd-sensing](monsoon-hazard.md) · [Driver fair-score](driver-fair-score.md) · [Battery certificate](battery-certificate.md) · [Public chargers (OSM)](public-chargers.md) |
 | Automation | [Risk-tiered automation](automation.md) · [Scenario Lab](scenario-lab.md) |

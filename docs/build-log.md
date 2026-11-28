@@ -115,3 +115,7 @@ disclosed static frontend.
 - ⌘K command palette (apps, clones, experiences, deliveries, vans, Scenario Lab triggers); /ops?trip= deep link selects and flies to the delivery.
 - ?demo=1 recording mode: 8-beat guided tour with captions, beat indicator, idle cursor hiding, keys → ← T R.
 - pulse-city, the second Condense transform: tide+rain flood risk (live Open-Meteo Marine tide), Cargo Shield, heat & air, duty hours; 9 tests; runs in-process until deployed ([features/pulse-city.md](features/pulse-city.md)).
+- Map markers: hover/selection no longer moves vans (scale lives on an inner element; MapLibre owns the anchor transform); stopped vans keep their heading; shortest-turn rotation; bearings only from > 12 m moves.
+- P1-4 Charger Truth Layer in the transform (stage D): `charger.observed` → reliability, ghost and derated per station; ghost excluded (`CHARGER_TRUSTED`), derated planned at delivered kW; `charger.truth` output; Lab kill/derate; Energy + VoltGrid Uptime SLA; 3 tests ([features/charger-truth.md](features/charger-truth.md)).
+- Clones: header tabs, live facts strip, full-width content, sticky inbox, one-click scenario trigger in every empty state; real secondary tabs (Penalties/Payouts, Parts/Warranty, Fleet policy, Help).
+- /command: tabs grouped into Live · Plans · Automation · Pipeline with in-group sub-views.

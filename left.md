@@ -19,7 +19,7 @@ Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
 - [ ] Record 20–30 s of the Condense UI (pipeline canvas, transform running, topic messages) for the video (rules §10).
 
 ## 2. Features not built (priority order from MASTER_PROMPT Part B)
-- [ ] **P1-4 Charger Truth Layer.** `charger.observed` events (session_started, kw_delivered vs kw_rated, wait_min,
+- [x] **P1-4 Charger Truth Layer.** Done — see `docs/features/charger-truth.md`. `charger.observed` events (session_started, kw_delivered vs kw_rated, wait_min,
   failed_reason) on raw.infra; stage D keeps a rolling 24 h `reliability_score`, `ghost_charger` and `derated` flags per
   station; stage E excludes ghost chargers and penalises derated ones with `CHARGER_UNRELIABLE`. The City Twin column
   colour already reads `reliability` (wired in `twin/data.ts`). VoltGrid gets an uptime SLA tab, and Energy gets "chargers
@@ -52,7 +52,9 @@ Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
   vaccine cold chain. Recommended `pipeline.snapshot` for state without compaction, and a consumer-group replay demo.
 
 ## 4. UI polish still open
-- [ ] `/command` tab row: collapse 8 tabs into 4 groups (Live · Plans · Automation · Pipeline) + overflow (UI-UX-SPEC §5.3).
+- [x] Map van markers: no jumping on hover/select; stable headings.
+- [x] Clones: full-width layout, facts strip, real secondary tabs, scenario triggers in empty states.
+- [x] `/command` tab row: grouped into Live · Plans · Automation · Pipeline with in-group sub-views.
 - [ ] `/ops` drawer: collapsible Why / Options / Evidence sections, sticky Approve, use kit `FactorBars` and `RiskBadge`.
 - [ ] `/fleet`: per-row live sparkline; `/energy`: arrival-SoC rings on the map.
 - [ ] Evidence chips (→ X-Ray) on every number in the drawers.
