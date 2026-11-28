@@ -4,6 +4,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { Assistant } from './Assistant'
 import { onLive, useLive, usePoll } from './api'
 import { pushToast, ToastStack } from './kit'
+import { CommandPalette } from './kit/CommandPalette'
 import './theme.css'
 
 export const PERSONAS = [
@@ -96,6 +97,7 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
         <span className="fp-sep" aria-hidden />
         <Switcher current={current} />
         {title && current?.label !== title && <span className="fp-title">{title}</span>}
+        <button className="fp-k" onClick={() => window.dispatchEvent(new Event('fp:palette'))} aria-label="Open command palette (Command K)"><span>Jump to…</span><kbd>⌘K</kbd></button>
         <span className="fp-live">
           <PipePill p={health?.pipeline} />
           <span className={`fp-dot ${live.connected ? (stale ? 'stale' : 'on') : 'off'}`} aria-label={live.connected ? 'live' : 'offline'} />
@@ -104,6 +106,7 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
       </header>
       {children}
       {theme === 'ops' && <ToastStack />}
+      <CommandPalette />
       {role && <Assistant key={role} role={role} />}
     </div>
   )
