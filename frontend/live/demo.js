@@ -1,11 +1,11 @@
-// Judge demo overlay: start the narrated live walkthrough and steer the UI to each beat.
+// Live demo overlay: start the narrated live simulation and steer the UI to each beat.
 import { live } from './live.js';
 
 const API = location.origin.includes(':5173') ? 'http://127.0.0.1:8000' : '';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const bar = document.createElement('div');
 bar.className = 'fp-demo';
-bar.innerHTML = `<button class="fp-dbtn" data-start>▶ Judge demo</button><button class="fp-dbtn ghost" data-pipe>⟿ Live pipeline</button>`;
+bar.innerHTML = `<button class="fp-dbtn" data-start>▶ Live demo</button><button class="fp-dbtn ghost" data-pipe>⟿ Live pipeline</button>`;
 const card = document.createElement('section');
 card.className = 'fp-caption';
 card.setAttribute('role', 'status');

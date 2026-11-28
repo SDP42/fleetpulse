@@ -219,7 +219,7 @@ button.link { background: none; border: 0; color: #65e8cb; text-decoration: unde
   background: rgba(101,232,203,.06); border: 1px solid rgba(101,232,203,.2); } .fp-apps a:hover { background: rgba(101,232,203,.14); }
 .fp-apps small { display: block; color: #8aa3b5; }
 
-/* ---------- judge demo ---------- */
+/* ---------- live demo ---------- */
 .fp-demo { position: fixed; top: 64px; left: 50%; translate: -50% 0; z-index: 5004; display: flex; gap: 8px; }
 .fp-dbtn { padding: 8px 16px; border-radius: 999px; border: 0; cursor: pointer; font: 700 12.5px Inter, sans-serif; color: #03231d;
   background: linear-gradient(120deg, #65e8cb, #f0a434); box-shadow: 0 8px 30px rgba(101,232,203,.35); }

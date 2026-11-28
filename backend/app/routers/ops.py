@@ -75,7 +75,7 @@ def promise_quote(lat: float = 19.0596, lon: float = 72.8295, service_min: float
 
 @router.post("/demo/start")
 async def demo_start():
-    """Start the narrated judge demo (resets the scenario)."""
+    """Start the narrated live demo simulation (resets the scenario)."""
     from ..features import demo
     return demo.start()
 

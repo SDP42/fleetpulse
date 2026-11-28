@@ -1,4 +1,4 @@
-"""Demo Director — a narrated, fully live walkthrough for judges.
+"""Live demo — a narrated, fully live simulation walkthrough.
 
 Resets the scenario, then advances through story beats tied to the scenario clock. Each beat may act on the
 system exactly as a person would (lab injection, approving an automation, a customer rescheduling) and
@@ -111,7 +111,7 @@ async def _script() -> None:
                "Alternatives were rejected with reasons (energy reserve, health, availability). The dispatcher approves…",
                "automation", {"Option": top.get("candidate_id", "—"), "Projected": "on time" if top.get("lateness_min", 1) <= 0 else "late"}, 6)
     if pend:
-        await asyncio.to_thread(_post, f"/api/automation/runs/{pend.id}", {"decision": "approve", "actor_alias": "judge-demo"})
+        await asyncio.to_thread(_post, f"/api/automation/runs/{pend.id}", {"decision": "approve", "actor_alias": "live-demo"})
     sim.paused = False
     await asyncio.sleep(2.5)
     t = _trip() or {}
@@ -121,7 +121,7 @@ async def _script() -> None:
                {"Vehicle": t.get("vehicle_id", "—"), "Risk R": f"{t.get('risk', {}).get('R', 0):.0f}"}, 6)
     ewb = next((a for a in _autos(rule="ewaybill_partB", status="pending_approval")), None)
     if ewb:
-        await asyncio.to_thread(_post, f"/api/automation/runs/{ewb.id}", {"decision": "approve", "actor_alias": "judge-demo"})
+        await asyncio.to_thread(_post, f"/api/automation/runs/{ewb.id}", {"decision": "approve", "actor_alias": "live-demo"})
     from . import counterfactual
     cf = await asyncio.to_thread(counterfactual.compare, "TR-09", sim.seed, 300.0)
     await _say(9, "What if we had waited?", f"Replaying identical inputs: waiting leaves DL-17 {cf['baseline']['lateness_min']} min "

@@ -7,7 +7,7 @@ Each page: **problem → who benefits → how it works → where in the code →
 | Core pipeline | [Stream engine](stream-engine.md) · [Risk model](risk-model.md) · [Recovery options & constraints](recovery-options.md) · [Dispatcher action loop](action-loop.md) · [Lineage](lineage.md) |
 | Decision support | [Counterfactual replay](counterfactual.md) · [SLA evidence pack](evidence-pack.md) · [Surge digital twin](surge-twin.md) · [Promise engine](promise-engine.md) |
 | Operations planning | [Smart charging](smart-charging.md) · [Bay booking](bay-booking.md) · [Predictive maintenance](predictive-maintenance.md) |
-| Showing it | [Judge demo & live pipeline](demo-director.md) |
+| Showing it | [Live demo & simulation](demo-director.md) |
 | Ecosystem | [Partner packets](partner-packets.md) · [Monsoon crowd-sensing](monsoon-hazard.md) · [Driver fair-score](driver-fair-score.md) · [Battery certificate](battery-certificate.md) · [Public chargers (OSM)](public-chargers.md) |
 | Automation | [Risk-tiered automation](automation.md) · [Scenario Lab](scenario-lab.md) |
 | Integrations | [Real services, partner clones, open exports](integrations.md) |
