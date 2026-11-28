@@ -2,7 +2,7 @@
 // Signature: per-order SLA clock; when the transform attributes the delay to the road or the consignee site,
 // the console suggests waiving the carrier penalty, and the decision flows back through Condense.
 import { ist } from '../../apps/api'
-import { CloneShell, mins, useClone } from '../CloneShell'
+import { Blank, CloneShell, mins, useClone } from '../CloneShell'
 
 const ATTR: Record<string, [string, string]> = { road: ['Road (traffic / flooding)', 'warn'], 'consignee site': ['Consignee site (bay wait)', 'warn'], carrier: ['Carrier', 'bad'] }
 const PENALTY_PER_MIN = 12 // ₹, illustrative
@@ -14,10 +14,31 @@ export default function QuickKart() {
   const atRisk = late.reduce((a, i) => a + Math.round(i.payload.lateness_min) * PENALTY_PER_MIN, 0)
   return (
     <CloneShell name="quickkart" nav={['Orders', 'Penalties', 'Payouts']} board={board} flash={flash}
+      facts={[['Orders tracked', items.length], ['Running late', late.length, late.length ? 'warn' : 'ok'], ['Penalty exposure', `₹${atRisk.toLocaleString('en-IN')}`, atRisk ? 'bad' : 'ok'],
+        ['Waivable (not carrier’s fault)', late.filter((i) => i.payload.attribution !== 'carrier').length], ['Waived', items.filter((i) => i.status === 'penalty waived').length, 'ok']]}
       inbox={(i) => <span><b>{i.subject}</b> · {mins(i.payload.lateness_min)} · cause: {i.payload.attribution}</span>}>
-      {(tab) => (
+      {(tab) => tab === 'Penalties' ? (
         <>
-          <div className="cl-h1"><h1>{tab === 'Orders' ? 'Orders on the road' : tab}</h1><p>{late.length} late · ₹{atRisk.toLocaleString('en-IN')} penalty exposure (illustrative ₹{PENALTY_PER_MIN}/min)</p></div>
+          <div className="cl-h1"><h1>Penalties by cause</h1><p>The transform attributes each late minute before any penalty applies.</p></div>
+          <table className="cl-table"><thead><tr><th>Cause</th><th>Orders</th><th>Late minutes</th><th>Exposure</th><th>Policy</th></tr></thead><tbody>
+            {Object.entries(late.reduce((m: Record<string, any[]>, i) => ((m[i.payload.attribution] ??= []).push(i), m), {})).map(([k, l]) => {
+              const m = l.reduce((a, i) => a + Math.round(i.payload.lateness_min), 0)
+              return <tr key={k}><td><span className={`cl-pill ${ATTR[k]?.[1] ?? ''}`}>{ATTR[k]?.[0] ?? k}</span></td><td>{l.length}</td><td>{m}</td><td>₹{(m * PENALTY_PER_MIN).toLocaleString('en-IN')}</td><td>{k === 'carrier' ? 'Penalty applies' : 'Waive: outside the carrier’s control'}</td></tr>
+            })}
+            {!late.length && <tr><td colSpan={5}><Blank name="quickkart" title="No late orders yet" /></td></tr>}
+          </tbody></table>
+        </>
+      ) : tab === 'Payouts' ? (
+        <>
+          <div className="cl-h1"><h1>Payout adjustments</h1><p>Waived and disputed penalties, each with the event that justified it.</p></div>
+          <table className="cl-table"><thead><tr><th>Order</th><th>Decision</th><th>Amount</th><th>Evidence</th></tr></thead><tbody>
+            {items.filter((i) => i.status !== 'new').map((i) => <tr key={i.id}><td><b>{i.subject}</b></td><td><span className={`cl-pill ${i.status === 'penalty waived' ? 'ok' : 'warn'}`}>{i.status}</span></td><td>₹{Math.max(0, Math.round(i.payload.lateness_min ?? 0)) * PENALTY_PER_MIN}</td><td><code>{i.request_event_id}</code></td></tr>)}
+            {!items.some((i) => i.status !== 'new') && <tr><td colSpan={4} className="cl-empty">No decisions yet — waive or dispute an order on the Orders tab.</td></tr>}
+          </tbody></table>
+        </>
+      ) : (
+        <>
+          <div className="cl-h1"><h1>Orders on the road</h1><p>{late.length} late · ₹{atRisk.toLocaleString('en-IN')} penalty exposure (illustrative ₹{PENALTY_PER_MIN}/min)</p></div>
           <table className="cl-table">
             <thead><tr><th>Order</th><th>Promised</th><th>Expected</th><th>SLA clock</th><th>Delay caused by</th><th>Penalty</th><th /></tr></thead>
             <tbody>
@@ -42,7 +63,7 @@ export default function QuickKart() {
                   </tr>
                 )
               })}
-              {!items.length && <tr><td colSpan={7} className="cl-empty">No SLA updates in this run yet.</td></tr>}
+              {!items.length && <tr><td colSpan={7}><Blank name="quickkart" title="No SLA updates in this run yet">A late delivery on the stream appears here with its attributed cause.</Blank></td></tr>}
             </tbody>
           </table>
         </>

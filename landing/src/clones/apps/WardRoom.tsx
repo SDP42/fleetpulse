@@ -4,7 +4,7 @@
 import { MapView, type Point } from '../../apps/MapView'
 import '../../apps/theme.css'
 import { ist } from '../../apps/api'
-import { CloneShell, useClone } from '../CloneShell'
+import { Blank, CloneShell, useClone } from '../CloneShell'
 
 export default function WardRoom() {
   const { board, flash, busy, act } = useClone('wardroom')
@@ -12,6 +12,7 @@ export default function WardRoom() {
   const pts: Point[] = items.filter((i) => i.payload.lat).map((i) => ({ id: i.subject, lat: i.payload.lat, lon: i.payload.lon, kind: 'flood', label: `${i.payload.name} · ${Math.round((i.payload.confidence ?? 0) * 100)}%` }))
   return (
     <CloneShell name="wardroom" nav={['Live cells', 'Closures', 'Ward log']} board={board} flash={flash}
+      facts={[['Open cells', items.filter((i) => i.payload.status !== 'cleared').length, items.some((i) => i.payload.status !== 'cleared') ? 'bad' : 'ok'], ['Roads closed', items.filter((i) => i.status === 'road closed').length], ['Cleared', items.filter((i) => i.payload.status === 'cleared').length, 'ok']]}
       inbox={(i) => <span><b>{i.payload.name ?? i.subject}</b> · {i.payload.status} · {i.payload.distinct_vehicles} probes</span>}>
       {(tab) => (
         <>
@@ -31,7 +32,9 @@ export default function WardRoom() {
                 </div>}
               </div>
             ))}
-            {!items.length && <p className="cl-empty">No cells yet. A cell opens when 3+ vans crawl through the same low point in rain.</p>}
+          </div>
+          {!items.length && <Blank name="wardroom" title="No flood cells yet">A cell opens when 3+ vans crawl through the same low point in rain.</Blank>}
+          <div>
           </div>
         </>
       )}

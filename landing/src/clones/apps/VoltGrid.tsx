@@ -2,7 +2,7 @@
 // Signature: live station grid with port states; FleetPulse reservation requests arrive; Accept / Reject flows back
 // through Condense and changes the van's charging option (CPO_SLOT check).
 import { usePoll, ist } from '../../apps/api'
-import { CloneShell, mins, useClone, type Item } from '../CloneShell'
+import { Blank, CloneShell, mins, useClone, type Item } from '../CloneShell'
 import { ChargerTrust } from '../../apps/ChargerTrust'
 
 export default function VoltGrid() {
@@ -13,6 +13,9 @@ export default function VoltGrid() {
   const pending = items.filter((i) => i.status === 'new')
   return (
     <CloneShell name="voltgrid" nav={['Network', 'Reservations', 'Uptime']} board={board} flash={flash}
+      facts={[['Stations', stations.length], ['Ports busy', `${stations.reduce((a, s) => a + (s.occupied_ports ?? 0), 0)}/${stations.reduce((a, s) => a + (s.total_ports ?? 0), 0)}`],
+        ['Requests waiting', pending.length, pending.length ? 'warn' : undefined], ['Slots confirmed', items.filter((i) => i.status === 'confirmed').length, 'ok'],
+        ['Ghost chargers', stations.filter((s) => s.ghost).length, stations.some((s) => s.ghost) ? 'bad' : 'ok']]}
       inbox={(i) => <span><b>{i.payload.vehicle_id}</b> wants {i.payload.station_id} · arrives {i.payload.arrival_soc_pct ?? '—'}%</span>}>
       {(tab) => tab === 'Uptime' ? (
         <div className="cl-card"><h3>Uptime SLA · measured by fleet sessions</h3>
@@ -53,7 +56,9 @@ export default function VoltGrid() {
                 </div>}
               </div>
             ))}
-            {tab !== 'Network' && !items.length && <p className="cl-empty">No reservation requests in this run yet.</p>}
+          </div>
+          {tab !== 'Network' && !items.length && <Blank name="voltgrid" title="No reservation requests yet">A van that will arrive below reserve asks for a port here.</Blank>}
+          <div>
           </div>
         </>
       )}

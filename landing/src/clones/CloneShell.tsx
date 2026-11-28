@@ -1,6 +1,6 @@
 // Shared skeleton for every sandbox clone (UI-UX-SPEC §5.8): own light brand, SANDBOX ribbon, live inbox from
 // the transform's partner.request fan-out, consumer-group footer. Clones are fictional companies.
-import { ArrowLeft, Inbox, Radio } from 'lucide-react'
+import { ArrowLeft, FlaskConical, Inbox, Radio } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ist, onLive, post, usePoll } from '../apps/api'
@@ -56,9 +56,28 @@ export function useClone(name: string) {
   return { board: data, error, flash, busy, act }
 }
 
-export function CloneShell({ name, nav, board, flash, children, inbox }: {
-  name: string; nav: string[]; board: Board | null; flash: number; children: (tab: string) => ReactNode; inbox?: (i: Item) => ReactNode
+/** Scenario Lab trigger that makes the transform route a real request to this clone (for demos and empty states). */
+export const TRIGGER: Record<string, { kind: string; label: string }> = {
+  voltgrid: { kind: 'charger_offline', label: 'Take a station offline' },
+  servicebay: { kind: 'battery_overheat', label: 'Overheat a van battery' },
+  shieldsure: { kind: 'harsh_braking', label: 'Cause a harsh-braking cluster' },
+  quickkart: { kind: 'road_closure', label: 'Close a road on DL-17’s route' },
+  pulsechat: { kind: 'road_closure', label: 'Delay a delivery' },
+  wardroom: { kind: 'flood', label: 'Flood a hotspot' },
+  eway: { kind: 'road_closure', label: 'Delay a consignment' },
+}
+
+export type Fact = [label: string, value: ReactNode, tone?: 'ok' | 'warn' | 'bad']
+
+export function CloneShell({ name, nav, board, flash, children, inbox, facts }: {
+  name: string; nav: string[]; board: Board | null; flash: number; children: (tab: string) => ReactNode; inbox?: (i: Item) => ReactNode; facts?: Fact[]
 }) {
+  const [sent, setSent] = useState(false)
+  const trig = TRIGGER[name]
+  async function trigger() {
+    try { await post('/api/lab/inject', { kind: trig.kind }); setSent(true); pushToast(`Scenario sent into the stream — watch the inbox`, BRANDS[name]?.color) }
+    catch { pushToast('Scenario Lab unavailable', '#dc2626') }
+  }
   const b = BRANDS[name]
   const [tab, setTab] = useState(nav[0])
   const [glow, setGlow] = useState(false)
@@ -76,24 +95,35 @@ export function CloneShell({ name, nav, board, flash, children, inbox }: {
           <Radio size={13} /> {board?.group ?? '…'}{board?.lag != null ? ` · lag ${board.lag}` : ''}
         </span>
       </header>
+      <nav className="cl-tabs" aria-label={`${b.tagline} sections`}>
+        {nav.map((n) => <button key={n} className={tab === n ? 'on' : ''} aria-current={tab === n ? 'page' : undefined} onClick={() => setTab(n)}>{n}</button>)}
+        <span className="cl-cat">Modelled on {board?.category ?? '…'}</span>
+      </nav>
       <div className="cl-body">
-        <nav className="cl-nav" aria-label={`${b.tagline} sections`}>
-          {nav.map((n) => <button key={n} className={tab === n ? 'on' : ''} onClick={() => setTab(n)}>{n}</button>)}
-          <p className="cl-cat">Modelled on: {board?.category ?? '…'}</p>
-        </nav>
-        <main className="cl-main" data-tab={tab}>{children(tab)}</main>
+        <main className="cl-main" data-tab={tab}>
+          {facts && facts.length > 0 && (
+            <dl className="cl-facts">{facts.map(([l, v, t]) => <div key={l} className={t ? `t-${t}` : ''}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>
+          )}
+          {children(tab)}
+        </main>
         <aside className="cl-inbox" aria-label="Live inbox from FleetPulse">
           <h2><Inbox size={15} /> From FleetPulse <span className="cl-count">{board?.received ?? 0}</span></h2>
-          {!items.length && <p className="cl-empty">Waiting for the transform to route something here. It decides who hears what in stage F.</p>}
+          {!items.length && (
+            <div className="cl-wait">
+              <p>Nothing routed here yet. The Condense transform decides in stage F which partner hears about which event.</p>
+              {trig && <button className="cl-btn pri" onClick={trigger} disabled={sent}><FlaskConical size={14} />{sent ? 'Sent — arriving shortly' : trig.label}</button>}
+            </div>
+          )}
           <ol>
-            {items.slice(0, 14).map((i) => (
+            {items.slice(0, 30).map((i) => (
               <li key={i.id} className={`st-${i.status.replace(/\s/g, '-')}`}>
-                <span className="cl-time">{ist(i.payload.event_time ?? i.updated_at)}</span>
+                <span className="cl-time">{ist(i.payload.event_time ?? i.updated_at)} · <span className="cl-st">{i.status}</span></span>
                 {inbox ? inbox(i) : <span>{i.payload.verb} · {i.subject}</span>}
                 <Link className="cl-ev" to={`/xray?event=${encodeURIComponent(i.request_event_id)}`} title="Open in Pipeline X-Ray">{i.request_event_id}</Link>
               </li>
             ))}
           </ol>
+          {items.length > 0 && trig && <button className="cl-btn cl-more" onClick={trigger}><FlaskConical size={14} />{trig.label}</button>}
         </aside>
       </div>
       <footer className="cl-foot">
@@ -106,3 +136,17 @@ export function CloneShell({ name, nav, board, flash, children, inbox }: {
 }
 
 export const mins = (n?: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${Math.round(n)} min`)
+
+/** Empty state with a one-click way to make the transform route a real case here. */
+export function Blank({ name, title, children }: { name: string; title: string; children?: ReactNode }) {
+  const trig = TRIGGER[name]
+  const [sent, setSent] = useState(false)
+  return (
+    <div className="cl-blank">
+      <b>{title}</b>
+      {children && <span>{children}</span>}
+      {trig && <button className="cl-btn pri" disabled={sent} onClick={() => post('/api/lab/inject', { kind: trig.kind }).then(() => setSent(true)).catch(() => {})}>
+        <FlaskConical size={14} />{sent ? 'Sent — watch the inbox' : trig.label}</button>}
+    </div>
+  )
+}
