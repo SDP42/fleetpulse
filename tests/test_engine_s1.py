@@ -121,3 +121,13 @@ def test_fleet_crowd_senses_waterlogging_and_flags_routed_trip():
 def test_hazard_clears_when_traffic_flows_again():
     _, _, alerts = run(420)
     assert any(a["event_type"] == "city.hazard_cleared" for a in alerts)
+
+
+def test_customer_reschedule_moves_the_promise():
+    p, s, _ = run(300)
+    assert s["TR-09"]["lateness_min"] > 0
+    ev = {"schema_version": "1.0", "event_id": "CUST-1", "event_type": "customer.reschedule", "source": "tracking-page",
+          "run_id": "R1", "entity_id": "DL-17", "event_time": (START + timedelta(seconds=301)).isoformat(),
+          "payload": {"delivery_id": "DL-17", "new_deadline": (START + timedelta(minutes=75)).isoformat(), "option": "later_slot"}}
+    after = next(o for t, _, o in p.handle(ev) if t == "state.v1")["payload"]
+    assert after["lateness_min"] == 0 and after["customer_reschedule"]["option"] == "later_slot"
