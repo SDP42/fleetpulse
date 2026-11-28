@@ -168,6 +168,12 @@ body:has(.fp) {
   background: var(--crit);
 }
 
+@media (max-width: 640px) {
+  .fp-top { gap: 8px; padding: 0 10px; }
+  .fp-brand > span > span { display: none; }
+  .fp-live .chip, .fp-live > svg { display: none; }
+}
+
 /* ---------------------------------------------------------------- primitives */
 .panel {
   background: var(--panel);
@@ -404,7 +410,8 @@ body:has(.fp) {
 .g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .g-21 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; min-width: 0; }
-.card h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0.03em; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.card h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0.03em; margin-bottom: 12px; display: flex; gap: 8px; align-items: center; justify-content: flex-start; flex-wrap: wrap; line-height: 1.3; }
+.card h3 > :is(.chip, .codes, .muted, .seg):last-child:not(:first-child) { margin-left: auto; }
 .stat b { display: block; font: 700 26px var(--mono); letter-spacing: -0.02em; }
 .stat small { color: var(--muted); font-size: 12px; }
 .stat em { font-style: normal; font: 600 12px var(--mono); }
@@ -434,3 +441,4 @@ body:has(.fp) {
 .fp .sec:first-child { margin-top: 0; }
 .fp .muted { color: var(--muted); }
 /* OpenFreeMap dark is very dim on most monitors: lift the basemap only (markers are DOM, unaffected) */
+.pin.drop { width: 18px; height: 18px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--crit); box-shadow: 0 0 0 2px var(--panel), var(--shadow); border: 0; }

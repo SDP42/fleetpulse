@@ -64,7 +64,8 @@ def track_links():
     """Dispatcher helper: tracking links for active deliveries (would be sent by SMS/WhatsApp)."""
     with SessionLocal() as s:
         rows = s.scalars(select(Projection).where(Projection.run_id == sim.run_id, Projection.kind == "trip")).all()
-    return [{"delivery_id": r.payload["delivery_id"], "url": f"/app/track/?t={token_for(r.payload['delivery_id'])}"} for r in rows]
+    return [{"delivery_id": r.payload["delivery_id"], "token": token_for(r.payload['delivery_id']),
+             "url": f"/track/{token_for(r.payload['delivery_id'])}"} for r in rows]
 
 
 @router.get("/track/{token}")
@@ -87,7 +88,28 @@ def track(token: str):
             "notice": weather, "reschedule_options": slots,
             "safe_drop_options": ["Leave with building security", "Leave at reception", "Call me on arrival"],
             "choice": t.get("customer_reschedule"),
-            "privacy": "This page shows no driver, vehicle or location details."}
+            "privacy": "No driver name, plate or exact position is shown — the van appears only on a ~500 m grid.",
+            **_customer_extras(t)}
+
+
+def _customer_extras(t: dict) -> dict:
+    """Customer-safe live view: coarse van position, drop point, progress and the customer-visible case updates."""
+    from .cases import thread
+    from .geo import live as geo_live
+    from ..features import routing
+    v = next((x for x in geo_live()["vehicles"] if x["vehicle_id"] == t["vehicle_id"]), None)
+    coarse = None if not v else {"lat": round(v["lat"] / 0.005) * 0.005, "lon": round(v["lon"] / 0.005) * 0.005}
+    r = routing.planned()["routes"].get(t["vehicle_id"]) or {}
+    drop = {"lat": r["to"][0], "lon": r["to"][1], "name": r.get("to_name")} if r.get("to") else None
+    total = r.get("distance_km")
+    try:
+        case = thread(t["trip_id"])
+        stages = case["stages"]
+        updates = [{"at": e["at"], "text": e["title"]} for e in case["events"] if "customer" in (e.get("seen_by") or [])]
+    except LookupError:
+        stages, updates = [], []
+    return {"van_approx": coarse, "drop": drop, "remaining_km": round(t["remaining_km"], 1),
+            "route_km": total, "stages": stages, "updates": updates[-6:], "customer": t.get("customer"), "load": t.get("load")}
 
 
 class CustomerChoice(BaseModel):
