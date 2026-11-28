@@ -31,6 +31,7 @@ STALE_AFTER = timedelta(seconds=120)  # scenario-clock freshness for infrastruct
 OPEN_THRESHOLD = 60.0
 SUSTAIN_OPEN = timedelta(seconds=30)
 SUSTAIN_RESOLVE = timedelta(seconds=60)
+STATE_HEARTBEAT = timedelta(seconds=30)  # re-emit an unchanged trip state at least this often (scenario clock)
 EVENT_WEIGHTS = {"harsh_brake": 1.0, "harsh_accel": 0.8, "overspeed": 1.2}
 
 
@@ -54,61 +55,84 @@ class Processor:
 
     # ------------------------------------------------------------------ A. ingest
     def handle(self, raw: Any) -> list[Out]:
+        """One event in, outputs out (local mode, tests)."""
+        return self.handle_batch([raw])
+
+    def handle_batch(self, raws: list[Any]) -> list[Out]:
+        """Stages A–D per event, then stage E once per affected trip for the whole batch (coalescing):
+        a poll of 200 GPS fixes recomputes each trip once, not 200 times. Order of side outputs is preserved."""
         m = self.meter
-        t0 = perf_counter()
-        self.counters["in"] += 1
-        m.count("A", "in")
-        m.count("A", "out")
-        m.count("B", "in")
-        try:
-            ev = validate(raw)
-        except Rejected as err:
-            self.counters["rejected"] += 1
-            m.reject(err.code)
-            m.time("B", (perf_counter() - t0) * 1000)
-            dl = dead_letter(raw, err)
-            m.routed("rejected.v1")
-            return [("rejected.v1", str(dl.get("source_event_id") or "unknown"), dl)]
-        now = parse_time(ev["event_time"])
-        key = f"{ev.get('run_id')}:{ev['event_id']}"
-        if key in self.seen:
-            self.counters["duplicates"] += 1
-            m.reject("DUPLICATE")
-            m.time("B", (perf_counter() - t0) * 1000)
-            return []
-        self.seen[key] = now
-        if len(self.seen) > 5000:
-            self.seen = {k: t for k, t in self.seen.items() if now - t < DEDUPE_HORIZON}
-        self.counters["processed"] += 1
-        t1 = perf_counter()
-        m.time("B", (t1 - t0) * 1000)
-        m.count("B", "out")
-        m.count("C", "in")
-        m.count("D", "in")
-        affected = self._apply(ev, now)
-        t2 = perf_counter()
-        m.time("C", (t2 - t1) * 1000)
-        m.count("C", "out")
-        m.count("D", "out", len(affected))
-        m.count("E", "in", len(affected))
-        outs: list[Out] = self._side
-        self._side = []
-        for _tp, _k, o in list(outs):  # crowd-sensed hazard cells → city control room (anonymised)
-            if str(o.get("event_type", "")).startswith("city.hazard"):
-                for party, req in self.router.route_hazard(o):
-                    outs.append(("workflow.v1", f"{party}:{req['hotspot_id']}", derived(
-                        "partner.request", f"{party}:{req['hotspot_id']}", {"party": party, **req}, parents=[o["event_id"]],
-                        run_id=ev.get("run_id"), trace_id=ev.get("trace_id"))))
-        for tid in affected:
-            outs.extend(self._recompute(tid, now, ev))
+        outs: list[Out] = []
+        affected: dict[str, tuple[datetime, dict]] = {}
+        t_e = 0.0
+        for raw in raws:
+            t0 = perf_counter()
+            self.counters["in"] += 1
+            m.count("A", "in")
+            m.count("A", "out")
+            m.count("B", "in")
+            try:
+                ev = validate(raw)
+            except Rejected as err:
+                self.counters["rejected"] += 1
+                m.reject(err.code)
+                m.time("B", (perf_counter() - t0) * 1000)
+                dl = dead_letter(raw, err)
+                outs.append(("rejected.v1", str(dl.get("source_event_id") or "unknown"), dl))
+                continue
+            now = parse_time(ev["event_time"])
+            key = f"{ev.get('run_id')}:{ev['event_id']}"
+            if key in self.seen:
+                self.counters["duplicates"] += 1
+                m.reject("DUPLICATE")
+                m.time("B", (perf_counter() - t0) * 1000)
+                continue
+            self.seen[key] = now
+            if len(self.seen) > 5000:
+                self.seen = {k: t for k, t in self.seen.items() if now - t < DEDUPE_HORIZON}
+            self.counters["processed"] += 1
+            t1 = perf_counter()
+            m.time("B", (t1 - t0) * 1000)
+            m.count("B", "out")
+            m.count("C", "in")
+            m.count("D", "in")
+            hit = self._apply(ev, now)
+            m.time("C", (perf_counter() - t1) * 1000)
+            m.count("C", "out")
+            m.count("D", "out", len(hit))
+            side, self._side = self._side, []
+            for _tp, _k, o in list(side):  # crowd-sensed hazard cells → city control room (anonymised)
+                if str(o.get("event_type", "")).startswith("city.hazard"):
+                    for party, req in self.router.route_hazard(o):
+                        side.append(("workflow.v1", f"{party}:{req['hotspot_id']}", derived(
+                            "partner.request", f"{party}:{req['hotspot_id']}", {"party": party, **req}, parents=[o["event_id"]],
+                            run_id=ev.get("run_id"), trace_id=ev.get("trace_id"))))
+            outs.extend(side)
+            if ev["event_type"] in ("action.review", "customer.reschedule") or ev["event_type"].startswith("partner."):
+                # decisions and partner replies must be answered at once, in order, never merged away
+                t2 = perf_counter()
+                for tid in hit:
+                    outs.extend(self._recompute(tid, now, ev, force=True))
+                    affected.pop(tid, None)
+                t_e += perf_counter() - t2
+                m.count("E", "in", len(hit))
+            else:
+                for tid in hit:
+                    affected[tid] = (now, ev)  # latest trigger wins; earlier events are already in the trip's parents
         t3 = perf_counter()
-        m.time("E", (t3 - t2) * 1000)
+        m.count("E", "in", len(affected))
+        for tid, (now, ev) in affected.items():
+            outs.extend(self._recompute(tid, now, ev))
+        t_e += perf_counter() - t3
+        if raws:
+            m.time("E", t_e * 1000)
         m.count("E", "out", len(outs))
+        t4 = perf_counter()
         m.count("F", "in", len(outs))
         for topic, _k, _o in outs:
             m.routed(topic)
         m.count("F", "out", len(outs))
-        m.time("F", (perf_counter() - t3) * 1000)
+        m.time("F", (perf_counter() - t4) * 1000)
         self.counters["out"] += len(outs)
         return outs
 
@@ -343,7 +367,7 @@ class Processor:
                 reasons.append("TEMP_CRITICAL")
         return h, critical, reasons
 
-    def _recompute(self, tid: str, now: datetime, trigger: dict) -> list[Out]:
+    def _recompute(self, tid: str, now: datetime, trigger: dict, force: bool = False) -> list[Out]:
         t = self.trips[tid]
         if not t["plan"]:
             return []
@@ -464,10 +488,22 @@ class Processor:
             "valid_until": iso(now + timedelta(seconds=60)), "requires_human_review": True,
             "partner_refs": list(self.partners.refs.get(tid, [])),
         }
+        alert = self._lifecycle(t, now, res.R, critical, state)
+        # change suppression: only emit when something a person or partner would act on changed, plus a heartbeat
+        sig = (round(res.R), state["risk"]["band"], str(state.get("eta"))[:16], round(state.get("lateness_min") or 0),
+               tuple(state.get("reason_codes") or ()), state.get("status"), repr(state.get("choice")),
+               tuple((c["candidate_id"], c["feasible"], c.get("rank"), round(c.get("lateness_min") or 0)) for c in state.get("candidates") or ()),
+               state.get("freshness_status"), len(state.get("partner_refs") or ()),
+               None if state.get("arrival_soc_pct") is None else round(state["arrival_soc_pct"]), tuple(state.get("missing_inputs") or ()))
+        last = t.get("last_emit")
+        if not force and alert is None and sig == t.get("last_sig") and last is not None and now - last < STATE_HEARTBEAT:
+            t["version"] -= 1  # nothing emitted: the version a dispatcher sees stays valid
+            self.counters["suppressed"] = self.counters.get("suppressed", 0) + 1
+            return []
+        t["last_sig"], t["last_emit"] = sig, now
         outs: list[Out] = [("state.v1", vid, derived("trip.state", tid, state, parents=t["parents"],
                                                       run_id=trigger.get("run_id"), trace_id=trigger.get("trace_id"),
                                                       vehicle_id=vid, trip_id=tid, delivery_id=t["delivery_id"]))]
-        alert = self._lifecycle(t, now, res.R, critical, state)
         if alert:
             outs.append(("alerts.v1", vid, derived(alert["event_type"], tid, alert["payload"], parents=t["parents"],
                                                    run_id=trigger.get("run_id"), trace_id=trigger.get("trace_id"),

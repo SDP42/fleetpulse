@@ -79,6 +79,7 @@ def main() -> None:
             producer.poll(0)
         if not msgs:
             continue
+        batch = []
         for m in msgs:
             if m.error():
                 log.warning("consume error: %s", m.error())
@@ -87,10 +88,13 @@ def main() -> None:
                 raw = json.loads(m.value())
             except (ValueError, TypeError):
                 raw = {"_unparseable": True}
-            raw.setdefault("ingested_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
-            for topic, key, out in proc.handle(raw):
-                producer.produce(prefix + topic, key=str(key).encode(), value=json.dumps(out, default=str).encode())
-            producer.poll(0)
+            if isinstance(raw, dict):
+                raw.setdefault("ingested_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+            batch.append(raw)
+        # one stage-E pass per poll: each affected trip is recomputed once per batch, not once per event
+        for topic, key, out in proc.handle_batch(batch):
+            producer.produce(prefix + topic, key=str(key).encode(), value=json.dumps(out, default=str).encode())
+        producer.poll(0)
         if producer.flush(10) == 0:  # outputs durable → commit inputs
             try:
                 consumer.commit(asynchronous=False)

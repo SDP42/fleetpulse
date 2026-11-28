@@ -24,7 +24,7 @@ def test_metrics_counts_and_reasons():
     assert s["A"]["in"] - s["B"]["out"] == sum(ev["payload"]["rejected_by_reason"].values())
     assert ev["payload"]["rejected_by_reason"]["DUPLICATE"] == 1
     routed = ev["payload"]["out_by_topic"]
-    assert s["F"]["out"] == sum(v for k, v in routed.items() if k != "rejected.v1")
+    assert s["F"]["out"] == sum(routed.values())  # stage F routes outputs and dead letters alike
     assert s["E"]["p95_ms"] is not None and s["D"]["timed_with"] == "C"
     assert ev["payload"]["runtime"] == "test" and ev["payload"]["config_version"]
     assert p.metrics_due() is None  # next one only after 5 s
