@@ -100,6 +100,8 @@ function render() {
 async function lab(body, path) {
   const r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const d = await r.json();
+  const inp = root.querySelector('[data-lab] input');
+  if (inp) { inp.value = ''; inp.blur(); }
   labMsg = r.ok ? `✓ ${esc((d.understood || d).kind)} ${esc((d.understood || d).target || '')} → ${d.injected} event(s) at ${esc(d.clock_ist)} IST`
     : `✗ ${esc(d.detail)}`;
   render();
