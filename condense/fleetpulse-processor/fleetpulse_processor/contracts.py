@@ -13,6 +13,7 @@ INPUT_TYPES = {
     "vehicle.gps", "vehicle.health", "vehicle.ev", "driving.event",
     "delivery.plan", "delivery.status", "road.status", "zone.status",
     "charger.status", "action.review", "weather.rain", "customer.reschedule", "weather.observation",
+    "tide.observation",
 }
 from .partners import REPLIES as _PARTNER_REPLIES  # noqa: E402  partner.<party>.<verb> replies from sandbox clones
 

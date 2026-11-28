@@ -160,6 +160,9 @@ class Processor:
             # real live conditions (Open-Meteo); kept as context for welfare/energy features, not scenario rain
             self.context = {**getattr(self, "context", {}), "weather": {**p, "at": ev["event_time"], "source": ev.get("source")}}
             return []
+        if et == "tide.observation":  # live Open-Meteo Marine tide; scored by pulse-city, kept here as context
+            self.context = {**getattr(self, "context", {}), "tide": {**p, "at": ev["event_time"]}}
+            return []
         if et == "weather.rain":
             self.hazards.rain(p["rain_mm_h"])
             return []
