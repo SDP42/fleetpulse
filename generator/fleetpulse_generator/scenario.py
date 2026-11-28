@@ -93,7 +93,8 @@ def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, 
         b.add(0, "charger.status", sid, {"station_id": sid, "connector_type": "CCS2", "total_ports": 4, "occupied_ports": occ,
                                          "queue_count": q, "effective_kw": kw, "status": "online"})
 
-    # background telemetry every 5 s for moving vehicles
+    # background telemetry every 5 s for moving vehicles; progress reduces remaining distance (never twice)
+    remaining = {"EV-07": 18.0, "EV-03": 22.0, "EV-05": 26.0}
     for t in range(5, duration_s + 1, 5):
         for vid in ("EV-07", "EV-03", "EV-05"):
             lat, lon = _pos(vid, t / 2400)
@@ -103,6 +104,11 @@ def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, 
             b.add(t, "vehicle.gps", vid, {"lat": round(lat, 6), "lon": round(lon, 6), "speed_kph": round(spd, 1),
                                           "segment_id": "SEG-12" if vid == "EV-07" else "SEG-21", "position_quality": "good"},
                   vehicle_id=vid, trip_id=trip, delivery_id=dlv)
+            remaining[vid] = max(0.0, remaining[vid] - spd * 5 / 3600)
+            if t % 30 == 0:
+                b.add(t, "delivery.status", dlv, {"delivery_id": dlv, "trip_id": trip, "vehicle_id": vid,
+                                                  "status": "en_route", "remaining_km": round(remaining[vid], 2)},
+                      vehicle_id=vid, trip_id=trip, delivery_id=dlv)
         if t % 30 == 0:
             for vid, s in soc.items():
                 drain = 0.0 if vid in ("EV-02",) else 0.05
