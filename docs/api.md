@@ -1,50 +1,50 @@
 # API reference
 
-Generated from the FastAPI app (`backend/app/main.py`). Interactive docs: `http://localhost:8000/docs`.
-`{r}` accepts a run ID or `current`.
+Generated from the FastAPI app (`backend/app/main.py`); interactive docs at `http://localhost:8000/docs`.
+`{r}` accepts a run ID or `current`. Partner clones under `/sandbox` are described in [features/integrations.md](features/integrations.md).
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/ai/anomalies` |  |
-| POST | `/api/ai/copilot` |  |
-| GET | `/api/ai/playbook` |  |
-| GET | `/api/automation/policy` |  |
-| GET | `/api/automation/runs` |  |
-| POST | `/api/automation/runs/{item_id}` |  |
-| GET | `/api/export/fleet.geojson` |  |
-| GET | `/api/export/service-bookings.ics` |  |
-| GET | `/api/health` |  |
-| GET | `/api/integrations` |  |
-| GET | `/api/integrations/route` |  |
-| GET | `/api/integrations/weather` |  |
+| GET | `/api/ai/anomalies` | IsolationForest health anomaly score per vehicle |
+| POST | `/api/ai/copilot` | Ask the ops copilot (agentic RAG + SQL); returns answer, tool trace, engine |
+| GET | `/api/ai/playbook` | Hybrid search over the dispatcher playbook |
+| GET | `/api/automation/policy` | Automation catalogue with tiers and escalation rules |
+| GET | `/api/automation/runs` | Automation decisions for the current run (status summary + items) |
+| POST | `/api/automation/runs/{item_id}` | Approve / reject a pending item, or undo one in its window |
+| GET | `/api/export/fleet.geojson` | Vehicles, hotspots and stations as GeoJSON |
+| GET | `/api/export/service-bookings.ics` | Dealer bookings as an iCalendar feed |
+| GET | `/api/health` | Liveness, simulator status, WebSocket clients |
+| GET | `/api/integrations` | Integration registry and partner-sandbox activity |
+| GET | `/api/integrations/route` | Real road route (OSRM) from a vehicle to a zone/station/hotspot |
+| GET | `/api/integrations/weather` | Live weather from Open-Meteo |
 | POST | `/api/integrations/weather/inject` | Feed the current real rain reading into the running pipeline as a weather.rain event. |
-| GET | `/api/metrics` |  |
-| GET | `/api/ml/metrics` |  |
-| GET | `/api/prometheus` |  |
+| GET | `/api/metrics` | JSON counters: processor, topics, simulator |
+| GET | `/api/ml/metrics` | Held-out model evaluation |
+| GET | `/api/prometheus` | Prometheus text metrics (also at /metrics) |
 | GET | `/api/runs/current/vehicles/{vehicle_id}/public-chargers/routed` | Nearest OSM public chargers with real road distance/time from OSRM. |
-| POST | `/api/runs/{r}/actions` |  |
-| GET | `/api/runs/{r}/city/hazards` |  |
-| GET | `/api/runs/{r}/events` |  |
-| GET | `/api/runs/{r}/fleet` |  |
-| GET | `/api/runs/{r}/planning/surge` |  |
-| GET | `/api/runs/{r}/trips/{trip_id}` |  |
-| GET | `/api/runs/{r}/trips/{trip_id}/carbon` |  |
-| GET | `/api/runs/{r}/trips/{trip_id}/counterfactual` |  |
-| GET | `/api/runs/{r}/trips/{trip_id}/cpo-request` |  |
-| GET | `/api/runs/{r}/trips/{trip_id}/customer-message` |  |
-| GET | `/api/runs/{r}/trips/{trip_id}/evidence-pack` |  |
-| GET | `/api/runs/{r}/trips/{trip_id}/ewaybill` |  |
+| POST | `/api/runs/{r}/actions` | Dispatcher command (202; 409 stale; 422 infeasible; idempotent request_id) |
+| GET | `/api/runs/{r}/city/hazards` | Anonymised waterlogging feed for the city |
+| GET | `/api/runs/{r}/events` | Recent events, optionally by topic |
+| GET | `/api/runs/{r}/fleet` | Snapshot: trips (with ML), vehicles, open cases, zones, stations, cursor |
+| GET | `/api/runs/{r}/planning/surge` | Festival-surge Monte-Carlo digital twin |
+| GET | `/api/runs/{r}/trips/{trip_id}` | Trip state, ML second opinion, actions, alerts |
+| GET | `/api/runs/{r}/trips/{trip_id}/carbon` | GLEC-style carbon ledger |
+| GET | `/api/runs/{r}/trips/{trip_id}/counterfactual` | What-if replay of decisions and decision timing |
+| GET | `/api/runs/{r}/trips/{trip_id}/cpo-request` | OCPI-style charger slot proposal |
+| GET | `/api/runs/{r}/trips/{trip_id}/customer-message` | Proactive customer ETA message (en/hi/mr) |
+| GET | `/api/runs/{r}/trips/{trip_id}/evidence-pack` | Sealed SLA dispute evidence pack |
+| GET | `/api/runs/{r}/trips/{trip_id}/ewaybill` | E-way bill Part-B draft after reassignment |
 | GET | `/api/runs/{r}/trips/{trip_id}/lineage` | Input → stage → output lineage for the current trip state (from parent_event_ids). |
-| GET | `/api/runs/{r}/trips/{trip_id}/timeline` | Evidence timeline: inputs that touched this trip plus derived alerts, oldest first. |
-| GET | `/api/runs/{r}/vehicles/{vehicle_id}/battery-certificate` |  |
-| GET | `/api/runs/{r}/vehicles/{vehicle_id}/fair-score` |  |
-| GET | `/api/runs/{r}/vehicles/{vehicle_id}/fnol` |  |
-| GET | `/api/runs/{r}/vehicles/{vehicle_id}/public-chargers` |  |
-| GET | `/api/runs/{r}/vehicles/{vehicle_id}/warranty` |  |
-| POST | `/api/sim` |  |
+| GET | `/api/runs/{r}/trips/{trip_id}/timeline` | Evidence timeline for a trip |
+| GET | `/api/runs/{r}/vehicles/{vehicle_id}/battery-certificate` | Battery usage certificate for lessors |
+| GET | `/api/runs/{r}/vehicles/{vehicle_id}/fair-score` | Context-normalised driver fair-score |
+| GET | `/api/runs/{r}/vehicles/{vehicle_id}/fnol` | Insurer first-notice-of-loss packet |
+| GET | `/api/runs/{r}/vehicles/{vehicle_id}/public-chargers` | Nearest OSM public chargers |
+| GET | `/api/runs/{r}/vehicles/{vehicle_id}/warranty` | OEM warranty pre-assessment |
+| POST | `/api/sim` | Simulator control: pause, resume, reset, baseline, speed, malformed |
 | GET | `/api/trace/{trace_id}` | Follow one input through the pipeline: raw event → derived state/alert that cites it. |
-| WS | `/api/ws/changes` |  |
-| GET | `/api/zones` |  |
+| WS | `/api/ws/changes` | WebSocket change stream (cursor, replay buffer, reset on gap) |
+| GET | `/api/zones` | Loading-zone reference data |
 | GET | `/metrics` |  |
 | POST | `/sandbox/city/v1/alerts` |  |
 | POST | `/sandbox/dealer/v1/bookings` |  |
