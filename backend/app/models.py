@@ -107,3 +107,16 @@ class AutomationRun(Base):
     decided_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class TripChange(Base):
+    """Explained change between two consecutive trip states."""
+
+    __tablename__ = "trip_change"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(32), index=True)
+    trip_id: Mapped[str] = mapped_column(String(32), index=True)
+    to_version: Mapped[int] = mapped_column(Integer)
+    at: Mapped[str] = mapped_column(String(40))
+    sentence: Mapped[str] = mapped_column(String(600))
+    payload: Mapped[dict] = mapped_column(JSON)

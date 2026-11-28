@@ -12,7 +12,8 @@ from sqlalchemy.exc import IntegrityError
 
 from .db import SessionLocal
 from .hub import hub
-from .models import Alert, EventLog, Projection
+from .features.changes import explain
+from .models import Alert, EventLog, Projection, TripChange
 
 TOPIC_KIND = {"state.v1": "trip", "alerts.v1": "alert", "rejected.v1": "rejected"}
 
@@ -46,6 +47,7 @@ async def record_input(run_id: str, topic: str, ev: dict[str, Any]) -> None:
 
 async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
     kind = TOPIC_KIND.get(topic, topic)
+    change = None
     if str(ev.get("event_type", "")).startswith("city."):
         kind = "hazard"
     stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
@@ -59,11 +61,16 @@ async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
             if row and row.version >= p["state_version"]:
                 s.commit()
                 return  # never overwrite newer state with an older version
+            prev = dict(row.payload) if row else None
             if not row:
                 row = Projection(run_id=run_id, kind="trip", entity_id=ev["trip_id"])
                 s.add(row)
             row.version, row.as_of, row.payload = p["state_version"], ev["event_time"], {**p, "event_id": ev["event_id"],
                                                                                           "parent_event_ids": ev["parent_event_ids"]}
+            change = explain(prev, row.payload)
+            if change:
+                s.add(TripChange(run_id=run_id, trip_id=ev["trip_id"], to_version=p["state_version"], at=change["at"],
+                                 sentence=change["sentence"][:600], payload=change))
         elif kind == "hazard":
             p = ev["payload"]
             row = s.scalar(select(Projection).where(Projection.run_id == run_id, Projection.kind == "hazard",
@@ -88,5 +95,7 @@ async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
     out = ev["payload"] if kind in ("trip", "alert", "hazard") else ev
     msg = {**out, "event_type": ev.get("event_type"), "trip_id": ev.get("trip_id"), "event_time": ev.get("event_time")}
     await hub.publish(kind, msg)
+    if kind == "trip" and change:
+        await hub.publish("change", change)
     from .automation import engine as automation  # local import: automation reads projections
     await automation.handle(run_id, kind, msg)

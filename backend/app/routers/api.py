@@ -14,7 +14,7 @@ from fleetpulse_processor.reference import STATIONS, VEHICLES, ZONES
 from .. import projector
 from ..db import get_db
 from ..hub import hub
-from ..models import Action, Alert, EventLog, Projection
+from ..models import Action, Alert, EventLog, Projection, TripChange
 from ..simulator import sim
 
 router = APIRouter(prefix="/api")
@@ -234,3 +234,11 @@ def lineage(r: str, trip_id: str, db: Session = Depends(get_db)):
             "rule_version": row.payload["model_or_rule_version"]},
             "inputs": nodes, "alerts": [{"id": a.event_id, "event_type": a.event_type, "event_time": a.event_time} for a in alerts],
             "stages": ["A · ingest", "B · validate/normalize", "C · enrich", "D · window/correlate", "E · risk/constrain", "F · route"]}
+
+
+@router.get("/runs/{r}/trips/{trip_id}/changes")
+def changes_log(r: str, trip_id: str, limit: int = Query(20, le=200), db: Session = Depends(get_db)):
+    """Explained state changes, newest first ("why did it change?")."""
+    rows = db.scalars(select(TripChange).where(TripChange.run_id == _run(r), TripChange.trip_id == trip_id)
+                      .order_by(desc(TripChange.id)).limit(limit))
+    return [c.payload for c in rows]
