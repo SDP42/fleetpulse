@@ -1,0 +1,45 @@
+import {btn,jump,icon} from './ui.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mumbai=[72.88261,19.07283];
+const cities=[['Mumbai',...mumbai],['Delhi',77.21,28.61],['Kolkata',88.36,22.57],['Chennai',80.27,13.08],['Bengaluru',77.59,12.97],['Hyderabad',78.49,17.39],['Ahmedabad',72.57,23.02],['Jaipur',75.79,26.91],['Pune',73.86,18.52],['Kochi',76.27,9.93],['Lucknow',80.95,26.85],['Guwahati',91.74,26.14],['Srinagar',74.8,34.08],['Bhopal',77.41,23.26],['Nagpur',79.09,21.15],['Bhubaneswar',85.82,20.30],['Panaji',73.83,15.49],['Surat',72.83,21.17],['Visakhapatnam',83.22,17.69]];
+const places=[['Colaba',72.815,18.914],['Churchgate',72.826,18.933],['Worli',72.818,19.006],['Dadar',72.842,19.018],['Bandra',72.84,19.055],['Juhu',72.826,19.102],['Santacruz',72.841,19.081],['Andheri',72.858,19.122],['Goregaon',72.85,19.164],['Kandivali',72.853,19.205],['Borivali',72.858,19.23],['Dahisar',72.862,19.254],['Kurla',72.879,19.066],['Chembur',72.904,19.061],['Ghatkopar',72.91,19.086],['Powai',72.905,19.12],['Bhandup',72.935,19.15],['Mulund',72.953,19.176],['Thane',72.978,19.218],['Airoli',72.996,19.158],['Vashi',73.001,19.075],['Nerul',73.017,19.033],['Belapur',73.041,19.019],['Panvel',73.115,18.989],['Elephanta Island',72.932,18.963]];
+const vehicles=[['DL-17','Bandra Kurla Complex',72.865,19.064],['EV-03','Andheri East',72.869,19.119],['EV-05','Vashi',72.996,19.075],['EV-07','Worli',72.827,19.001],['DL-19','Chembur',72.907,19.055]];
+// Generalized geographic context for offline use, with no political boundary claims.
+const southAsia=[[47,43],[106,43],[106,8],[99,7],[98,14],[97,16],[96,16],[95,16],[94.2,18],[93.8,19.8],[92.8,20.3],[92.2,21.1],[91.8,22.35],[90.7,22],[89.6,21.7],[88.1,21.6],[87,21.55],[86.8,20.5],[86.2,19.9],[85.2,19.5],[84,18.25],[83.3,17.72],[82.25,16.55],[81.2,16.22],[80.96,15.76],[80.23,15.75],[80.1,14.4],[80.32,13.4],[80.14,12.5],[79.83,11.9],[79.88,10.3],[79.28,10],[79.13,9.25],[78.4,9.07],[78.15,8.72],[77.55,8.08],[77.25,8.16],[76.55,8.88],[76.2,10],[75.7,11.3],[75.1,12.1],[74.8,13],[74.42,14.45],[73.8,15.5],[73.45,16.5],[73.28,17.4],[72.94,18.55],[72.82,18.92],[72.78,19.27],[72.74,19.84],[72.85,20.32],[72.6,21.25],[72.54,22],[72.2,21.85],[72.1,21.1],[71.1,20.72],[70.25,21.1],[68.98,22.3],[69.6,22.44],[70.36,22.62],[70.37,22.94],[69.12,22.79],[68.2,23.55],[67.3,24],[66.75,24.9],[63,25],[57,25],[47,28]];
+const sriLanka=[[79.75,9.8],[80.2,9.7],[80.8,9.2],[81.85,7],[81.6,6.15],[80.65,5.9],[79.9,6.5],[79.7,8.1]];
+const cityLand=[[72.7,19.6],[72.77,19.36],[72.79,19.3],[72.78,19.245],[72.794,19.22],[72.8,19.19],[72.784,19.166],[72.79,19.14],[72.806,19.126],[72.824,19.13],[72.825,19.105],[72.824,19.08],[72.815,19.069],[72.819,19.047],[72.837,19.043],[72.838,19.027],[72.826,19.018],[72.811,19.015],[72.813,18.995],[72.82,18.985],[72.804,18.953],[72.795,18.945],[72.802,18.939],[72.815,18.955],[72.828,18.953],[72.822,18.931],[72.812,18.923],[72.805,18.902],[72.812,18.896],[72.828,18.918],[72.839,18.925],[72.845,18.949],[72.855,18.967],[72.864,18.998],[72.887,19.015],[72.882,19.035],[72.897,19.027],[72.921,19.008],[72.941,19.016],[72.952,19.036],[72.963,19.042],[72.967,19.067],[72.956,19.085],[72.951,19.115],[72.962,19.143],[72.979,19.17],[72.993,19.204],[72.993,19.237],[73.03,19.28],[73.11,19.41],[73.11,19.6]];
+const mainland=[[72.95,19.65],[73.22,19.65],[74.5,19.65],[74.5,17.8],[72.95,17.8],[72.91,18.62],[72.867,18.7],[72.9,18.77],[72.915,18.84],[72.913,18.9],[72.965,18.93],[72.987,18.96],[73.019,18.99],[73.032,19.005],[73.012,19.013],[73.001,19.048],[72.976,19.056],[72.978,19.084],[72.973,19.109],[72.98,19.143],[72.996,19.17],[73.008,19.191],[73.006,19.221],[73.03,19.249],[73.008,19.265],[72.97,19.3]];
+const park=[[72.894,19.293],[72.912,19.308],[72.962,19.27],[72.959,19.222],[72.946,19.195],[72.922,19.163],[72.902,19.145],[72.877,19.153],[72.881,19.19],[72.875,19.214]];
+const corridors=[
+ [[72.829,18.932],[72.828,18.952],[72.823,18.972],[72.827,18.995],[72.831,19.012],[72.843,19.033],[72.841,19.054],[72.853,19.066],[72.855,19.086],[72.854,19.103],[72.86,19.119],[72.856,19.155],[72.864,19.181],[72.867,19.212],[72.87,19.232],[72.871,19.255]],
+ [[72.837,18.94],[72.843,18.957],[72.838,18.979],[72.842,19.001],[72.85,19.017],[72.861,19.035],[72.871,19.045],[72.883,19.056],[72.897,19.065],[72.908,19.08],[72.923,19.108],[72.937,19.133],[72.951,19.161],[72.962,19.181],[72.972,19.201],[72.978,19.218]],
+ [[72.815,19.005],[72.814,19.013],[72.815,19.026],[72.819,19.036],[72.829,19.042],[72.837,19.043],[72.842,19.049]],
+ [[72.844,19.053],[72.852,19.061],[72.863,19.064],[72.874,19.064],[72.88,19.068],[72.891,19.068],[72.901,19.06],[72.907,19.055],[72.93,19.048],[72.951,19.047],[72.982,19.065],[73.001,19.069],[73.015,19.062],[73.032,19.043],[73.049,19.027],[73.09,19.018],[73.115,18.989]],
+ [[72.86,19.119],[72.873,19.119],[72.887,19.115],[72.901,19.122],[72.917,19.122],[72.927,19.127],[72.937,19.133]],
+ [[72.825,19.103],[72.832,19.087],[72.836,19.069],[72.833,19.057],[72.837,19.047]],
+ [[72.979,19.216],[72.99,19.182],[72.997,19.161],[73.005,19.14],[73.011,19.115],[73.009,19.092],[73.001,19.069],[73.013,19.036],[73.033,19.019]],
+ [[72.84,19.017],[72.852,19.019],[72.864,19.022],[72.878,19.025],[72.895,19.021],[72.917,19.024],[72.93,19.048]]
+];
+const fleetRoutes=[corridors[3],corridors[0].slice(2,12),corridors[1].slice(4,13)];
+function mercator(lon,lat){const sin=Math.sin(clamp(lat,-80,80)*Math.PI/180);return [(lon+180)/360,.5-Math.log((1+sin)/(1-sin))/(4*Math.PI)]}
+function inverse(x,y){return [360*x-180,Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI]}
+function mapMarkup(s){
+ const p=vehicles.find(v=>v[0]===s.pin)||vehicles[0];
+ return `<section class="geo-map" aria-label="Interactive India fleet map"><div class="geo-viewport" tabindex="0" aria-label="Explore map. Drag to pan, scroll to zoom, or use arrow and plus or minus keys"><canvas></canvas><div class="tile-layer"></div><canvas class="route-overlay"></canvas><div class="pin-layer">${s.markers?vehicles.map(([id,area])=>btn(icon('truck')+' '+id,'pin:'+id,'geo-pin '+(s.pin===id?'active ':'')+(id==='EV-07'?'warn':''),`data-vehicle="${id}" title="${area}"`)).join(''):''}</div></div>
+ <div class="geo-caption"><small>FLEET MAP　/　INDIA</small><h2 data-map-title>Mumbai</h2></div><div class="geo-controls"><button data-map="mumbai">Mumbai</button><button data-map="india">India</button><button data-map="in" aria-label="Zoom in">＋</button><button data-map="out" aria-label="Zoom out">−</button>${btn(icon('layers'),'layers','','aria-label="Fleet map layers"')}</div>
+ ${s.markers?`<div class="geo-inspect"><div><small>SELECTED　/　${p[1]}</small><b>${p[0]} / <span>${['DL-17','EV-07'].includes(p[0])&&!s.recovered?'At risk':'On schedule'}</span></b></div>${['DL-17','EV-07'].includes(p[0])?jump('Inspect trip ›','trip','primary'):btn('Inspect vehicle ›','inspect:'+p[0],'primary')}</div>`:''}
+ <div class="geo-status"><span data-scale></span><span data-coords></span><span data-atlas>Offline atlas · generalized</span><a data-credit hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div></section>`;
+}
+const mapCamera={lon:mumbai[0],lat:mumbai[1],zoom:11.55};
+function drawAtlas(ctx,w,h,project,z){
+ const area=(poly,fill,line=null,width=1)=>{ctx.beginPath();poly.forEach((p,i)=>{const [x,y]=project(...p);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}if(line){ctx.strokeStyle=line;ctx.lineWidth=width;ctx.stroke()}};
+ ctx.fillStyle='#afccd1';ctx.fillRect(0,0,w,h);
+ const local=z>=9.2 && Math.abs(inverse(...mercator(mapCamera.lon,mapCamera.lat))[0]-72.88)<.7&&Math.abs(mapCamera.lat-19.08)<.57;
+ if(local){for(const poly of [cityLand,mainland,[[72.923,18.952],[72.935,18.95],[72.944,18.967],[72.933,18.976],[72.92,18.965]]])area(poly,'#e3e2d5','#9db3ac',1.3);area(park,'#b8cbb3');
+ for(const line of corridors){area(line,null,'#c6bdaa',5);area(line,null,'#fff9dc',2.6)}
+ }else{area(southAsia,'#e4e3d5','#9aaea3');area(sriLanka,'#e4e3d5','#9aaea3')}
+ function label(txt,lon,lat,sz,color,bold=false){const [x,y]=project(lon,lat);if(x<-80||y<-15||x>w+80||y>h+15)return;ctx.font=`${bold?'600':'400'} ${sz}px "Segoe UI",sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#f3f3e8b0';ctx.strokeText(txt,x,y);ctx.fillStyle=color;ctx.fillText(txt,x,y)}
+ if(local){places.forEach(([n,lon,lat],i)=>{if(z>10.7||i%3===0)label(n,lon,lat,12,'#405a5a',true)});label('ARABIAN SEA',72.756,19.05,14,'#496d7c');label('Mumbai Harbour',72.937,18.991,13,'#496d7c');label('Sanjay Gandhi National Park',72.917,19.21,12,'#46664d');}
+ else{for(const [name,lon,lat] of cities){const [x,y]=project(lon,lat);ctx.fillStyle='#425a5d';ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();label(name,lon,lat+.22,11,'#36494d',true)}label('I N D I A',79.4,24.4,17,'#5a665e',true);label('Arabian Sea',67,16,13,'#5e7e87');label('Bay of Bengal',87,15,13,'#5e7e87')}
+}
+export {mumbai,vehicles,fleetRoutes,mercator,inverse,clamp,mapMarkup,mapCamera,drawAtlas};
