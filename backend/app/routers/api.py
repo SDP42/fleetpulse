@@ -189,3 +189,29 @@ async def changes(ws: WebSocket, after: int | None = None):
             await ws.receive_text()
     except WebSocketDisconnect:
         hub.disconnect(ws)
+
+
+@router.get("/runs/{r}/trips/{trip_id}/lineage")
+def lineage(r: str, trip_id: str, db: Session = Depends(get_db)):
+    """Input → stage → output lineage for the current trip state (from parent_event_ids)."""
+    run = _run(r)
+    row = db.scalar(select(Projection).where(Projection.run_id == run, Projection.kind == "trip",
+                                             Projection.entity_id == trip_id))
+    if not row:
+        raise HTTPException(404, "trip not found")
+    parents = row.payload.get("parent_event_ids", [])
+    inputs = db.scalars(select(EventLog).where(EventLog.run_id == run, EventLog.event_id.in_(parents))).all()
+    stage_of = {"vehicle": "D · window/correlate", "driving": "D · window/correlate", "delivery": "C · enrich",
+                "action": "C · enrich", "road": "D · window/correlate", "zone": "D · window/correlate",
+                "charger": "E · constrain", "weather": "D · window/correlate"}
+    nodes = [{"id": e.event_id, "kind": "input", "topic": e.topic, "event_type": e.event_type, "entity_id": e.entity_id,
+              "event_time": e.event_time, "stage": stage_of.get(e.event_type.split(".")[0], "C · enrich"),
+              "payload": e.payload.get("payload")} for e in sorted(inputs, key=lambda x: x.event_time)]
+    out_id = row.payload.get("event_id")
+    alerts = db.scalars(select(EventLog).where(EventLog.run_id == run, EventLog.topic == "alerts.v1",
+                                               EventLog.trip_id == trip_id)).all()
+    return {"trip_id": trip_id, "state_version": row.version, "output": {"id": out_id, "topic": "state.v1",
+            "event_type": "trip.state", "R": row.payload["risk"]["R"], "reason_codes": row.payload["reason_codes"],
+            "rule_version": row.payload["model_or_rule_version"]},
+            "inputs": nodes, "alerts": [{"id": a.event_id, "event_type": a.event_type, "event_time": a.event_time} for a in alerts],
+            "stages": ["A · ingest", "B · validate/normalize", "C · enrich", "D · window/correlate", "E · risk/constrain", "F · route"]}
