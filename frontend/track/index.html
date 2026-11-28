@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c2033"><title>Track your delivery · FleetPulse</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230c2033'/%3E%3Cpath d='M5 29l12-18h7L12 29zm13 0l12-18h7L25 29z' fill='%2365e8cb'/%3E%3C/svg%3E">
+<style>
+  :root { --n:#0c2033; --m:#65e8cb; --t:#008c83; --a:#f0a434; --iv:#f4f2eb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 Inter, system-ui, sans-serif; background: radial-gradient(circle at 30% -10%, #12395a, #050d16 60%); color: var(--iv); min-height: 100vh; }
+  main { max-width: 440px; margin: 0 auto; padding: 22px 18px 40px; }
+  .brand { display: flex; gap: 8px; align-items: center; font-weight: 700; letter-spacing: .02em; }
+  .card { margin-top: 18px; padding: 22px; border-radius: 22px; background: rgba(255,255,255,.05); border: 1px solid rgba(101,232,203,.2); backdrop-filter: blur(10px); }
+  .status { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--m); }
+  .eta { font: 700 44px/1.1 'Space Grotesk', Inter, sans-serif; margin: 8px 0 4px; }
+  .late { display: inline-block; margin-top: 6px; padding: 4px 12px; border-radius: 99px; background: rgba(240,164,52,.18); color: var(--a); font-weight: 600; }
+  .ok { background: rgba(101,232,203,.16); color: var(--m); }
+  .track { position: relative; height: 6px; border-radius: 6px; background: rgba(255,255,255,.1); margin: 22px 0 8px; overflow: hidden; }
+  .track i { position: absolute; inset: 0 auto 0 0; width: 62%; background: linear-gradient(90deg, var(--t), var(--m)); animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .6; } }
+  h2 { font-size: 15px; margin: 22px 0 10px; }
+  button.opt { display: block; width: 100%; text-align: left; margin: 8px 0; padding: 14px 16px; border-radius: 14px; font: inherit; color: inherit;
+    background: rgba(101,232,203,.07); border: 1px solid rgba(101,232,203,.25); cursor: pointer; }
+  button.opt:hover, button.opt:focus-visible { background: rgba(101,232,203,.16); outline: none; }
+  .notice { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(159,216,255,.1); color: #cfe9ff; }
+  .done { margin-top: 18px; padding: 14px; border-radius: 14px; background: rgba(101,232,203,.14); color: var(--m); font-weight: 600; }
+  small { color: #8aa3b5; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><svg viewBox="0 0 40 40" width="26"><path d="M5 29l12-18h7L12 29zm13 0l12-18h7L25 29z" fill="#65e8cb"/></svg> FleetPulse delivery</div>
+  <div id="root" class="card" aria-live="polite">Loading your delivery…</div>
+  <p><small>Synthetic demo. This page never shows driver, vehicle or live location details.</small></p>
+</main>
+<script>
+const token = new URLSearchParams(location.search).get('t');
+const root = document.getElementById('root');
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+let chosen = null;
+async function load() {
+  if (!token) { root.textContent = 'This tracking link is incomplete.'; return; }
+  const r = await fetch('/api/track/' + encodeURIComponent(token));
+  if (!r.ok) { root.textContent = 'We could not find this delivery.'; return; }
+  const d = await r.json();
+  const late = d.running_late_min > 0;
+  root.innerHTML = `<div class="status">${esc(d.status)} · ${esc(d.delivery_id)}</div>
+    <div class="eta">${esc(d.eta_window)}</div><small>Expected arrival window · promised by ${esc(d.promised_by)}</small><br>
+    <span class="late ${late ? '' : 'ok'}">${late ? `Running about ${d.running_late_min} min late` : 'On time'}</span>
+    <div class="track"><i></i></div><p>${esc(d.message)}</p>
+    ${d.notice ? `<div class="notice">🌧️ ${esc(d.notice)}</div>` : ''}
+    ${chosen || d.choice ? `<div class="done">✓ Thanks — we've updated your delivery (${esc((chosen || d.choice).option)}).</div>` : `
+    ${d.reschedule_options.length ? `<h2>Prefer a later slot?</h2>${d.reschedule_options.map((s) => `<button class="opt" data-o="${esc(s.id)}" data-d="${esc(s.new_deadline)}">🕒 ${esc(s.label)}</button>`).join('')}` : ''}
+    ${late ? `<h2>Or tell us where to leave it</h2>${d.safe_drop_options.map((o) => `<button class="opt" data-o="${esc(o)}">📦 ${esc(o)}</button>`).join('')}` : ''}`}`;
+}
+root.addEventListener('click', async (e) => {
+  const b = e.target.closest('button.opt');
+  if (!b) return;
+  b.disabled = true;
+  await fetch('/api/track/' + encodeURIComponent(token), { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ option: b.dataset.o, new_deadline: b.dataset.d || null }) });
+  chosen = { option: b.dataset.o };
+  setTimeout(load, 600);
+});
+load();
+setInterval(load, 10000);
+</script>
+</body>
+</html>
