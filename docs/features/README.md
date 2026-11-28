@@ -14,4 +14,4 @@ Each page: **problem → who benefits → how it works → where in the code →
 | AI / ML | [ML second opinion](ml-models.md) · [Health anomaly model](anomaly-model.md) · [Ops copilot & RAG](copilot.md) |
 | Explainability & trust | [Why it changed](why-it-changed.md) · [Audit ledger](audit-ledger.md) · [SLO & data quality](slo-and-quality.md) · [Shift handover](handover-report.md) |
 | Connected apps | [Customer tracking & driver PWA](field-apps.md) |
-| Experience | [City Twin](city-twin.md) · [Landing page](landing-page.md) · [Live control-room layer](live-layer.md) |
+| Experience | [City at a glance + Condense core](hub-and-core.md) · [City Twin](city-twin.md) · [Landing page](landing-page.md) · [Live control-room layer](live-layer.md) |
