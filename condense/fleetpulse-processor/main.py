@@ -48,9 +48,12 @@ def kafka_conf() -> dict:
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)  # Condense log viewer shows stdout
     prefix = env("TOPIC_PREFIX", "FP_KAFKA_PREFIX", default="")
     base = kafka_conf()
+    log.info("starting: bootstrap=%s protocol=%s prefix=%r runtime=%s", base.get("bootstrap.servers"),
+             base.get("security.protocol"), prefix, os.environ.get("FP_RUNTIME", "unset"))  # never logs the password
+    base["error_cb"] = lambda err: log.error("kafka error: %s", err)  # connection / auth failures visible in Condense logs
     consumer = Consumer({**base, "group.id": env("CONSUMER_GROUP", default=f"{prefix}processor-v1"),
                          "enable.auto.commit": False, "auto.offset.reset": "latest",
                          "reconnect.backoff.ms": 500, "reconnect.backoff.max.ms": 10000})
