@@ -87,10 +87,13 @@ pipeline: dict[str, Any] = {"latest": None, "by_runtime": {}, "received_at": {}}
 async def _project_metrics(run_id: str, topic: str, ev: dict[str, Any]) -> None:
     """pipeline.metrics comes from the transform (stage counts, p95); keep the latest per runtime and stream it."""
     import time
-    rt = ev.get("payload", {}).get("runtime", "?")
-    pipeline["latest"] = ev
-    pipeline["by_runtime"][rt] = ev
-    pipeline["received_at"][rt] = time.time()
+    pl = ev.get("payload", {})
+    rt, tf = pl.get("runtime", "?"), pl.get("transform", "fleetpulse-processor")
+    if tf == "fleetpulse-processor":
+        pipeline["latest"] = ev
+        pipeline["by_runtime"][rt] = ev
+        pipeline["received_at"][rt] = time.time()
+    pipeline.setdefault("transforms", {})[f"{tf}@{rt}"] = {"event": ev, "at": time.time()}
     with SessionLocal() as s:
         if _log(s, run_id, topic, ev):
             s.commit()
@@ -100,6 +103,17 @@ async def _project_metrics(run_id: str, topic: str, ev: dict[str, Any]) -> None:
 async def project(run_id: str, topic: str, ev: dict[str, Any], via: str = "in-process") -> None:
     if ev.get("event_type") == "pipeline.metrics":
         return await _project_metrics(run_id, topic, ev)
+    if str(ev.get("event_type", "")).startswith(("flood.", "security.", "welfare.")):  # pulse-city outputs
+        stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
+        with SessionLocal() as s:
+            if not _log(s, run_id, topic, ev):
+                return
+            s.commit()
+        msg = {**ev["payload"], "event_type": ev["event_type"], "event_id": ev.get("event_id"), "event_time": ev.get("event_time"), "topic": topic}
+        await hub.publish("cityalert", msg)
+        from . import ledger
+        ledger.append(run_id, ev["event_type"], ev.get("entity_id") or "?", {k: msg.get(k) for k in ("code", "hotspot_id", "vehicle_id", "exposure_index") if msg.get(k) is not None})
+        return
     if ev.get("event_type") == "partner.request":  # stage F fan-out → the sandbox clone that owns this party
         stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
         with SessionLocal() as s:

@@ -82,3 +82,26 @@ def air_quality(lat: float, lon: float) -> dict[str, Any]:
         except (httpx.HTTPError, KeyError, ValueError) as e:
             return {"source": "fallback", "error": type(e).__name__}
     return _cached(("aq", round(lat, 2), round(lon, 2)), 900, go)
+
+
+def tide(lat: float, lon: float) -> dict[str, Any]:
+    """Live sea level (tide) off Mumbai: Open-Meteo Marine API, CC BY 4.0, no key. Hourly sea_level_height_msl (m)."""
+    def go():
+        try:
+            r = httpx.get("https://marine-api.open-meteo.com/v1/marine",
+                          params={"latitude": lat, "longitude": lon, "hourly": "sea_level_height_msl", "timezone": "Asia/Kolkata", "forecast_days": 2},
+                          headers=UA, timeout=8)
+            r.raise_for_status()
+            h = r.json()["hourly"]
+            import time as _t
+            now = _t.strftime("%Y-%m-%dT%H:00", _t.gmtime(_t.time() + 19800))
+            i = next((k for k, t in enumerate(h["time"]) if t >= now), 0)
+            vals = [v for v in h["sea_level_height_msl"] if v is not None]
+            day = [v for v in h["sea_level_height_msl"][i:i + 24] if v is not None] or vals
+            nxt = [v for v in h["sea_level_height_msl"][i:i + 3] if v is not None]
+            return {"source": "open-meteo-marine", "license": "CC BY 4.0", "attribution": "Weather data by Open-Meteo.com (Copernicus Marine)",
+                    "observed_local": h["time"][i], "now_m": h["sea_level_height_msl"][i], "next2h_max_m": max(nxt) if nxt else None,
+                    "day_min_m": min(day), "day_max_m": max(day), "series": [{"t": t[11:16], "m": v} for t, v in zip(h["time"][i:i + 24], h["sea_level_height_msl"][i:i + 24])]}
+        except (httpx.HTTPError, KeyError, ValueError, IndexError) as e:
+            return {"source": "fallback", "error": type(e).__name__}
+    return _cached(("tide", round(lat, 2), round(lon, 2)), 900, go)

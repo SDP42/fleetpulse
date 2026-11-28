@@ -12,6 +12,7 @@ from typing import Any
 
 from fleetpulse_generator.scenario import IST, build_s1, malformed_samples, scenario_start
 from fleetpulse_processor.engine import Processor
+from pulse_city.engine import CityProcessor
 
 from . import projector
 from .config import settings
@@ -19,7 +20,7 @@ from .hub import hub
 
 INPUT_TOPIC = {"vehicle": "raw.vehicle.v1", "driving": "raw.vehicle.v1", "delivery": "raw.ops.v1",
                "action": "raw.ops.v1", "road": "raw.infra.v1", "zone": "raw.infra.v1", "charger": "raw.infra.v1",
-               "weather": "raw.context.v1", "customer": "raw.ops.v1"}
+               "weather": "raw.context.v1", "tide": "raw.context.v1", "customer": "raw.ops.v1"}
 
 
 def input_topic(event_type: str) -> str:
@@ -49,6 +50,7 @@ class Simulator:
         self.speed = settings.sim_speed
         self.processor = Processor()
         self.processor.meter.runtime = "in-process"  # honest label: same code, running inside the API process
+        self.city = CityProcessor(runtime="in-process")  # second transform (pulse-city), same rule: in-process until deployed
         self.finished = False
         self.pending: list[dict[str, Any]] = []
         from .integrations.sandbox import STORE  # a new run starts a clean partner world
@@ -82,9 +84,25 @@ class Simulator:
             self.inject(ev)
 
     # ---------------------------------------------------------------- loop
+    async def _city(self, ev: dict[str, Any]) -> None:
+        """pulse-city in-process — only while no deployed pulse-city has reported metrics in the last 30 s."""
+        import time as _t
+        if settings.mode == "kafka":
+            fresh = [v for k, v in projector.pipeline.get("transforms", {}).items()
+                     if k.startswith("pulse-city@") and not k.endswith("@in-process") and _t.time() - v["at"] < 30]
+            if fresh:
+                return
+        outs = self.city.handle(ev)
+        pm = self.city.metrics_due()
+        if pm:
+            outs.append(pm)
+        for out_topic, _key, out in outs:
+            await projector.project(self.run_id, out_topic, out)
+
     async def _feed(self, ev: dict[str, Any]) -> None:
         import time
         t0 = time.perf_counter()
+        await self._city(ev)
         topic = input_topic(ev.get("event_type", ""))
         await projector.record_input(self.run_id, topic, ev)
         if settings.mode == "kafka":
@@ -128,6 +146,12 @@ class Simulator:
                                      "observed_local": w.get("time_local"), "attribution": "Weather data by Open-Meteo.com"}.items() if v is not None}
         self.inject({"schema_version": "1.0", "event_id": f"OM-{uuid.uuid4().hex[:10]}", "event_type": "weather.observation",
                      "source": "open-meteo (live)", "entity_id": "MUMBAI", "trace_id": "OM-live", "payload": payload})
+        from .integrations.realworld import tide
+        td = await asyncio.to_thread(tide, 18.95, 72.82)
+        if td.get("source") == "open-meteo-marine":
+            self.inject({"schema_version": "1.0", "event_id": f"OMT-{uuid.uuid4().hex[:10]}", "event_type": "tide.observation",
+                         "source": "open-meteo marine (live)", "entity_id": "MUMBAI-COAST", "trace_id": "OM-tide",
+                         "payload": {k: td[k] for k in ("now_m", "next2h_max_m", "day_min_m", "day_max_m", "observed_local", "attribution") if k in td}})
 
     async def _loop(self) -> None:
         tick = 0.25
