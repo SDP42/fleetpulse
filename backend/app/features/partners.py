@@ -194,3 +194,19 @@ def cpo_request(db: Session, run_id: str, trip_id: str) -> dict[str, Any]:
     return _seal({"packet": "cpo.slot_request", "protocol": "OCPI-2.2.1-style ReserveNow (mock)", "station_id": sid,
                   "station": STATIONS[sid]["name"], "connector": STATIONS[sid]["connector"], "vehicle_id": s["vehicle_id"],
                   "requested_eta": opt["eta"], "expiry": s["valid_until"], "status": "proposed — awaiting dispatcher approval"})
+
+
+# ------------------------------------------------------------------ city / municipal control room
+def city_hazards(db: Session, run_id: str) -> dict[str, Any]:
+    """Anonymised crowd-sensed hazard feed for a municipal control room: no vehicle IDs, only counts."""
+    rows = db.scalars(select(Projection).where(Projection.run_id == run_id, Projection.kind == "hazard")).all()
+    items = [{"hotspot_id": r.payload["hotspot_id"], "name": r.payload["name"], "status": r.payload["status"],
+              "lat": r.payload["lat"], "lon": r.payload["lon"], "probe_count": r.payload["distinct_vehicles"],
+              "mean_speed_kph": r.payload["mean_speed_kph"], "baseline_speed_kph": r.payload["baseline_speed_kph"],
+              "rain_mm_h": r.payload["rain_mm_h"], "confidence": r.payload["confidence"], "since": r.payload["since"],
+              "cleared_at": r.payload.get("cleared_at")} for r in rows]
+    trips = db.scalars(select(Projection).where(Projection.run_id == run_id, Projection.kind == "trip")).all()
+    affected = [t.payload["delivery_id"] for t in trips if t.payload.get("hazards_on_route")]
+    return _seal({"packet": "city.waterlogging_feed", "format": "CAP-style alert (illustrative)", "hazards": items,
+                  "fleet_deliveries_rerouting": len(affected),
+                  "privacy": "Aggregated from anonymised fleet speed probes; no vehicle, driver or customer identifiers."})

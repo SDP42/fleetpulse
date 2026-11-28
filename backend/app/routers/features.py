@@ -58,3 +58,8 @@ def customer_message(r: str, trip_id: str, lang: str = "en", db: Session = Depen
 @router.get("/trips/{trip_id}/cpo-request")
 def cpo(r: str, trip_id: str, db: Session = Depends(get_db)):
     return _guard(partners.cpo_request, db, _run(r), trip_id)
+
+
+@router.get("/city/hazards")
+def city_hazards(r: str, db: Session = Depends(get_db)):
+    return partners.city_hazards(db, _run(r))
