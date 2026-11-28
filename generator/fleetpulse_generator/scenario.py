@@ -1,0 +1,163 @@
+"""Scenario S1 — the canonical DL-17 disruption (solution concept §13), plus background fleet traffic.
+
+Produces (offset_seconds, event) tuples on a scenario clock that starts at 10:00 IST. Deterministic
+for a given seed so a replay with a new run_id reproduces the same inputs.
+"""
+from __future__ import annotations
+
+import math
+import random
+from datetime import datetime, timedelta, timezone
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+# Synthetic Bengaluru-like coordinates for the five vehicles' routes
+ROUTES = {
+    "EV-07": [(12.9352, 77.6245), (12.9300, 77.6180), (12.9250, 77.6120), (12.9180, 77.6100), (12.9116, 77.6060)],
+    "EV-03": [(12.9716, 77.5946), (12.9750, 77.6050), (12.9780, 77.6150), (12.9760, 77.6250)],
+    "EV-05": [(12.9569, 77.7011), (12.9620, 77.7110), (12.9690, 77.7230), (12.9698, 77.7500)],
+    "EV-02": [(12.9279, 77.6271), (12.9279, 77.6271)],
+    "V-03": [(12.9141, 77.6411), (12.9141, 77.6411)],
+}
+
+TRIP_OF = {"EV-07": ("TR-09", "DL-17"), "EV-03": ("TR-11", "DL-19"), "EV-05": ("TR-14", "DL-23")}
+
+
+def scenario_start(day: datetime | None = None) -> datetime:
+    d = (day or datetime.now(IST)).astimezone(IST)
+    return d.replace(hour=10, minute=0, second=0, microsecond=0)
+
+
+class Builder:
+    def __init__(self, run_id: str, start: datetime, seed: int):
+        self.run_id, self.start, self.rnd = run_id, start, random.Random(seed)
+        self.n = 0
+        self.items: list[tuple[float, dict]] = []
+
+    def add(self, t: float, event_type: str, entity_id: str, payload: dict, *, vehicle_id=None, trip_id=None,
+            delivery_id=None):
+        self.n += 1
+        eid = f"E{self.n:04d}"
+        ev = {
+            "schema_version": "1.0", "event_id": eid, "event_type": event_type,
+            "event_time": (self.start + timedelta(seconds=t)).astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "source": "synthetic-generator", "run_id": self.run_id, "entity_id": entity_id,
+            "vehicle_id": vehicle_id, "trip_id": trip_id, "delivery_id": delivery_id, "trace_id": f"T{self.n:04d}",
+            "payload": payload,
+        }
+        self.items.append((t, ev))
+        return ev
+
+
+def _pos(vid: str, frac: float) -> tuple[float, float]:
+    pts = ROUTES[vid]
+    if len(pts) == 1:
+        return pts[0]
+    f = min(0.999, max(0.0, frac)) * (len(pts) - 1)
+    i = int(f)
+    a, b = pts[i], pts[i + 1]
+    k = f - i
+    return a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k
+
+
+def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, duration_s: int = 420,
+             disruption: bool = True) -> list[tuple[float, dict]]:
+    """Return a time-ordered event list. disruption=False produces the no-disruption baseline."""
+    b = Builder(run_id, start or scenario_start(), seed)
+    st = b.start
+    dl = lambda m: (st + timedelta(minutes=m)).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")  # noqa: E731
+
+    # t=0 baseline: plans, infrastructure, vehicle energy
+    b.add(0, "delivery.plan", "DL-17", {"delivery_id": "DL-17", "trip_id": "TR-09", "vehicle_id": "EV-07", "deadline": dl(40),
+                                        "remaining_km": 18, "service_min": 5, "status": "en_route"},
+          vehicle_id="EV-07", trip_id="TR-09", delivery_id="DL-17")
+    b.add(0, "delivery.plan", "DL-19", {"delivery_id": "DL-19", "trip_id": "TR-11", "vehicle_id": "EV-03", "deadline": dl(75),
+                                        "remaining_km": 22, "service_min": 6, "status": "en_route"},
+          vehicle_id="EV-03", trip_id="TR-11", delivery_id="DL-19")
+    b.add(0, "delivery.plan", "DL-23", {"delivery_id": "DL-23", "trip_id": "TR-14", "vehicle_id": "EV-05", "deadline": dl(70),
+                                        "remaining_km": 26, "service_min": 5, "status": "en_route"},
+          vehicle_id="EV-05", trip_id="TR-14", delivery_id="DL-23")
+    for seg, base in (("SEG-12", 38), ("SEG-07", 45), ("SEG-21", 40)):
+        b.add(0, "road.status", seg, {"segment_id": seg, "mean_speed_kph": base * 0.95, "baseline_speed_kph": base,
+                                      "distinct_vehicles": 6})
+    for zid in ("Z-1", "Z-2"):
+        b.add(0, "zone.status", zid, {"zone_id": zid, "capacity": 1, "occupied": 0, "held": 0, "expected_wait_min": 0,
+                                      "max_vehicle_length_m": 6.0 if zid == "Z-1" else 5.0, "state_version": 1})
+    soc = {"EV-07": 22.0, "EV-02": 70.0, "EV-03": 64.0, "EV-05": 58.0}
+    for vid, s in soc.items():
+        b.add(0, "vehicle.ev", vid, {"soc_pct": s, "usable_kwh": 50, "battery_temp_c": 31, "kwh_per_km": 0.35,
+                                     "soh_pct": 96, "soh_source": "synthetic"}, vehicle_id=vid)
+    b.add(0, "vehicle.health", "V-03", {"profile_id": "diesel-van-v1", "engine_temp_c": 92, "rpm": 1800,
+                                        "vibration_rms_g": 0.55, "aux_voltage_v": 13.8, "fault_flags": []}, vehicle_id="V-03")
+    for sid, occ, q, kw in (("STN-A", 4, 0, 350), ("STN-B", 2, 0, 150)):
+        b.add(0, "charger.status", sid, {"station_id": sid, "connector_type": "CCS2", "total_ports": 4, "occupied_ports": occ,
+                                         "queue_count": q, "effective_kw": kw, "status": "online"})
+
+    # background telemetry every 5 s for moving vehicles
+    for t in range(5, duration_s + 1, 5):
+        for vid in ("EV-07", "EV-03", "EV-05"):
+            lat, lon = _pos(vid, t / 2400)
+            slow = disruption and vid == "EV-07" and t >= 60
+            spd = (14 if slow else 36) + b.rnd.uniform(-3, 3)
+            trip, dlv = TRIP_OF[vid]
+            b.add(t, "vehicle.gps", vid, {"lat": round(lat, 6), "lon": round(lon, 6), "speed_kph": round(spd, 1),
+                                          "segment_id": "SEG-12" if vid == "EV-07" else "SEG-21", "position_quality": "good"},
+                  vehicle_id=vid, trip_id=trip, delivery_id=dlv)
+        if t % 30 == 0:
+            for vid, s in soc.items():
+                drain = 0.0 if vid in ("EV-02",) else 0.05
+                soc[vid] = round(s - drain, 2)
+                temp = 31 + (t / 60) * 0.3
+                if disruption and vid == "EV-07" and t >= 240:
+                    temp = 47 + (t - 240) / 30  # 10:04 battery-temperature warning
+                b.add(t, "vehicle.ev", vid, {"soc_pct": soc[vid], "usable_kwh": 50, "battery_temp_c": round(temp, 1),
+                                             "kwh_per_km": 0.35, "soh_pct": 96, "soh_source": "synthetic"}, vehicle_id=vid)
+            v3temp = 92 + (min(t, 300) / 300) * 18 if disruption else 92
+            b.add(t, "vehicle.health", "V-03", {"profile_id": "diesel-van-v1", "engine_temp_c": round(v3temp, 1),
+                                                "rpm": 2180, "vibration_rms_g": 0.82 if disruption and t >= 200 else 0.55,
+                                                "aux_voltage_v": 13.8, "fault_flags": ["F101"] if disruption and t >= 260 else []},
+                  vehicle_id="V-03")
+
+    if disruption:
+        # 10:01 road slowdown on SEG-12 (three distinct vehicles) + braking cluster
+        for t in (60, 120, 180, 240, 300, 360):
+            b.add(t, "road.status", "SEG-12", {"segment_id": "SEG-12", "mean_speed_kph": 14, "baseline_speed_kph": 38,
+                                               "distinct_vehicles": 3 + (t // 120)})
+        for t, sev in ((70, 0.62), (95, 0.55), (130, 0.7)):
+            b.add(t, "driving.event", "EV-07", {"kind": "harsh_brake", "severity": sev, "segment_id": "SEG-12",
+                                                "synthetic_limit_kph": 40}, vehicle_id="EV-07", trip_id="TR-09")
+        # 10:02 bay Z-1 occupied, 12 min wait
+        for t in (120, 180, 240, 300, 360):
+            b.add(t, "zone.status", "Z-1", {"zone_id": "Z-1", "capacity": 1, "occupied": 1, "held": 0, "expected_wait_min": 12,
+                                            "max_vehicle_length_m": 6.0, "state_version": 2 + t // 60})
+            b.add(t, "zone.status", "Z-2", {"zone_id": "Z-2", "capacity": 1, "occupied": 1 if t < 150 else 0, "held": 0,
+                                            "expected_wait_min": 3, "max_vehicle_length_m": 5.0, "state_version": 2 + t // 60})
+        # 10:03 Station A busy with queue, Station B free
+        for t in (180, 300):
+            b.add(t, "charger.status", "STN-A", {"station_id": "STN-A", "connector_type": "CCS2", "total_ports": 4,
+                                                 "occupied_ports": 4, "queue_count": 3, "effective_kw": 350, "status": "online"})
+            b.add(t, "charger.status", "STN-B", {"station_id": "STN-B", "connector_type": "CCS2", "total_ports": 4,
+                                                 "occupied_ports": 1, "queue_count": 0, "effective_kw": 150, "status": "online"})
+    else:
+        for t in (120, 240, 360):
+            for zid in ("Z-1", "Z-2"):
+                b.add(t, "zone.status", zid, {"zone_id": zid, "capacity": 1, "occupied": 0, "held": 0, "expected_wait_min": 0,
+                                              "max_vehicle_length_m": 6.0 if zid == "Z-1" else 5.0, "state_version": 2 + t // 60})
+    b.items.sort(key=lambda x: x[0])
+    return b.items
+
+
+def malformed_samples(run_id: str = "R1") -> list[dict]:
+    """Deliberately bad events to demonstrate dead-letter routing."""
+    now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    base = {"schema_version": "1.0", "source": "synthetic-generator", "run_id": run_id, "event_time": now}
+    return [
+        {**base, "event_id": "BAD-1", "event_type": "vehicle.ev", "entity_id": "EV-07", "payload": {"soc_pct": 140, "usable_kwh": 50, "kwh_per_km": 0.35}},
+        {**base, "event_id": "BAD-2", "event_type": "vehicle.gps", "entity_id": "EV-07", "payload": {"lat": 123, "lon": 77.6, "speed_kph": 20}},
+        {**base, "event_id": "BAD-3", "event_type": "zone.status", "entity_id": "Z-1", "payload": {"capacity": 1, "occupied": 3}},
+        {**base, "event_id": "BAD-4", "schema_version": "9.0", "event_type": "vehicle.gps", "entity_id": "EV-07", "payload": {}},
+    ]
+
+
+def wobble(x: float, amp: float) -> float:
+    return x + math.sin(x) * amp
