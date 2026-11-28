@@ -46,6 +46,12 @@ function card(a) {
     </div></article>`;
 }
 function render() {
+  // never repaint while the user is typing in the panel (would wipe the input); retry shortly
+  const active = document.activeElement;
+  if (active && root.contains(active) && active.tagName === 'INPUT' && active.value) {
+    clearTimeout(timer); timer = setTimeout(render, 800);
+    return;
+  }
   root.classList.toggle('open', open);
   const pending = items.filter((a) => a.status === 'pending_approval').length;
   let body = '';
