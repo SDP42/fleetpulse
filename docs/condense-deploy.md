@@ -1,13 +1,13 @@
 # Deploying the transforms in Condense — status and runbook
 
-Last updated: Sat 28 Nov 2026, ~21:00 IST.
+Last updated: Sat 28 Nov 2026, ~22:10 IST (both transforms live).
 
 ## Status
 
 | Transform | Condense state | Consuming? |
 |---|---|---|
 | `fleetpulse-processor` | **v1.0.2 deployed and LIVE** in the Outliers workspace pipeline | **Yes.** Group `outliers_processor-v1` has 1 member (Condense), lag 0; app pill reads `Condense · live`, runtime `condense`. Root cause of the earlier 0 members: wrong `KAFKA_PASSWORD` value (fixed). |
-| `pulse-city` | Not created yet | — (runs in-process in the backend until a deployed copy reports `pipeline.metrics`) |
+| `pulse-city` | **v1.0.0 deployed and LIVE** (Transform) | **Yes.** Group `outliers_pulse-city-v1` STABLE with 1 Condense member; its `pipeline.metrics` report `runtime: condense`; first live check: 707 in / 617 processed, a Lab GPS spoof produced `security.alert` + insurer request. The backend's in-process copy steps aside automatically. |
 
 The local runner is now stopped. If Condense ever stops consuming, the app falls back by itself; to bridge manually run the identical processor locally against Condense Kafka
 (`cd condense/fleetpulse-processor && set -a && . ../../.env && set +a && python -u main.py`); the header pill
@@ -56,8 +56,14 @@ labels this honestly (`Kafka · live` with runtime `kafka-runner`, or `Local fai
    - Connection timeout → raise with Condense support (egress from deployed apps to the sandbox broker).
 2. When it consumes: `curl -s localhost:8000/api/pipeline/live` shows `processor_members ≥ 1`, then **stop the local runner**
    so the Condense copy owns all partitions; the pill should read `Condense · live` (runtime `condense`).
-3. Deploy `pulse-city` the same way: new Application `pulse-city` (Python), copy `~/fp-src/condense/pulse-city/.`
+3. ~~Deploy `pulse-city`~~ — done 28 Nov ~22:05 IST (v1.0.0). Steps used: new Application `pulse-city` (Python), copy `~/fp-src/condense/pulse-city/.`
    into the workspace, same 7 variables, publish as Transform, deploy. Its group is `outliers_pulse-city-v1`; the
    backend stops the in-process copy automatically once the deployed one reports metrics.
-4. Update README's connector table (2 custom transforms) and `left.md` §1.
+4. ~~Update README's connector table and `left.md` §1~~ — done.
 5. Rotate the Kafka password after the event (it was shared in a chat).
+
+### Notes from the pulse-city deployment (28 Nov)
+- The Condense console redirects narrow windows to "Continue on Desktop"; use a window ≥ 1024 px wide.
+- "Open Sandbox" opens a new tab and must be a real user click.
+- In the variables panel, choosing a type clears that row's value; set the type first. Clicking outside the panel
+  raises "Unsaved changes" — choose Cancel to keep your edits.

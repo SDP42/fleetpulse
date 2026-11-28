@@ -54,7 +54,7 @@ the header says whether the decision really came from Condense right now.
 | Connectors (cap 10, planned ≤ 5) | Kind | Status |
 |---|---|---|
 | fleetpulse-processor | custom transform (stages A–F) | code ready; deployment in the workspace pending (see below) |
-| pulse-city | custom transform (tide+rain flood risk, Cargo Shield, heat, duty) | code + tests ready; runs in-process until deployed |
+| pulse-city | custom transform (tide+rain flood risk, Cargo Shield, heat, duty) | **v1.0.0 deployed and live in Condense** (group `outliers_pulse-city-v1`, runtime `condense`) |
 | Split / Alert utility | prebuilt utility | optional |
 
 New features use **new event types inside existing topics**: no new topics, by design.
