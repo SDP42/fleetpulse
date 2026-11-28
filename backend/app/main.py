@@ -15,7 +15,7 @@ from . import ROOT
 from .config import settings
 from .db import Base, engine
 from .integrations import sandbox
-from .routers import ai, api, automation, features, integrations
+from .routers import ai, api, automation, features, integrations, lab
 from .simulator import sim
 
 
@@ -38,6 +38,7 @@ app.include_router(ai.router)
 app.include_router(automation.router)
 app.include_router(integrations.router)
 app.include_router(sandbox.router)
+app.include_router(lab.router)
 app.add_api_route("/metrics", integrations.prometheus, include_in_schema=False, response_class=PlainTextResponse)  # Prometheus scrape path
 
 app.mount("/app", StaticFiles(directory=ROOT / "frontend", html=True), name="control-room")
