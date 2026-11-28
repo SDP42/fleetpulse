@@ -163,3 +163,17 @@ def insights_history(db: Session = Depends(get_db)):
             except ValueError:
                 continue
     return {"run_id": run, "on_time": on_time[-60:], "records_per_min": [{"x": k, "y": v} for k, v in sorted(per_min.items())][-60:]}
+
+
+@router.get("/city/pulse")
+def city_pulse(db: Session = Depends(get_db)):
+    """pulse-city outputs for this run (flood risk, Cargo Shield, welfare advisories) + the live tide curve."""
+    from sqlalchemy import desc, or_
+    run = sim.run_id
+    rows = db.scalars(select(EventLog).where(EventLog.run_id == run, EventLog.topic == "alerts.v1",
+                                             or_(EventLog.event_type.like("flood.%"), EventLog.event_type.like("security.%"),
+                                                 EventLog.event_type.like("welfare.%"))).order_by(desc(EventLog.id)).limit(40)).all()
+    td = realworld.tide(18.95, 72.82)
+    return {"run_id": run, "alerts": [{"event_id": r.event_id, "event_type": r.event_type, "event_time": r.event_time,
+                                       "payload": (r.payload or {}).get("payload", {})} for r in rows],
+            "tide": {k: td.get(k) for k in ("source", "now_m", "next2h_max_m", "day_min_m", "day_max_m", "series", "attribution", "error")}}

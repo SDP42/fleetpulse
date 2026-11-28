@@ -20,6 +20,8 @@ KINDS = {
     "charger_online": "Charging station back online",
     "flood": "Waterlogging at a hotspot (heavy rain + crawling probes)",
     "battery_overheat": "EV battery temperature spike",
+    "gps_spoof": "GPS tracker jumps 5 km in 5 s (Cargo Shield)",
+    "high_tide": "Spring high tide in the next two hours (flood risk)",
     "harsh_braking": "Cluster of harsh-braking events",
     "rain": "Set rainfall intensity (mm/h)",
 }
@@ -68,6 +70,15 @@ def build(kind: str, target: str | None = None, value: float | None = None) -> l
         vid = target if target in VEHICLES else "EV-07"
         return [_ev("driving.event", vid, {"kind": "harsh_brake", "severity": 0.7, "segment_id": "SEG-12"}, vehicle_id=vid)
                 for _ in range(3)]
+    if kind == "gps_spoof":  # Cargo Shield demo: the tracker jumps 5 km in 5 s
+        vid = target if target in VEHICLES else "EV-07"
+        h = VEHICLES[vid]["home"]
+        return [_ev("vehicle.gps", vid, {"lat": h[0], "lon": h[1], "speed_kph": 28.0}, vehicle_id=vid),
+                _ev("vehicle.gps", vid, {"lat": h[0] + 0.045, "lon": h[1], "speed_kph": 28.0}, vehicle_id=vid)]
+    if kind == "high_tide":  # a spring high tide in the next two hours (pulse-city flood risk demo)
+        top = float(value or 2.2)
+        return [_ev("tide.observation", "MUMBAI-COAST", {"now_m": top - 0.4, "next2h_max_m": top, "day_min_m": -1.2, "day_max_m": top,
+                                                         "observed_local": "lab", "attribution": "Scenario Lab (synthetic)"})]
     raise ValueError(f"unknown kind {kind}")
 
 
