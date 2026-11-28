@@ -123,7 +123,7 @@ export default function Theatre() {
           {RING.map((k) => k === 'center' ? (
             <section key={k} className="th-center" ref={(e) => { cells.current[k] = e }} aria-label="City Twin and the Condense pipeline">
               <MapView theme="dark" vans={tw.vans} zoom={11.4} pitch={50} twin={{ ...tw.twin, orbit: true }} sunAt={fleet?.as_of} />
-              <div className="th-core" aria-hidden><i /><b>CONDENSE</b><small>{m ? `${m.in_per_s} in/s · ${m.out_per_s} out/s` : 'fleetpulse-processor'}</small></div>
+              <div className="th-core" aria-hidden><i /><b>CONDENSE</b><small>{m ? `${m.in_per_s} in/s   ${m.out_per_s} out/s` : 'fleetpulse-processor'}</small></div>
             </section>
           ) : k === 'driver' ? (
             <section key={`${k}-${flash.driver ?? 0}`} className={`th-tile th-driver ${flash.driver ? 'recv' : ''}`} ref={(e) => { cells.current[k] = e }}>
@@ -149,7 +149,7 @@ export default function Theatre() {
             </Link>
           ))}
           <svg className="th-beams" viewBox={`0 0 ${size[0]} ${size[1]}`} aria-hidden>
-            {beams.map((b) => <Beam key={b.id} d={b.d} color={b.color} width={2.5} dur={0.7} />)}
+            {beams.map((b) => <Beam key={b.id} d={b.d} color={b.color} width={1.5} dur={0.7} />)}
           </svg>
         </div>
         <div className="th-ribbon" aria-label="Recent pipeline events">

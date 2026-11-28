@@ -107,8 +107,9 @@ def collect() -> list[dict]:
         why = []
         if temp and temp.get("current") is not None:
             why.append(f"{temp['signal']} {temp['current']:.0f} (warn {temp['warn']}, crit {temp['crit']}), +{temp['slope_per_min']:.1f}/min")
-        if p.get("vibration"):
-            why.append(f"vibration {p['vibration']['current']:.2f} g rising")
+        vib = p.get("vibration") or {}
+        if vib.get("current") is not None:  # a trend with < 4 samples reports "insufficient data" and no value
+            why.append(f"vibration {vib['current']:.2f} g rising")
         if an.get("flagged"):
             why.append(f"anomaly score {an['anomaly_score']:.2f} ({an['model']})")
         out.append(_issue(f"health:{vid}", "health", "urgent" if now_pull else "monitor",

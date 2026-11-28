@@ -33,9 +33,9 @@ export default function Ops() {
   const lines: Line[] = useMemo(() => {
     const out: Line[] = []
     for (const [vid, r] of Object.entries<any>(world?.routes ?? {})) {
-      out.push({ id: `plan-${vid}`, coords: r.coords.map((c: number[]) => [c[1], c[0]]), color: trip?.vehicle_id === vid ? '#6cb6ff' : '#3b4b5c', width: trip?.vehicle_id === vid ? 5 : 3, opacity: 0.85 })
+      out.push({ id: `plan-${vid}`, coords: r.coords.map((c: number[]) => [c[1], c[0]]), color: trip?.vehicle_id === vid ? '#e05ad6' : '#333c45', width: trip?.vehicle_id === vid ? 5 : 3, opacity: 0.85 })
     }
-    cmp?.routes?.forEach((r: any) => out.push({ id: `cmp-${r.id}`, coords: r.geometry, color: r.recommended ? '#3ee6c1' : r.flooded || !r.feasible ? '#ff5468' : '#ffb020', width: r.recommended ? 6 : 4, dashed: !r.recommended, opacity: 0.95 }))
+    cmp?.routes?.forEach((r: any) => out.push({ id: `cmp-${r.id}`, coords: r.geometry, color: r.recommended ? '#4fd18b' : r.flooded || !r.feasible ? '#f0524f' : '#f2a93b', width: r.recommended ? 6 : 4, dashed: !r.recommended, opacity: 0.95 }))
     return out
   }, [world, cmp, trip?.vehicle_id])
   const points: Point[] = useMemo(() => [
@@ -89,7 +89,7 @@ export default function Ops() {
           <MapView theme="dark" vans={vans} lines={lines} points={points} selected={trip?.vehicle_id} onSelect={(vid) => { const t = trips.find((x) => x.vehicle_id === vid); if (t) setSel(t.trip_id) }} fit={fit} pitch={45} twin={twin} focus={focus} sunAt={fleet?.as_of} />
           <TwinLegend layers={layers} onChange={setLayers} sunAt={fleet?.as_of} />
           {live?.rain_mm_h ? <div className="map-chip chip warn">Rain {Math.round(live.rain_mm_h)} mm/h</div> : null}
-          <div className="legend"><span><i style={{ background: '#6cb6ff' }} />Selected route</span><span><i style={{ background: '#3ee6c1' }} />Recommended</span><span><i style={{ background: '#ffb020' }} />Alternative</span><span><i style={{ background: '#ff5468' }} />Blocked</span></div>
+          <div className="legend"><span><i style={{ background: '#e05ad6' }} />Selected route</span><span><i style={{ background: '#4fd18b' }} />Recommended</span><span><i style={{ background: '#f2a93b' }} />Alternative</span><span><i style={{ background: '#f0524f' }} />Blocked</span></div>
         </section>
 
         <aside className="ops-drawer" aria-label="Selected delivery">

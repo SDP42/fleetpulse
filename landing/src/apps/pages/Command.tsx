@@ -101,7 +101,7 @@ export default function Command() {
     id: i.id, lat: i.lat, lon: i.lon, kind: 'issue' as const, tone: `${i.severity} ${cur?.id === i.id ? 'sel' : ''}`, label: i.title, onClick: () => setSel(i.id),
   })), [JSON.stringify(items.map((i) => [i.id, i.handled, i.severity])), cur?.id])
   const lines: Line[] = useMemo(() => Object.entries<any>(world?.routes ?? {}).map(([vid, r]) => ({
-    id: `plan-${vid}`, coords: r.coords.map((c: number[]) => [c[1], c[0]]), color: cur?.vehicle_id === vid ? '#6cb6ff' : '#2c3a48', width: cur?.vehicle_id === vid ? 5 : 3,
+    id: `plan-${vid}`, coords: r.coords.map((c: number[]) => [c[1], c[0]]), color: cur?.vehicle_id === vid ? '#e05ad6' : '#2e363e', width: cur?.vehicle_id === vid ? 5 : 3,
   })), [world, cur?.vehicle_id])
   const focus = cur?.lat != null ? ([[cur.lon - 0.02, cur.lat - 0.015], [cur.lon + 0.02, cur.lat + 0.015]] as [number, number][]) : null
   const first = items.find((i) => !i.handled && i.severity !== 'info')

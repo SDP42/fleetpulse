@@ -1,26 +1,9 @@
-:root {
-  --navy: #0c2033;
-  --ink: #03080f;
-  --mint: #65e8cb;
-  --teal: #008c83;
-  --amber: #ffb547;
-  --red: #ff5d6c;
-  --ivory: #f4f2eb;
-  --muted: #8aa3b5;
-  --line: rgba(101, 232, 203, 0.16);
-  --glass: rgba(8, 22, 34, 0.55);
-  --display: 'Space Grotesk', system-ui, sans-serif;
-  --body: 'Inter', system-ui, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
-  color-scheme: dark;
-}
-
+/* Landing base: tokens come from styles/cockpit.css (loaded globally in main.tsx). */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
-
 html.lenis,
 html.lenis body {
   height: auto;
@@ -28,27 +11,26 @@ html.lenis body {
 .lenis.lenis-smooth {
   scroll-behavior: auto !important;
 }
-
 body {
   margin: 0;
-  background: var(--ink);
-  color: var(--ivory);
-  font-family: var(--body);
+  background: var(--c-ground);
+  color: var(--c-bone);
+  font-family: var(--f-ui);
+  font-size: 16px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  cursor: none;
 }
-
 a,
 button {
-  cursor: none;
   font: inherit;
   color: inherit;
 }
-
-::selection {
-  background: var(--mint);
-  color: var(--ink);
+:focus-visible {
+  outline: 1.5px solid var(--c-select);
+  outline-offset: 3px;
+  border-radius: var(--r-ctl);
 }
 
 .stage {
@@ -56,111 +38,88 @@ button {
   inset: 0;
   z-index: 0;
 }
-/* readability scrim: darkens the left reading column and the bottom edge */
+/* reading scrim: the left column and the bottom edge stay legible over the lit city */
 .stage::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(3, 8, 15, 0.82) 0%, rgba(3, 8, 15, 0.45) 45%, rgba(3, 8, 15, 0.1) 75%),
-    linear-gradient(0deg, rgba(3, 8, 15, 0.7), transparent 35%);
+  background:
+    linear-gradient(90deg, rgb(7 9 11 / 0.92) 0%, rgb(7 9 11 / 0.62) 38%, rgb(7 9 11 / 0.08) 72%),
+    linear-gradient(0deg, rgb(7 9 11 / 0.75), transparent 30%);
 }
-.lede,
-.hero-sub,
-.h-display {
-  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.65);
-}
-
 main {
   position: relative;
   z-index: 2;
 }
-
 .section {
   position: relative;
-  min-height: 100vh;
-  padding: 18vh 7vw;
+  min-height: 100dvh;
+  padding: 16vh 6vw;
 }
 
-.eyebrow {
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: var(--mint);
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-.eyebrow::before {
-  content: '';
-  width: 28px;
-  height: 1px;
-  background: var(--mint);
-}
-
-.h-display {
-  font-family: var(--display);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 0.95;
+.h2 {
   margin: 0;
+  font: 600 clamp(34px, 4.4vw, 60px) / 1.02 var(--f-ui);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lede {
+  max-width: 54ch;
+  margin: 18px 0 0;
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: var(--c-ink-2);
 }
 
-.glass {
-  background: var(--glass);
-  border: 1px solid var(--line);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  border-radius: 18px;
-}
-
-.grad-text {
-  background: linear-gradient(100deg, var(--mint) 0%, #c9fff2 40%, var(--amber) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.mono {
-  font-family: var(--mono);
+/* panels on the landing are the same instrument bezels as the apps */
+.bezel {
+  background: var(--c-bezel);
+  border: 1px solid var(--c-hair);
+  border-radius: var(--r-pan);
+  box-shadow: var(--float-shadow);
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 26px;
-  border-radius: 999px;
-  border: 1px solid var(--mint);
-  background: transparent;
-  color: var(--ivory);
-  font-family: var(--display);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-decoration: none;
-  position: relative;
-  overflow: hidden;
-  transition: color 0.35s ease, transform 0.35s ease;
-}
-.btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--mint);
-  transform: translateY(101%);
-  transition: transform 0.45s cubic-bezier(0.7, 0, 0.2, 1);
-  z-index: -1;
+  gap: 9px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--c-hair-2);
+  background: linear-gradient(var(--c-bezel-2), var(--c-bezel));
+  color: var(--c-bone);
+  font: 600 14px var(--f-ui);
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
+  transition: border-color var(--t-fast), background var(--t-fast), transform var(--t-fast) var(--ease-out);
 }
 .btn:hover {
-  color: var(--ink);
+  border-color: var(--c-ink-4);
 }
-.btn:hover::before {
-  transform: translateY(0);
+.btn:active {
+  transform: translateY(1px);
 }
-.btn.solid {
-  background: var(--mint);
-  color: var(--ink);
+.btn.primary {
+  background: linear-gradient(#63da98, var(--c-normal));
+  border-color: #2f9c62;
+  color: #06170e;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 1px 2px rgb(0 0 0 / 0.45), 0 10px 24px -12px rgb(79 209 139 / 0.45);
+}
+.btn.primary:hover {
+  background: var(--c-normal);
+  border-color: #278a55;
+}
+.btn.ghost {
+  background: rgb(18 23 28 / 0.6);
+}
+.btn.big {
+  height: 48px;
+  padding: 0 20px;
+  font-size: 15px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -171,14 +130,11 @@ main {
     transition-duration: 0.01ms !important;
   }
 }
-
 @media (max-width: 760px) {
-  body,
-  a,
-  button {
-    cursor: auto;
-  }
   .section {
-    padding: 14vh 6vw;
+    padding: 12vh 20px;
+  }
+  .stage::after {
+    background: linear-gradient(0deg, rgb(7 9 11 / 0.9), rgb(7 9 11 / 0.55));
   }
 }

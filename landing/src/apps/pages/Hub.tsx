@@ -1,12 +1,14 @@
-// /hub — City at a glance (UI-UX-SPEC §5.1). Left: the Condense core, live. Right: every app with one live number,
-// a sparkline of that number, and what you do there; then the partner ecosystem and the experiences.
+// /hub: City at a glance. Left: the machined Condense instrument, live, with the headline readouts. Right: one
+// instrument per app (odometer readout, trend trace, what you do there), then the partner ecosystem and experiences.
 import { ArrowUpRight, ScanLine, Theater } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PERSONAS, Shell } from '../Shell'
 import { usePoll } from '../api'
-import { Ticker } from '../kit'
+import { Readout } from '../kit'
+import { SceneGuard } from '../kit/SceneGuard'
 import { Spark } from '../ui'
+import SpotlightCard from '../../reactbits/SpotlightCard'
 import { BRANDS, Mark } from '../../clones/CloneShell'
 import { CLONE_LIST } from '../../clones'
 import './hub.css'
@@ -19,7 +21,7 @@ const GROUPS: [string, string, string[]][] = [
   ['Oversight', 'Safety, the city and the people who report on all of it', ['/safety', '/city', '/insights']],
 ]
 
-/** Keep a short history per key for the tile sparklines. */
+/** Keep a short history per key for the tile trend traces. */
 function useHistMap(values: Record<string, number | null | undefined>, n = 24) {
   const ref = useRef<Record<string, number[]>>({})
   const [, tick] = useState(0)
@@ -45,18 +47,20 @@ export default function Hub() {
   const lowEv = evs.filter((v: any) => (v.soc_pct ?? 100) < 25).length
   const zones = Object.values<any>(fleet?.zones ?? {})
   const fullBays = zones.filter((z) => (z.occupied ?? 0) + (z.held ?? 0) >= (z.capacity ?? 1)).length
+  const ev07 = trips.find((t) => t.vehicle_id === 'EV-07')
   const KPI: Record<string, [number | null | undefined, string]> = {
     '/command': [issues?.open, 'open issues'],
     '/ops': [late, 'running late'],
     '/yard': [fullBays, 'bays full'],
     '/energy': [lowEv, 'EVs below 25 %'],
     '/fleet': [fleet?.vehicles?.length, 'vans monitored'],
-    '/driver': [trips.find((t) => t.vehicle_id === 'EV-07')?.lateness_min != null ? Math.max(0, Math.round(trips.find((t) => t.vehicle_id === 'EV-07').lateness_min)) : null, 'min late · EV-07'],
+    '/driver': [ev07?.lateness_min != null ? Math.max(0, Math.round(ev07.lateness_min)) : null, 'min late, EV-07'],
     '/track': [trips.length, 'live tracking links'],
     '/safety': [trips.filter((t) => (t.risk?.components?.S ?? 0) > 0.3).length, 'safety patterns'],
     '/city': [city?.air?.us_aqi, 'US AQI now'],
     '/insights': [trips.length ? Math.round(100 * (1 - late / trips.length)) : null, '% on time'],
   }
+  const caution: Record<string, boolean> = { '/ops': late > 0, '/energy': lowEv > 0, '/yard': fullBays > 0, '/command': (issues?.urgent ?? 0) > 0 }
   const hist = useHistMap(Object.fromEntries(Object.entries(KPI).map(([k, v]) => [k, v[0]])))
   const st = pipe?.status ?? health?.pipeline
 
@@ -64,16 +68,16 @@ export default function Hub() {
     <Shell theme="ops" title="City at a glance">
       <div className="hb2">
         <section className="hb2-hero" aria-label="The Condense pipeline, live">
-          <Suspense fallback={<div className="hb2-core-fallback" />}><CondenseCore metrics={pipe?.metrics?.payload} /></Suspense>
+          <SceneGuard fallback={<div className="hb2-core-fallback" />}><Suspense fallback={<div className="hb2-core-fallback" />}><CondenseCore metrics={pipe?.metrics?.payload} /></Suspense></SceneGuard>
           <div className="hb2-hero-text">
             <h1>One stream.<br />A whole city.</h1>
-            <p>Every tile on the right reads this same Condense pipeline: GPS, vehicle health, battery, roads, bays, chargers and live weather, fused into one decision per delivery.</p>
-            <div className="hb2-stats">
-              <span><b><Ticker value={fleet?.vehicles?.length} /></b> vans</span>
-              <span><b><Ticker value={trips.length} /></b> deliveries</span>
-              <span className="warn"><b><Ticker value={atRisk} /></b> at risk</span>
+            <p>Every instrument on the right reads this same Condense pipeline: GPS, vehicle health, battery, roads, bays, chargers and live weather, fused into one decision per delivery.</p>
+            <dl className="hb2-stats">
+              <div><dt>Vans</dt><dd><Readout value={fleet?.vehicles?.length} /></dd></div>
+              <div><dt>Deliveries</dt><dd><Readout value={fleet ? trips.length : null} /></dd></div>
+              <div className={atRisk ? 'warn' : ''}><dt>At risk</dt><dd><Readout value={fleet ? atRisk : null} /></dd></div>
               <Link to="/xray" className={`chip pipe-pill ${st?.state ?? 'local'}`} title={st?.reason}><i />{st?.label ?? '…'}</Link>
-            </div>
+            </dl>
           </div>
         </section>
 
@@ -86,12 +90,14 @@ export default function Hub() {
                   const x = PERSONAS.find((q) => q.to === p)!
                   const [v, unit] = KPI[p]
                   return (
-                    <Link key={p} to={p} className="hb2-tile">
-                      <span className="hb2-t-top"><x.icon size={17} /><b>{x.label}</b><ArrowUpRight size={14} className="hb2-go" /></span>
-                      <span className="hb2-kpi"><b><Ticker value={v} /></b><small>{unit}</small></span>
-                      <Spark data={hist[p] ?? []} w={120} h={22} color="var(--sel)" />
-                      <span className="hb2-job">{x.job}</span>
-                    </Link>
+                    <SpotlightCard key={p} className={`hb2-card ${caution[p] ? 'caution' : ''}`} spotlightColor="#cfd8df" intensity={0.07} borderGlow={0.35} spotlightSize={220} proximity={40} flare={false}>
+                      <Link to={p} className="hb2-tile">
+                        <span className="hb2-t-top"><x.icon size={15} strokeWidth={1.75} /><b>{x.label}</b><ArrowUpRight size={14} className="hb2-go" /></span>
+                        <span className="hb2-kpi"><Readout value={v} /><small>{unit}</small></span>
+                        <Spark data={hist[p] ?? []} w={160} h={20} color={caution[p] ? 'var(--warn)' : 'var(--sel)'} fill={false} />
+                        <span className="hb2-job">{x.job}</span>
+                      </Link>
+                    </SpotlightCard>
                   )
                 })}
               </div>
@@ -105,8 +111,8 @@ export default function Hub() {
                 const c = clones?.clones?.find((x: any) => x.name === n)
                 return (
                   <Link key={n} to={`/c/${n}`} className="hb2-clone" style={{ ['--brand' as any]: BRANDS[n].color }}>
-                    <Mark name={n} size={26} /><span><b>{brand}</b><small>{cat}</small></span>
-                    <em className="mono">{c ? `${c.open} new` : '…'}</em>
+                    <Mark name={n} size={24} /><span><b>{brand}</b><small>{cat}</small></span>
+                    <em className={c?.open ? 'on' : ''}>{c ? `${c.open} new` : '…'}</em>
                   </Link>
                 )
               })}
@@ -116,8 +122,8 @@ export default function Hub() {
           <section className="hb2-group" aria-labelledby="g-exp">
             <header><h2 id="g-exp">Experiences</h2><p>For the big screen and the video</p></header>
             <div className="hb2-exp">
-              <Link to="/theatre" className="hb2-x th"><Theater size={20} /><b>Ecosystem Theatre</b><small>Trigger one incident and watch every partner react through Condense.</small><i className="hb2-x-anim" aria-hidden><span /><span /><span /><span /></i></Link>
-              <Link to="/xray" className="hb2-x xr"><ScanLine size={20} /><b>Pipeline X-Ray</b><small>Every record through stages A–F, live, with offsets and consumer lag.</small><i className="hb2-x-anim" aria-hidden><span /><span /><span /><span /></i></Link>
+              <Link to="/theatre" className="hb2-x"><Theater size={18} strokeWidth={1.75} /><b>Ecosystem Theatre</b><ArrowUpRight size={15} className="hb2-go" /><small>Trigger one incident and watch every partner react through Condense.</small></Link>
+              <Link to="/xray" className="hb2-x"><ScanLine size={18} strokeWidth={1.75} /><b>Pipeline X-Ray</b><ArrowUpRight size={15} className="hb2-go" /><small>Every record through stages A to F, live, with offsets and consumer lag.</small></Link>
             </div>
           </section>
         </div>

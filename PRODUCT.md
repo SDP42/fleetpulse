@@ -50,7 +50,8 @@ team prefix `outliers_`; at most 10 connectors and the organiser's topic limit (
 
 ## Brand Commitments
 
-- Name: FleetPulse. Existing landing page (3D night city, navy/mint/amber) stays as is (user request).
+- Name: FleetPulse. Visual world (29 Nov, user request): "glass cockpit", replacing the earlier glowing navy/mint
+  look on every surface including the landing page. See DESIGN.md.
 - Canonical scenario: delivery DL-17 on EV-07, promised 10:40, recovered by an EV-02 handoff.
 
 ## Evidence on Hand

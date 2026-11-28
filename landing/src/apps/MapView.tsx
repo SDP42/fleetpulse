@@ -17,9 +17,9 @@ const STYLES = { dark: 'https://tiles.openfreemap.org/styles/positron', light: '
 
 // Dark basemap = OpenFreeMap positron restyled at load (not a CSS filter) so route lines and markers keep true colours.
 // Explicit dark palette per layer family (Google-dark-like): keeps land / water / roads / labels distinct.
-const DARK = { land: '#0f1720', landuse: '#121c27', park: '#11231c', water: '#0a2233', building: '#18232f',
+const DARK = { land: '#0c1014', landuse: '#121c27', park: '#11231c', water: '#0a2233', building: '#18232f',
   road: '#26394b', major: '#35506a', motorway: '#4a6884', rail: '#2c3846', boundary: '#40546a',
-  text: '#a9b8c6', textMinor: '#7f909f', halo: '#0b1118' }
+  text: '#a9b8c6', textMinor: '#7f909f', halo: '#0a0d10' }
 function familyColor(id: string): string | null {
   if (/water|ocean|river|lake/.test(id)) return DARK.water
   if (/park|wood|forest|grass|landcover/.test(id)) return DARK.park
@@ -59,16 +59,17 @@ function addBuildings(m: MLMap) {
     id: 'twin-buildings', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
     filter: ['!', ['has', 'hide_3d']],
     paint: {
-      'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, '#121b25', 15, '#16212d', 40, '#1c2937', 90, '#233244', 180, '#2c3d52'],
+      'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, '#121b25', 15, '#181e24', 40, '#1c2937', 90, '#233244', 180, '#2c3d52'],
       'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.6, ['coalesce', ['get', 'render_height'], 6]],
       'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.6, ['coalesce', ['get', 'render_min_height'], 0]],
-      'fill-extrusion-opacity': 0.88,
+      'fill-extrusion-opacity': 0.94,
       'fill-extrusion-vertical-gradient': true,
     },
   } as any, firstSymbol)
 }
 
-const ARROW = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 19-7-4-7 4z"/></svg>`
+// heading chevron: filled glyph with a graphite keyline so it reads on any basemap tone
+const ARROW = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="#0a0d10" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"><path d="M12 2.5l6.8 18.2L12 16.9l-6.8 3.8z"/></svg>`
 
 export function MapView({ theme = 'dark', vans = [], lines = [], points = [], selected, onSelect, fit, center = [72.88, 19.08], zoom = 11.3, pitch = 0, follow, twin, focus, sunAt }: {
   theme?: keyof typeof STYLES
@@ -149,6 +150,8 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
       mk.setLngLat([v.lon, v.lat])
       const d = mk.getElement().firstElementChild as HTMLElement
       d.className = `van ${v.tone || ''} ${selected === v.vehicle_id ? 'sel' : ''} ${v.trip_id === null && !v.tone && selected !== v.vehicle_id ? 'idle' : ''}`
+      // fixed magnitude ramp: ring diameter follows risk (0..100), so the riskiest vans read first at any zoom
+      d.style.setProperty('--mag', String(Math.max(0, Math.min(1, (v.risk ?? 0) / 100))))
       d.setAttribute('aria-label', `${v.vehicle_id}${v.speed_kph != null ? `, ${Math.round(v.speed_kph)} km/h` : ''}`)
       const svg = d.querySelector('svg') as SVGElement | null
       const prev = headings.current.get(v.vehicle_id)

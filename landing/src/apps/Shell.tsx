@@ -6,6 +6,7 @@ import { onLive, useLive, usePoll } from './api'
 import { pushToast, ToastStack } from './kit'
 import { CommandPalette } from './kit/CommandPalette'
 import './theme.css'
+import './cockpit-apps.css'
 
 export const PERSONAS = [
   { to: '/command', label: 'Command', icon: Crosshair, who: 'Operations supervisor', job: 'Every open issue across every domain in one inbox, with the action that resolves it.' },

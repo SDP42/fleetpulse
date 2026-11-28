@@ -6,6 +6,7 @@ import type { Part } from '../Twin3D'
 import './fleet.css'
 
 const Twin3D = lazy(() => import('../Twin3D'))
+import { SceneGuard } from '../kit/SceneGuard'
 
 type Pack = { title: string; icon: any; path: (vid: string) => string }
 const PACKS: Pack[] = [
@@ -134,7 +135,7 @@ export default function Fleet() {
               <span className={`chip ${cur.health === 'pull' ? 'crit' : cur.health === 'watch' ? 'warn' : 'live'}`}>{cur.p?.recommended_action ?? 'ok'}</span>
             </div>
             <Suspense fallback={<div className="skel" style={{ height: 280 }} />}>
-              <Twin3D parts={parts} selected={part} onPick={(id) => setPart(id || null)} />
+              <SceneGuard><Twin3D parts={parts} selected={part} onPick={(id) => setPart(id || null)} /></SceneGuard>
             </Suspense>
             <ol className="fl-parts">
               {parts.map((x) => (

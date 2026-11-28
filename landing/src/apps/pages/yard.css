@@ -4,7 +4,7 @@
 .yd-rail-h p { margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
 .yd-rail-h b { color: var(--ink); }
 .yd-hubs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.yd-hubs button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; }
+.yd-hubs button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: var(--r-pan); border: 1px solid transparent; background: transparent; }
 .yd-hubs button:hover { background: var(--panel-2); }
 .yd-hubs button.on { background: var(--panel-2); border-color: var(--sel); }
 .yd-hub-name { display: grid; gap: 2px; min-width: 0; }
@@ -48,6 +48,6 @@
 .yd-hold { position: absolute; top: 4px; bottom: 4px; border-radius: 6px; background: color-mix(in srgb, var(--live) 28%, var(--panel)); border: 1px solid var(--live); display: flex; align-items: center; gap: 4px; padding: 0 6px; font-size: 11.5px; overflow: hidden; cursor: default; }
 .yd-hold-acts { margin-left: auto; display: flex; gap: 2px; }
 .yd-hold-acts button { border: 0; background: transparent; padding: 2px; color: var(--ink); }
-.yd-alts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--warn) 9%, var(--panel-2)); font-size: 13px; }
+.yd-alts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding: 10px 12px; border-radius: var(--r-pan); background: color-mix(in srgb, var(--warn) 9%, var(--panel-2)); font-size: 13px; }
 @media (max-width: 1100px) { .yd { grid-template-columns: 1fr; height: auto; } .yd-rail { border-right: 0; border-bottom: 1px solid var(--line); } .yd-two { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .yd-bays { grid-template-columns: 1fr; } .yd-bay dl { grid-template-columns: repeat(2, 1fr); } }

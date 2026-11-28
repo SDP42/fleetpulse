@@ -145,7 +145,7 @@ export default function Xray() {
         <div className="xr-stage">
           <svg viewBox={`0 0 ${W} ${H}`} className="xr-svg" role="img" aria-label="Pipeline swimlane: sources, input topics, transform stages A to F, output topics, consumer groups">
             <defs>
-              <linearGradient id="cdn" x1="0" x2="1"><stop offset="0" stopColor="#8b7bff" stopOpacity=".16" /><stop offset="1" stopColor="#8b7bff" stopOpacity=".06" /></linearGradient>
+              <linearGradient id="cdn" x1="0" x2="1"><stop offset="0" stopColor="#9fb0bf" stopOpacity=".16" /><stop offset="1" stopColor="#9fb0bf" stopOpacity=".06" /></linearGradient>
             </defs>
             {/* column labels */}
             {[['Sources', X_SRC], ['Input topics', X_IN], ['Output topics', X_OUT], ['Consumer groups', X_GRP]].map(([l, x]) => <text key={l as string} x={x as number} y={64} className="col">{l}</text>)}

@@ -40,15 +40,15 @@
 .cmd-detail { border-left: 1px solid var(--line); }
 .cmd-inbox-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .cmd-keys { display: inline-flex; gap: 6px; align-items: center; font: 12px var(--mono); }
-.cmd-first { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 10px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--live) 40%, transparent); background: color-mix(in srgb, var(--live) 8%, var(--panel)); color: var(--live); }
+.cmd-first { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 10px; border-radius: var(--r-pan); border: 1px solid color-mix(in srgb, var(--live) 40%, transparent); background: color-mix(in srgb, var(--live) 8%, var(--panel)); color: var(--live); }
 .cmd-first small { display: block; font-size: 11.5px; }
 .cmd-first b { color: var(--ink); font-size: 13.5px; }
 .cmd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.cmd-item { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); position: relative; overflow: hidden; transition: border-color 0.2s, transform 0.15s var(--ease); }
+.cmd-item { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 10px; border-radius: var(--r-pan); border: 1px solid var(--line); background: var(--panel-2); position: relative; overflow: hidden; transition: border-color 0.2s, transform 0.15s var(--ease); }
 .cmd-item:hover { transform: translateY(-1px); }
 .cmd-item.on { border-color: var(--sel); }
 .cmd-item.done { opacity: 0.6; }
-.cmd-ico { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--panel); color: var(--muted); }
+.cmd-ico { width: 32px; height: 32px; border-radius: var(--r-pan); display: grid; place-items: center; background: var(--panel); color: var(--muted); }
 .s-urgent .cmd-ico { color: var(--crit); background: color-mix(in srgb, var(--crit) 14%, var(--panel)); }
 .s-high .cmd-ico { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--panel)); }
 .s-monitor .cmd-ico { color: var(--sel); }
@@ -111,7 +111,7 @@
 .gantt-out { text-align: right; font-size: 12.5px; }
 .field { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
 .field input[type='range'] { flex: 1; accent-color: var(--live); }
-.promise { padding: 14px; border-radius: 10px; background: color-mix(in srgb, var(--live) 9%, var(--panel-2)); border: 1px solid color-mix(in srgb, var(--live) 35%, transparent); display: grid; gap: 2px; }
+.promise { padding: 14px; border-radius: var(--r-pan); background: color-mix(in srgb, var(--live) 9%, var(--panel-2)); border: 1px solid color-mix(in srgb, var(--live) 35%, transparent); display: grid; gap: 2px; }
 .promise small { color: var(--live); font-weight: 600; font-size: 12px; }
 .promise b { font: 700 30px var(--mono); }
 .promise span { font-size: 12.5px; color: var(--muted); }
@@ -124,17 +124,17 @@
 .topo-node .flow { position: absolute; left: -30%; top: 0; bottom: 0; width: 30%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--live) 22%, transparent), transparent); animation: flow 2.4s linear infinite; }
 @keyframes flow { to { left: 110%; } }
 .topo-arrow { color: var(--faint); flex: none; }
-.copilot { position: fixed; right: 16px; bottom: 16px; top: 120px; width: min(440px, calc(100vw - 32px)); z-index: 40; display: grid; grid-template-rows: auto 1fr auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); animation: up 0.3s var(--ease); }
+.copilot { position: fixed; right: 16px; bottom: 16px; top: 120px; width: min(440px, calc(100vw - 32px)); z-index: 40; display: grid; grid-template-rows: auto 1fr auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-pan); box-shadow: var(--shadow); animation: up 0.3s var(--ease); }
 .copilot header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .copilot header .muted { font-size: 11.5px; flex: 1; }
 .copilot header .btn { height: 28px; padding: 0 8px; }
 .copilot-body { overflow-y: auto; padding: 12px; display: grid; gap: 10px; align-content: start; }
 .msg { display: grid; gap: 4px; }
-.msg-text { padding: 10px 12px; border-radius: 12px; background: var(--panel-2); font-size: 13px; line-height: 1.45; }
+.msg-text { padding: 10px 12px; border-radius: var(--r-pan); background: var(--panel-2); font-size: 13px; line-height: 1.45; }
 .msg-text p { margin: 0 0 4px; }
 .msg.user .msg-text { background: color-mix(in srgb, var(--sel) 16%, var(--panel-2)); justify-self: end; max-width: 85%; }
 .copilot form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--line); }
-.copilot input { flex: 1; height: 38px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); padding: 0 12px; font: inherit; font-size: 13.5px; }
+.copilot input { flex: 1; height: 38px; border-radius: var(--r-pan); border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); padding: 0 12px; font: inherit; font-size: 13.5px; }
 @media (max-width: 1100px) { .cv-split { grid-template-columns: 1fr; } .cv-scroll { max-height: none; } .cmd.v-exceptions { grid-template-columns: 1fr; } }
 @media (max-width: 880px) { .cmd { grid-template-rows: auto auto 46vh auto auto; } .cmd-map { grid-row: 3; } .demo-prog { display: none; } }
 .cmd-sub { flex: none; }

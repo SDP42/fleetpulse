@@ -35,7 +35,7 @@ export default function Track() {
     if (!t?.van_approx) return []
     const { lat, lon } = t.van_approx, r = 0.5 / 111, k = Math.cos((lat * Math.PI) / 180)
     const ring = Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * 2 * Math.PI; return [lon + (r * Math.cos(a)) / k, lat + r * Math.sin(a)] as [number, number] })
-    return [{ id: 'privacy', coords: ring, color: '#00897b', width: 2, dashed: true, opacity: 0.9 }]
+    return [{ id: 'privacy', coords: ring, color: '#11804a', width: 2, dashed: true, opacity: 0.9 }]
   }, [t?.van_approx?.lat, t?.van_approx?.lon])
   const fit = t?.drop && t?.van_approx ? [[t.drop.lon, t.drop.lat], [t.van_approx.lon, t.van_approx.lat]] as [number, number][] : null
 
