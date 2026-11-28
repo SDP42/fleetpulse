@@ -1,0 +1,106 @@
+"""Local streaming loop: seeded generator → processor (Condense stages) → projector → WebSocket.
+
+In `kafka` mode the generator publishes to Kafka and Condense runs the processor; this module then only
+drives the scenario clock. In `local` mode everything runs in-process so the app works offline.
+"""
+from __future__ import annotations
+
+import asyncio
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from fleetpulse_generator.scenario import IST, build_s1, malformed_samples, scenario_start
+from fleetpulse_processor.engine import Processor
+
+from . import projector
+from .config import settings
+from .hub import hub
+
+INPUT_TOPIC = {"vehicle": "raw.vehicle.v1", "driving": "raw.vehicle.v1", "delivery": "raw.ops.v1",
+               "action": "raw.ops.v1", "road": "raw.infra.v1", "zone": "raw.infra.v1", "charger": "raw.infra.v1"}
+
+
+def input_topic(event_type: str) -> str:
+    return INPUT_TOPIC.get(event_type.split(".")[0], "raw.ops.v1")
+
+
+class Simulator:
+    def __init__(self) -> None:
+        self.task: asyncio.Task | None = None
+        self.reset(run_id="R1", disruption=True)
+
+    # ---------------------------------------------------------------- control
+    def reset(self, run_id: str | None = None, disruption: bool = True, seed: int = 17) -> None:
+        if self.task and not self.task.done():
+            self.task.cancel()
+        self.run_id = run_id or f"R{uuid.uuid4().hex[:5].upper()}"
+        self.disruption = disruption
+        self.seed = seed
+        self.start = scenario_start()
+        self.events = build_s1(self.run_id, seed=seed, start=self.start, disruption=disruption)
+        self.idx = 0
+        self.sim_t = 0.0
+        self.paused = False
+        self.speed = settings.sim_speed
+        self.processor = Processor()
+        self.finished = False
+        self.pending: list[dict[str, Any]] = []
+
+    @property
+    def clock(self) -> datetime:
+        return self.start + timedelta(seconds=self.sim_t)
+
+    def status(self) -> dict[str, Any]:
+        return {"run_id": self.run_id, "mode": settings.mode, "disruption": self.disruption, "seed": self.seed,
+                "sim_t": round(self.sim_t, 1), "clock_ist": self.clock.astimezone(IST).strftime("%H:%M:%S"),
+                "clock_utc": self.clock.astimezone(timezone.utc).isoformat(), "paused": self.paused,
+                "speed": self.speed, "progress": self.idx / max(1, len(self.events)), "finished": self.finished,
+                "counters": self.processor.counters}
+
+    def ensure_running(self) -> None:
+        if not self.task or self.task.done():
+            self.task = asyncio.create_task(self._loop())
+
+    def inject(self, ev: dict[str, Any]) -> None:
+        """Queue an out-of-band event (dispatcher action, malformed sample) at the current scenario time."""
+        ev.setdefault("event_time", self.clock.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"))
+        ev.setdefault("run_id", self.run_id)
+        self.pending.append(ev)
+
+    def inject_malformed(self) -> None:
+        for ev in malformed_samples(self.run_id):
+            ev["event_id"] = f"{ev['event_id']}-{uuid.uuid4().hex[:4]}"
+            self.inject(ev)
+
+    # ---------------------------------------------------------------- loop
+    async def _feed(self, ev: dict[str, Any]) -> None:
+        topic = input_topic(ev.get("event_type", ""))
+        await projector.record_input(self.run_id, topic, ev)
+        for out_topic, _key, out in self.processor.handle(ev):
+            await projector.project(self.run_id, out_topic, out)
+
+    async def _loop(self) -> None:
+        tick = 0.25
+        await hub.publish("sim", self.status())
+        while True:
+            await asyncio.sleep(tick)
+            while self.pending:
+                await self._feed(self.pending.pop(0))
+            if self.paused:
+                continue
+            self.sim_t += tick * self.speed
+            while self.idx < len(self.events) and self.events[self.idx][0] <= self.sim_t:
+                await self._feed(self.events[self.idx][1])
+                self.idx += 1
+            if self.idx >= len(self.events) and not self.finished:
+                self.finished = True
+            if int(self.sim_t / tick) % 4 == 0:
+                await hub.publish("sim", self.status())
+
+
+sim = Simulator()
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
