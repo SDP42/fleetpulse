@@ -124,3 +124,4 @@ disclosed static frontend.
 - 22:30 IST: Kafka efficiency pass: batch coalescing + change suppression in the transform (S1: −80 % trip states, −78 % bytes, 2.6× less CPU), app-state group commits offsets for true lag.
 - 22:55 IST: processor v1.0.3 live in Condense with 250m CPU: 0.33 state outputs per input (was 2.85), lag drains to 0 (was 400–490). Simulator loop made resilient (skip failing events, health watchdog).
 - 23:30 IST: prebuilt Condense Data Simulator (Telematics) deployed as input connector probe-telematics → raw.vehicle.v1; processor v1.0.4 adapts and geofences it (3 of 10 connectors). README judge start-here + built-vs-planned.
+- 00:20 IST Sun: First-Attempt Guard (stage E + PulseChat pre-arrival + Insights) and Domino View (knock-on cost per option, tie-break in ranking) built with tests (51 passing).
