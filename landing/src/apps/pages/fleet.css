@@ -1,5 +1,5 @@
-.fl { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: calc(100dvh - 52px); }
-.fl-main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; padding: 18px 20px 0; gap: 14px; }
+.fl { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: minmax(0, 1fr); height: calc(100dvh - 52px); }
+.fl-main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; min-height: 0; padding: 18px 20px 0; gap: 14px; }
 .fl-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
 .fl-head h1 { font-size: 22px; }
 .fl-sum { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
@@ -45,4 +45,4 @@
 .fl-pack { padding: 12px; border-radius: 10px; background: var(--panel-2); display: grid; gap: 8px; }
 .kvr { display: grid; grid-template-columns: 140px 1fr; gap: 10px; font-size: 13px; }
 .kvr small { color: var(--muted); text-transform: capitalize; }
-@media (max-width: 1100px) { .fl { grid-template-columns: 1fr; height: auto; } .fl-side { border-left: 0; border-top: 1px solid var(--line); } .fl-tablewrap { max-height: 60vh; } }
+@media (max-width: 1100px) { .fl { grid-template-columns: 1fr; grid-template-rows: auto; height: auto; } .fl-side { border-left: 0; border-top: 1px solid var(--line); } .fl-tablewrap { max-height: 60vh; } }

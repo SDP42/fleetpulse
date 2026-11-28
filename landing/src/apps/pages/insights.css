@@ -6,7 +6,7 @@
 .in-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .in-wide { grid-column: 1 / -1; }
 .in-half { grid-column: span 1; }
-.in-grid > .in-half:nth-last-of-type(2) { grid-column: span 2; }
+@media (min-width: 1101px) { .in-grid > .in-half:nth-last-of-type(2) { grid-column: span 2; } }
 .in-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .in-bars li { display: grid; grid-template-columns: minmax(90px, 40%) 1fr 56px; gap: 10px; align-items: center; font-size: 13px; }
 .in-bars-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }

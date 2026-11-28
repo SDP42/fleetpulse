@@ -98,6 +98,7 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
         <Switcher current={current} />
         {title && current?.label !== title && <span className="fp-title">{title}</span>}
         <button className="fp-k" onClick={() => window.dispatchEvent(new Event('fp:palette'))} aria-label="Open command palette (Command K)"><span>Jump to…</span><kbd>⌘K</kbd></button>
+        {role && <Assistant key={role} role={role} />}
         <span className="fp-live">
           <PipePill p={health?.pipeline} />
           <span className={`fp-dot ${live.connected ? (stale ? 'stale' : 'on') : 'off'}`} aria-label={live.connected ? 'live' : 'offline'} />
@@ -107,7 +108,6 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
       {children}
       {theme === 'ops' && <ToastStack />}
       <CommandPalette />
-      {role && <Assistant key={role} role={role} />}
     </div>
   )
 }

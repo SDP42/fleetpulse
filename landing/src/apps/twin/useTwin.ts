@@ -71,12 +71,15 @@ export function useTwin(map: React.MutableRefObject<MLMap | null>, styleReady: b
       const pulse = still ? 0.5 : (Math.sin(now * 2.2) + 1) / 2
       const paths = [...trails.current.entries()].filter(([, t]) => t.path.length > 1).map(([id, t]) => ({ id, ...t }))
       const layers: any[] = []
-      if (L.hex) layers.push(new HexagonLayer<TwinVan>({
+      // City-scale risk density: fades out as the camera comes in, gone at street level (a 650 m hex would wall the view)
+      const z = m.getZoom()
+      const hexFade = Math.max(0, Math.min(1, (13.2 - z) / 1.4))
+      if (L.hex && hexFade > 0) layers.push(new HexagonLayer<TwinVan>({
         id: 'twin-hex', data: vs.filter((v) => (v.risk ?? 0) > 0), getPosition: (v) => [v.lon, v.lat],
         getElevationWeight: (v) => v.risk ?? 0, elevationAggregation: 'SUM', getColorWeight: (v) => v.risk ?? 0, colorAggregation: 'MAX',
-        radius: 650, extruded: true, elevationScale: 2.5, coverage: 0.8, opacity: 0.38, pickable: false,
+        radius: 650, extruded: true, elevationScale: 2.5 * hexFade, coverage: 0.8, opacity: 0.38 * hexFade, pickable: false,
         colorRange: [[22, 60, 70], [36, 120, 110], [62, 230, 193], [255, 210, 90], [255, 176, 32], [255, 84, 104]],
-        colorDomain: [0, 100], updateTriggers: { getElevationWeight: vs.length },
+        colorDomain: [0, 100], updateTriggers: { getElevationWeight: vs.length, elevationScale: hexFade },
       }))
       if (L.trails) layers.push(new TripsLayer<any>({
         id: 'twin-trails', data: paths, getPath: (t) => t.path, getTimestamps: (t) => t.ts, getColor: (t) => toneRgb(t.tone),
