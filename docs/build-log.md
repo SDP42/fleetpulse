@@ -100,3 +100,8 @@ disclosed static frontend.
 - The transform now publishes `pipeline.metrics` (per-stage counts, p50/p95, rejects by reason, runtime) to state.v1
   every 5 s; `/api/pipeline/live` adds topic end offsets and consumer-group lag; the header pill has three honest
   states with a measured reason ([features/pipeline-status.md](features/pipeline-status.md)).
+- City Twin (deck.gl) on /ops, /command, /city and /energy: risk trails, risk-density hexes, charger/bay columns,
+  flood pulses; maps clip their markers ([features/city-twin.md](features/city-twin.md)).
+- Fixed a CPU-starvation bug: scikit-learn/OpenMP thread pools spun on every core (≈290 % CPU) for single-row
+  predictions, so `/api/runs/current/fleet` took 22 s and screens showed empty panels. Thread pools are now 1;
+  the same call takes 0.06 s.
