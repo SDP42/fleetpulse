@@ -314,7 +314,10 @@ class Processor:
                 if choice.get("kind") == "charge":
                     arr_soc = max(arr_soc, RESERVE_PCT + 8)
                 E = energy_deficit(arr_soc, RESERVE_PCT)
-                if arr_soc < RESERVE_PCT:
+                # hysteresis: raise below reserve, clear only once 0.5 pp above it (no flapping at 9.9↔10.0)
+                low = arr_soc < RESERVE_PCT or (t.get("low_reserve") and arr_soc < RESERVE_PCT + 0.5)
+                t["low_reserve"] = low
+                if low:
                     reasons.append("LOW_RESERVE")
             else:
                 missing.append("vehicle.ev")
