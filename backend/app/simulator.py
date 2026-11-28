@@ -30,6 +30,7 @@ def input_topic(event_type: str) -> str:
 class Simulator:
     def __init__(self) -> None:
         self.task: asyncio.Task | None = None
+        self.errors: list[str] = []
         self.reset(disruption=True)
 
     # ---------------------------------------------------------------- control
@@ -69,6 +70,11 @@ class Simulator:
                 "counters": self.processor.counters}
 
     def ensure_running(self) -> None:
+        """Start the loop, or restart it if it ever died (called from /api/health as a watchdog)."""
+        if self.task and self.task.done() and not self.task.cancelled():
+            exc = self.task.exception()
+            if exc:
+                self.errors.append(f"loop died: {type(exc).__name__}: {str(exc)[:120]}")
         if not self.task or self.task.done():
             self.task = asyncio.create_task(self._loop())
 
@@ -172,19 +178,33 @@ class Simulator:
                     await hub.publish("sim", self.status())
             await asyncio.sleep(tick)
             while self.pending:
-                await self._feed(self.pending.pop(0))
+                await self._safe_feed(self.pending.pop(0))
             if self.paused:
                 continue
             self.sim_t += tick * self.speed
             while self.idx < len(self.events) and self.events[self.idx][0] <= self.sim_t:
-                await self._feed(self.events[self.idx][1])
-                self.idx += 1
+                ev = self.events[self.idx][1]
+                self.idx += 1  # advance first: a failing event is skipped, never retried forever
+                await self._safe_feed(ev)
             if self.idx >= len(self.events) and not self.finished:
                 self.finished = True
             if int(self.sim_t / tick) % 4 == 0:
                 await hub.publish("sim", self.status())
-                from .automation import engine as automation
-                await automation.tick()
+                try:
+                    from .automation import engine as automation
+                    await automation.tick()
+                except Exception as e:  # automation must never stop the live feed
+                    self.errors.append(f"automation: {type(e).__name__}: {str(e)[:120]}")
+
+    async def _safe_feed(self, ev: dict[str, Any]) -> None:
+        """One bad event (or a transient broker/DB error) is logged and skipped; the live feed keeps running."""
+        try:
+            await self._feed(ev)
+        except Exception as e:
+            import logging
+            logging.getLogger("fleetpulse.sim").exception("feed failed for %s", ev.get("event_type"))
+            self.errors.append(f"{ev.get('event_type')}: {type(e).__name__}: {str(e)[:120]}")
+            del self.errors[:-20]
 
 
 sim = Simulator()

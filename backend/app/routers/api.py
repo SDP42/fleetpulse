@@ -32,7 +32,9 @@ def health():
         from ..kafka_bridge import bridge
         kafka = {"prefix": settings.kafka_prefix, **bridge.stats}
     from ..pipeline_status import status
-    return {"live": True, "ready": True, "sim": sim.status(), "ws_clients": len(hub.clients), "kafka": kafka,
+    if settings.sim_autostart:
+        sim.ensure_running()  # watchdog: a dead simulator loop is restarted on the next health poll
+    return {"sim_errors": sim.errors[-5:], "live": True, "ready": True, "sim": sim.status(), "ws_clients": len(hub.clients), "kafka": kafka,
             "pipeline": status()}
 
 
