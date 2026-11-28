@@ -136,6 +136,23 @@ def events(r: str, topic: str | None = None, limit: int = Query(100, le=1000), d
              "event_time": e.event_time, "payload": e.payload} for e in rows]
 
 
+@router.get("/runs/{r}/events/{event_id}")
+def event_detail(r: str, event_id: str, db: Session = Depends(get_db)):
+    """One event as it entered the pipeline, plus the derived outputs that cite it (X-Ray inspector)."""
+    run = _run(r)
+    e = db.scalar(select(EventLog).where(EventLog.run_id == run, EventLog.event_id == event_id))
+    if not e:
+        e = db.scalar(select(EventLog).where(EventLog.event_id == event_id).order_by(desc(EventLog.id)).limit(1))
+    if not e:
+        raise HTTPException(404, "event not in the event log")
+    recent = db.scalars(select(EventLog).where(EventLog.run_id == e.run_id, EventLog.topic.in_(("state.v1", "alerts.v1")),
+                                               EventLog.id > e.id).order_by(EventLog.id).limit(600))
+    derived = [d for d in recent if event_id in ((d.payload or {}).get("parent_event_ids") or [])][:5]
+    row = lambda x: {"event_id": x.event_id, "topic": x.topic, "event_type": x.event_type, "event_time": x.event_time,
+                     "run_id": x.run_id, "payload": x.payload}
+    return {"event": row(e), "derived": [row(d) for d in derived]}
+
+
 @router.get("/trace/{trace_id}")
 def trace(trace_id: str, db: Session = Depends(get_db)):
     """Follow one input through the pipeline: raw event → derived state/alert that cites it."""

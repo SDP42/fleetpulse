@@ -147,7 +147,8 @@ async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
             row.score, row.updated_at, row.payload = p["score"], ev["event_time"], {**p, "event_type": ev["event_type"]}
         s.commit()
     out = ev["payload"] if kind in ("trip", "alert", "hazard") else ev
-    msg = {**out, "event_type": ev.get("event_type"), "trip_id": ev.get("trip_id"), "event_time": ev.get("event_time")}
+    msg = {**out, "event_type": ev.get("event_type"), "trip_id": ev.get("trip_id"), "event_time": ev.get("event_time"),
+           "event_id": ev.get("event_id"), "parent_event_ids": (ev.get("parent_event_ids") or [])[-3:], "topic": topic}
     await hub.publish(kind, msg)
     if kind in ("alert", "hazard"):
         from . import ledger
