@@ -13,8 +13,9 @@ from typing import Any
 
 from . import RULE_VERSION
 from .contracts import derived, iso, parse_time
+from .hazard import HazardDetector
 from .reference import (BACKUP_HANDOFF_MIN, CONFIG_VERSION, PLAN_SPEED_KPH, PROFILES, RESERVE_PCT, STATIONS,
-                        TRIPS, VEHICLES, ZONES)
+                        TRIP_HOTSPOTS, TRIPS, VEHICLES, ZONES)
 from .risk import (arrival_soc, charge_minutes, clip, congestion, deadline_pressure, energy_deficit,
                    loading_uncertainty, safety_patterns, score)
 from .validate import Rejected, dead_letter, validate
@@ -40,6 +41,8 @@ class Processor:
                                                        "choice": None, "status": "en_route", "alert": None}
                                                  for tid, t in TRIPS.items()}
         self.counters = {"in": 0, "processed": 0, "duplicates": 0, "rejected": 0, "out": 0}
+        self.hazards = HazardDetector()
+        self._side: list[Out] = []
 
     # ------------------------------------------------------------------ A. ingest
     def handle(self, raw: Any) -> list[Out]:
@@ -60,7 +63,8 @@ class Processor:
             self.seen = {k: t for k, t in self.seen.items() if now - t < DEDUPE_HORIZON}
         self.counters["processed"] += 1
         affected = self._apply(ev, now)
-        outs: list[Out] = []
+        outs: list[Out] = self._side
+        self._side = []
         for tid in affected:
             outs.extend(self._recompute(tid, now, ev))
         self.counters["out"] += len(outs)
@@ -74,6 +78,17 @@ class Processor:
             v = self.vehicles.setdefault(vid, {"driving": deque(), "temp_hist": deque()})
             if et == "vehicle.gps":
                 v["gps"] = {**p, "at": now}
+                hit: list[str] = []
+                for hz in self.hazards.observe(vid, p["lat"], p["lon"], p["speed_kph"], now, ev["event_id"]):
+                    kind = hz.pop("event_type")
+                    self._side.append(("alerts.v1", hz["hotspot_id"], derived(
+                        kind, hz["hotspot_id"], hz, parents=hz["evidence_event_ids"],
+                        run_id=ev.get("run_id"), trace_id=ev.get("trace_id"))))
+                    hit += [tid for tid, hs in TRIP_HOTSPOTS.items() if hz["hotspot_id"] in hs]
+                if hit:  # hazard changed: recompute trips routed through it as well as this vehicle's own
+                    own = [tid for tid, t in self.trips.items() if t["vehicle_id"] == vid and t["status"] != "completed"]
+                    self._remember(vid, ev["event_id"])
+                    return sorted(set(hit + own))
             elif et == "vehicle.ev":
                 v["ev"] = {**p, "at": now}
                 if p.get("battery_temp_c") is not None:
@@ -91,6 +106,9 @@ class Processor:
             self._remember(vid, ev["event_id"])
             return [tid for tid, t in self.trips.items() if t["vehicle_id"] == vid and t["status"] != "completed"] \
                 + self._trips_with_backup(vid)
+        if et == "weather.rain":
+            self.hazards.rain(p["rain_mm_h"])
+            return []
         if et == "road.status":
             self.roads[p["segment_id"]] = {**p, "at": now, "event_id": ev["event_id"]}
             return [tid for tid, t in self.trips.items() if p["segment_id"] in t["route_segments"]]
@@ -246,6 +264,9 @@ class Processor:
             travel, cong_detail = self._travel_min(t, km, free_flow=True)
         else:
             travel, cong_detail = self._travel_min(t, km)
+        hazards_on_route = [h for h in TRIP_HOTSPOTS.get(tid, []) if h in self.hazards.active]
+        if hazards_on_route and choice.get("kind") != "alt_route":
+            travel *= 1.6  # crawling / blocked through the flooded low point
         zone_id = choice.get("zone") or t["zone_id"]
         wait, zone_fresh = self._zone_wait(zone_id, now)
         if wait is None:
@@ -288,6 +309,9 @@ class Processor:
                 c, ok = congestion(road["mean_speed_kph"], road["baseline_speed_kph"], int(road["distinct_vehicles"]))
                 if c > C:
                     C, confident_c = c, ok
+        if hazards_on_route and choice.get("kind") != "alt_route":
+            C = max(C, 0.85)
+            reasons.append("WATERLOGGING_HAZARD")
         if C >= 0.4:
             reasons.append("ROAD_DELAY")
         L = loading_uncertainty(wait, zone_fresh)
@@ -306,7 +330,7 @@ class Processor:
         provisional = bool(missing) or not confident_c
 
         candidates = self._candidates(t, now, km, wait or 0, service, plan["deadline"], eta_min) \
-            if (res.R >= 35 or critical or slack < 5) and choice.get("kind") is None else []
+            if (res.R >= 35 or critical or slack < 5 or hazards_on_route) and choice.get("kind") is None else []
 
         t["version"] += 1
         gps = v.get("gps") or {}
@@ -320,7 +344,7 @@ class Processor:
             "remaining_km": round(km + extra_km, 2), "arrival_soc_pct": None if arr_soc is None else round(arr_soc, 1),
             "reserve_pct": RESERVE_PCT, "soc_pct": (v.get("ev") or {}).get("soc_pct"),
             "position": {"lat": gps.get("lat"), "lon": gps.get("lon"), "speed_kph": gps.get("speed_kph")},
-            "zone_id": zone_id, "congestion_detail": cong_detail,
+            "zone_id": zone_id, "congestion_detail": cong_detail, "hazards_on_route": hazards_on_route,
             "risk": {"R": res.R, "band": "urgent" if critical else res.band,
                      "components": {k: (None if val is None else round(val, 3)) for k, val in res.components.items()},
                      "weights": {k: round(w, 3) for k, w in res.weights.items()}, "critical": critical},

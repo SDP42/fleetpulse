@@ -38,6 +38,7 @@ RULES: dict[str, list[tuple[str, float | None, float | None, bool]]] = {
     "road.status": [("mean_speed_kph", 0, 250, True), ("baseline_speed_kph", 0.1, 250, True),
                     ("distinct_vehicles", 0, 10_000, True)],
     "zone.status": [("capacity", 0, 1000, True), ("occupied", 0, 1000, True), ("expected_wait_min", 0, 600, False)],
+    "weather.rain": [("rain_mm_h", 0, 500, True)],
     "charger.status": [("total_ports", 0, 100, True), ("occupied_ports", 0, 100, True),
                        ("queue_count", 0, 100, True), ("effective_kw", 0.1, 1000, True)],
 }
