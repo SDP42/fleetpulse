@@ -78,7 +78,7 @@ def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, 
                                         "remaining_km": 26, "service_min": 5, "status": "en_route"},
           vehicle_id="EV-05", trip_id="TR-14", delivery_id="DL-23")
     for seg, base in (("SEG-12", 38), ("SEG-07", 45), ("SEG-21", 40)):
-        b.add(0, "road.status", seg, {"segment_id": seg, "mean_speed_kph": base * 0.95, "baseline_speed_kph": base,
+        b.add(0, "road.status", seg, {"segment_id": seg, "mean_speed_kph": base, "baseline_speed_kph": base,
                                       "distinct_vehicles": 6})
     for zid in ("Z-1", "Z-2"):
         b.add(0, "zone.status", zid, {"zone_id": zid, "capacity": 1, "occupied": 0, "held": 0, "expected_wait_min": 0,
