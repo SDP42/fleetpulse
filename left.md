@@ -1,0 +1,67 @@
+# What's left (FleetPulse v2)
+
+Status as of Sat 28 Nov 2026 evening IST. Everything below is **not built yet**. Everything else in
+`docs/next/MASTER_PROMPT.md` P0 is done, committed and documented (see `docs/build-log.md`).
+Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
+
+## 1. Must do (blocks the 30 % Condense criterion)
+- [ ] **Deploy both transforms in the Condense workspace.** Today the `outliers_processor-v1` group has 0 members, so
+  the app runs on the labelled local failover.
+  - `condense/fleetpulse-processor`: Applications → build from folder → Pipeline → Add custom transform. Set the masked env
+    vars `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_USERNAME`, `KAFKA_PASSWORD`, `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`,
+    `TOPIC_PREFIX=outliers_` and `FP_RUNTIME=condense`.
+  - `condense/pulse-city`: same steps. Consumer group `outliers_pulse-city-v1`.
+  - The processor group already holds ~30k records of lag. Reset its offsets to the latest before starting, or the first
+    minutes replay old runs.
+  - Check that the header pill turns violet **Condense · live** and that `/api/pipeline/live` shows `runtime: condense`.
+  - Needs the Condense MCP signed in (`/mcp`) or the portal by hand.
+- [ ] Optional prebuilt utilities (Split for rejected, Alert on urgent). Keep connectors ≤ 10 and update the README table.
+- [ ] Record 20–30 s of the Condense UI (pipeline canvas, transform running, topic messages) for the video (rules §10).
+
+## 2. Features not built (priority order from MASTER_PROMPT Part B)
+- [ ] **P1-4 Charger Truth Layer.** `charger.observed` events (session_started, kw_delivered vs kw_rated, wait_min,
+  failed_reason) on raw.infra; stage D keeps a rolling 24 h `reliability_score`, `ghost_charger` and `derated` flags per
+  station; stage E excludes ghost chargers and penalises derated ones with `CHARGER_UNRELIABLE`. The City Twin column
+  colour already reads `reliability` (wired in `twin/data.ts`). VoltGrid gets an uptime SLA tab, and Energy gets "chargers
+  you can trust". Acceptance: a dead charger injected from the Lab flips within 3 observations, and DL-17's charging
+  option moves to the other station.
+- [ ] **P1-2 Charge Exchange `/exchange`.** Order-book matcher inside Condense (`exchange.order` on raw.ops →
+  `exchange.fill` on workflow), van auto-bids from arrival SoC, reserve gap and slack, price = tariff × time-of-day ×
+  queue pressure. UI: watchlist, depth, 15-min candles, order ticket. Simulated comparison against first-come-first-served.
+- [ ] **P1-3 Agent War Room `/warroom`.** Five role agents (Dispatch, Energy, Yard, Customer, Insurer) send
+  `agent.turn` on workflow.v1, citing evidence IDs. Read-only tools via the existing Claude tool-runner, with an offline
+  scripted fallback. Ends in one proposal card → Approve goes through the action loop.
+- [ ] **P1-5 Golden-Hour Crash Response.** Impact detection in pulse-city (`emergency.incident`) → Lifeline 108 clone
+  (`/c/lifeline`, not built) → green corridor → van yield advisories → ShieldSure FNOL with the sealed window.
+- [ ] **P1-1 leftovers in pulse-city:** Emergency Green Corridor (simulated ambulance from the generator, corridor
+  polygon, yield/hold advisories, seconds saved). Duty-guard constraint respected by main stage E ("exceeds duty limit").
+- [ ] **P1-7 Dashcam Vision + Drive Mode.** `vehicle.vision` / `driver.attention` labels from the generator; justified-brake
+  fusion (`JUSTIFIED_BY_VISION`); a three.js Dashcam Moment reconstruction on /safety and in ShieldSure; driver Drive Mode
+  (moving vs stopped, voice-first, queued items).
+- [ ] **P1-6 First-Attempt Guard.** `p_fail_attempt` + reason code in stage E; PulseChat offers reschedule or safe-drop
+  before arrival; Insights shows "failed attempts avoided (simulated)".
+- [ ] **P2:** Battery Passport (FleetFin clone), Tyre & Load Guard, Uptime Rescue, Claim Truth + UBI, Cold-Chain Guardian,
+  Disruption Forecast slider.
+
+## 3. Ideas from research, not started
+- `docs/next/IDEATION-2.md`: Rule Studio, Domino View (cascade cost per option), Schema-Drift Quarantine + replay,
+  Data Diet share policy, Kill-Switch Proof (`pipeline.checkpoint` hashes).
+- `docs/next/VISUAL-RESEARCH.md`: causality arcs van → reacting asset, marching-light approved route, factor-bar ghost
+  delta, rain overlay from live rain, event-flow Sankey in X-Ray, radial lag gauges.
+- `docs/next/RESEARCH-ADJACENT.md`: gig-rider heat stress, GRAP diesel ban, ambulance corridor with OSM hospitals,
+  vaccine cold chain. Recommended `pipeline.snapshot` for state without compaction, and a consumer-group replay demo.
+
+## 4. UI polish still open
+- [ ] `/command` tab row: collapse 8 tabs into 4 groups (Live · Plans · Automation · Pipeline) + overflow (UI-UX-SPEC §5.3).
+- [ ] `/ops` drawer: collapsible Why / Options / Evidence sections, sticky Approve, use kit `FactorBars` and `RiskBadge`.
+- [ ] `/fleet`: per-row live sparkline; `/energy`: arrival-SoC rings on the map.
+- [ ] Evidence chips (→ X-Ray) on every number in the drawers.
+- [ ] Lighthouse accessibility ≥ 90 on /hub, /ops, /track (not measured yet).
+- [ ] Screenshot every route at 1440×900 and 375×812 and run the UI-UX-SPEC §8 checklist.
+
+## 5. Submission package (Sun 13:00–17:00)
+- [ ] `docs/WRITEUP.md`: problem, solution, Condense use, stack, challenges, limitations, next steps (rules §10 item 08).
+- [ ] Architecture PNG export of the v2 diagram for the form (the ASCII is in `docs/architecture.md`).
+- [ ] A GIF per experience in the README (hub, X-Ray, Theatre, Ops twin).
+- [ ] Pre-submit: `git log -p | grep -iE "password|secret|api_key"` is clean; repo public and checked in a private window;
+  record the full commit SHA; video ≤ 5:00 recorded from `?demo=1`.
