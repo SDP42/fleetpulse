@@ -15,7 +15,7 @@ import { Stage } from './three/Stage'
 import './sections.css'
 
 /** The control room lives at /app/ (served by the FastAPI backend). */
-const APP_URL = import.meta.env.VITE_APP_URL ?? '/app/'
+const APP_URL = import.meta.env.VITE_APP_URL ?? '/hub'
 
 export default function App() {
   const [ready, setReady] = useState(false)

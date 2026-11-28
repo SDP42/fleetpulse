@@ -1,10 +1,40 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+
+// Landing (unchanged) at "/"; persona apps are separate lazy chunks so the 3D landing bundle stays as it was.
+const Landing = lazy(() => import('./LandingRoute'))
+const Hub = lazy(() => import('./apps/pages/Hub'))
+const Ops = lazy(() => import('./apps/pages/Ops'))
+const Driver = lazy(() => import('./apps/pages/Driver'))
+const Track = lazy(() => import('./apps/pages/Track'))
+const Fleet = lazy(() => import('./apps/pages/Fleet'))
+const Yard = lazy(() => import('./apps/pages/Yard'))
+const Energy = lazy(() => import('./apps/pages/Energy'))
+const Safety = lazy(() => import('./apps/pages/Safety'))
+const City = lazy(() => import('./apps/pages/City'))
+const Insights = lazy(() => import('./apps/pages/Insights'))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/hub" element={<Hub />} />
+          <Route path="/ops" element={<Ops />} />
+          <Route path="/driver" element={<Driver />} />
+          <Route path="/track" element={<Track />} />
+          <Route path="/track/:token" element={<Track />} />
+          <Route path="/fleet" element={<Fleet />} />
+          <Route path="/yard" element={<Yard />} />
+          <Route path="/energy" element={<Energy />} />
+          <Route path="/safety" element={<Safety />} />
+          <Route path="/city" element={<City />} />
+          <Route path="/insights" element={<Insights />} />
+          <Route path="*" element={<Navigate to="/hub" replace />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
   </StrictMode>,
 )
