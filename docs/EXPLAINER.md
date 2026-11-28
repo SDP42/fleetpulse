@@ -181,7 +181,7 @@ delay is large. Pending approvals **expire** when the trip recovers. Everything 
 
 ## 7. Honest limits
 
-- Planned but **not built**: Charge Exchange, Agent War Room, crash response + ambulance clone, green corridor, dashcam vision, First-Attempt Guard, Battery Passport, Tyre & Load Guard, cold chain (see README *Built vs planned*).
+- Planned but **not built**: Charge Exchange, Agent War Room, crash response + ambulance clone, green corridor, dashcam vision, Battery Passport, Tyre & Load Guard, cold chain (see README *Built vs planned*).
 
 * All data is synthetic; partner systems are sandbox clones; tariffs and emission factors are illustrative.
 * Model metrics describe our simulator, not real-world performance.

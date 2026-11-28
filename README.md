@@ -95,8 +95,8 @@ Open `http://localhost:5173/hub?demo=1`. Use **→** for the next beat, and pres
 
 | Status | Items |
 |---|---|
-| **Built and running** | stream transform A–F, pulse-city transform, explainable risk + constraint-checked recovery, action loop, 7 partner clones with replies through Condense, Charger Truth Layer, tide+rain flood risk, Cargo Shield, heat & duty advisories, Theatre, X-Ray, City Twin, persona apps, driver PWA, customer tracking, copilot, audit ledger, ML second opinion |
-| **Planned, not built** | Charge Exchange (`/exchange`), Agent War Room (`/warroom`), Golden-Hour crash response + Lifeline clone, emergency green corridor, dashcam vision + Drive Mode, First-Attempt Guard, Battery Passport, Tyre & Load Guard, cold chain. These appear only in planning notes (`docs/next/`, `left.md`). |
+| **Built and running** | stream transform A–F, First-Attempt Guard, pulse-city transform, explainable risk + constraint-checked recovery, action loop, 7 partner clones with replies through Condense, Charger Truth Layer, tide+rain flood risk, Cargo Shield, heat & duty advisories, Theatre, X-Ray, City Twin, persona apps, driver PWA, customer tracking, copilot, audit ledger, ML second opinion |
+| **Planned, not built** | Charge Exchange (`/exchange`), Agent War Room (`/warroom`), Golden-Hour crash response + Lifeline clone, emergency green corridor, dashcam vision + Drive Mode, Battery Passport, Tyre & Load Guard, cold chain. These appear only in planning notes (`docs/next/`, `left.md`). |
 
 ### Limitations (honest)
 - All data is synthetic. Partners are fictional sandbox clones, and nothing is filed, charged or claimed anywhere.
