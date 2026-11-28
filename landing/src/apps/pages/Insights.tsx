@@ -14,7 +14,10 @@ export default function Insights() {
   const hist: [number, number][] = s?.lateness_hist ?? []
   const topics = Object.entries<number>(s?.events_by_topic ?? {}).sort((a, b) => b[1] - a[1])
   const auto = s?.automation ?? { tiers: {}, status: {}, total: 0 }
-  const onTime = useSeries(s?.on_time_pct, s?.clock_ist)
+  const { data: hist0 } = usePoll<any>('/api/insights/history', 20000)
+  const live0 = useSeries(s?.on_time_pct, s?.clock_ist)
+  // seeded from the event log so a freshly opened page is never empty; live points extend it
+  const onTime = mergeSeries(hist0?.on_time ?? [], live0)
   const prod = useSeries(health?.kafka?.produced, health?.sim?.clock_ist)
   const rate = prod.slice(1).map((p, i) => ({ x: p.x, y: Math.max(0, p.y - prod[i].y) }))
 
@@ -63,8 +66,8 @@ export default function Insights() {
             <Line label="On-time percentage over time" points={onTime} unit="%" yMin={0} />
           </article>
           <article className="card in-half">
-            <h3>Kafka throughput · live <span className="muted">records produced per poll</span></h3>
-            <Line label="Kafka records per interval" points={rate} color={SERIES[2]} />
+            <h3>Pipeline throughput <span className="muted">input records per simulated minute, from the event log</span></h3>
+            <Line label="Input records per simulated minute" points={(hist0?.records_per_min?.length ?? 0) >= 2 ? hist0.records_per_min : rate} color={SERIES[2]} />
           </article>
           <article className="card in-wide">
             <h3>Model quality · held-out synthetic scenarios</h3>
@@ -82,4 +85,10 @@ export default function Insights() {
       </div>
     </Shell>
   )
+}
+
+function mergeSeries(a: { x: string; y: number }[], b: { x: string; y: number }[]) {
+  const m = new Map(a.map((p) => [p.x, p.y]))
+  for (const p of b) m.set(p.x, p.y)
+  return [...m.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([x, y]) => ({ x, y })).slice(-60)
 }

@@ -87,7 +87,7 @@ export function Line({ points, height = 160, color = SERIES[0], unit = '', yMin,
     const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')
     return { ticks, lo, top, path, area: pts.length ? `${path}L${W},${H}L0,${H}Z` : '', pts }
   }, [points, H, yMin])
-  if (points.length < 2) return <div className="ch-empty">Collecting live points…</div>
+  if (points.length < 2) return <div className="ch-empty">{points.length === 1 ? `${points[0].y.toLocaleString('en-IN')}${unit} at ${points[0].x}. The run just started; the line draws from the next minute.` : 'Waiting for the first data point of this run…'}</div>
   const last = pts.at(-1)!, cur = hi != null ? pts[hi] : null
   return (
     <figure className="ch-line" aria-label={label}>
