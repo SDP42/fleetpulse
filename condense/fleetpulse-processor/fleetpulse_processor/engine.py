@@ -17,6 +17,7 @@ from .contracts import derived, iso, parse_time
 from .hazard import HazardDetector
 from .metrics import StageMeter
 from .partners import SAFE_DROP_SERVICE_MIN, PartnerRouter, PartnerState, apply_reply
+from .truth import ChargerTruth
 from .reference import (BACKUP_HANDOFF_MIN, CONFIG_VERSION, PLAN_SPEED_KPH, PROFILES, RESERVE_PCT, STATIONS,
                         TRIP_HOTSPOTS, TRIPS, VEHICLES, ZONES)
 from .risk import (arrival_soc, charge_minutes, clip, congestion, deadline_pressure, energy_deficit,
@@ -40,6 +41,7 @@ class Processor:
         self.roads: dict[str, dict[str, Any]] = {}
         self.zones: dict[str, dict[str, Any]] = {}
         self.stations: dict[str, dict[str, Any]] = {}
+        self.truth = ChargerTruth()
         self.trips: dict[str, dict[str, Any]] = {tid: {**copy.deepcopy(t), "trip_id": tid, "version": 0, "plan": None, "parents": [],
                                                        "choice": None, "status": "en_route", "alert": None}
                                                  for tid, t in TRIPS.items()}
@@ -173,8 +175,26 @@ class Processor:
             self.zones[p["zone_id"]] = {**p, "at": now, "event_id": ev["event_id"]}
             self._cite([tid for tid, t in self.trips.items() if t["zone_id"] == p["zone_id"]], ev)
             return list(self.trips)
+        if et == "charger.observed":
+            if p.get("station_id") not in STATIONS:
+                return []
+            before, after = self.truth.observe(p, now)
+            st = self.stations.setdefault(p["station_id"], {"station_id": p["station_id"]})
+            st.update({k: after[k] for k in ("reliability_score", "ghost", "derated", "delivered_ratio", "observations")})
+            if (before["ghost"], before["derated"]) != (after["ghost"], after["derated"]):
+                # a trust flip is news in its own right: publish it with the evidence that caused it
+                self._side.append(("state.v1", p["station_id"], derived(
+                    "charger.truth", p["station_id"],
+                    {"station_id": p["station_id"], **after,
+                     "flip": "ghost" if after["ghost"] and not before["ghost"] else
+                             "derated" if after["derated"] and not before["derated"] else "recovered"},
+                    parents=[ev["event_id"]], run_id=ev.get("run_id"), trace_id=ev.get("trace_id"))))
+            return self._cite([tid for tid, t in self.trips.items()
+                               if VEHICLES.get(t["vehicle_id"], {}).get("type") == "ev"], ev)
         if et == "charger.status":
-            self.stations[p["station_id"]] = {**p, "at": now, "event_id": ev["event_id"]}
+            keep = {k: v for k, v in (self.stations.get(p["station_id"]) or {}).items()
+                    if k in ("reliability_score", "ghost", "derated", "delivered_ratio", "observations")}
+            self.stations[p["station_id"]] = {**p, **keep, "at": now, "event_id": ev["event_id"]}
             return self._cite([tid for tid, t in self.trips.items()
                                if VEHICLES.get(t["vehicle_id"], {}).get("type") == "ev"], ev)
         if et in ("delivery.plan", "delivery.status"):
@@ -469,13 +489,17 @@ class Processor:
             return {"added_min": None, "reason": "STATION_UNKNOWN"}
         if st.get("status", "online") != "online":
             return {"added_min": None, "reason": "STATION_OFFLINE"}
+        trust = self.truth.assess(sid)
+        if trust["ghost"]:
+            return {"added_min": None, "reason": "CHARGER_UNRELIABLE", "trust": trust}
         free = st["total_ports"] - st["occupied_ports"]
         queue_wait = 0.0 if free > 0 else (st["queue_count"] + 1) * 7.0
         evs = self.vehicles.get(t["vehicle_id"], {}).get("ev") or {}
         need_kwh = max(4.0, ((RESERVE_PCT + 15) / 100) * evs.get("usable_kwh", 50))
-        mins = charge_minutes(need_kwh, st["effective_kw"])
+        kw = st["effective_kw"] * (trust["delivered_ratio"] if trust["derated"] else 1.0)  # plan at what it really delivers
+        mins = charge_minutes(need_kwh, kw)
         return {"added_min": ref["detour_min"] + queue_wait + mins, "queue_wait": queue_wait, "charge_min": mins,
-                "added_kwh": need_kwh, "detour_km": ref["detour_km"]}
+                "added_kwh": need_kwh, "detour_km": ref["detour_km"], "trust": trust}
 
     def _candidates(self, t: dict, now: datetime, km: float, wait: float, service: float, deadline: datetime,
                     current_eta_min: float) -> list[dict]:
@@ -530,6 +554,11 @@ class Processor:
                 checks = [{"code": "STATION_AVAILABLE", "ok": opt["added_min"] is not None, "detail": opt.get("reason", "fresh")},
                           {"code": "REACHABLE", "ok": reach >= RESERVE_PCT - 4, "detail": f"{reach:.1f}% at station"},
                           {"code": "CONNECTOR", "ok": sref["connector"] == "CCS2", "detail": sref["connector"]}]
+                tr = opt.get("trust") or self.truth.assess(sid)
+                if tr["observations"]:
+                    checks.append({"code": "CHARGER_TRUSTED", "ok": not tr["ghost"],
+                                   "detail": (f"ghost: last {tr['failures']} sessions failed ({tr['last_failure_reason'] or 'no power'})" if tr["ghost"]
+                                              else f"reliability {tr['reliability_score']}/100" + (f", derated to {int(100 * tr['delivered_ratio'])}% power" if tr["derated"] else ""))})
                 travel0, _ = self._travel_min(t, km)
                 added = opt["added_min"] or 0
                 qwait = opt.get("queue_wait") or 0

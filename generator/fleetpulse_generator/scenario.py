@@ -162,6 +162,7 @@ def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, 
                   vehicle_id="V-03")
 
     _city_fleet(b, duration_s, disruption, dl)
+    _charging_sessions(b, duration_s)
 
     if disruption:
         # 10:01 road slowdown on SEG-12 (three distinct vehicles) + braking cluster
@@ -264,6 +265,21 @@ def _city_fleet(b: Builder, duration_s: int, disruption: bool, dl) -> None:
                                                      "vibration_rms_g": round(0.85 if vid in sick and t > 200 else rnd.uniform(0.3, 0.6), 2),
                                                      "aux_voltage_v": round(rnd.uniform(13.4, 14.1), 1),
                                                      "fault_flags": ["P0217"] if vid in sick and t > 280 else []}, vehicle_id=vid)
+
+
+def _charging_sessions(b: Builder, duration_s: int) -> None:
+    """Partner vans' real charging sessions at the fleet's stations: the evidence the Charger Truth Layer scores.
+    Healthy by default (90–100 % of rated power); the Scenario Lab injects dead or derated sessions."""
+    rnd = random.Random(b.rnd.random())
+    rated = {"STN-A": 350.0, "STN-B": 150.0}
+    vans = ["EV-21", "EV-22", "EV-23", "EV-24", "EV-25", "EV-26"]
+    for t in range(20, duration_s, 45):
+        for sid, kw in rated.items():
+            if rnd.random() < 0.7:
+                b.add(t + rnd.randint(0, 20), "charger.observed", sid,
+                      {"station_id": sid, "vehicle_id": rnd.choice(vans), "outcome": "session_started", "kw_rated": kw,
+                       "kw_delivered": round(kw * rnd.uniform(0.9, 1.0), 1), "wait_min": rnd.choice([0, 0, 2, 4, 7]),
+                       "failed_reason": None})
 
 
 def _monsoon(b: Builder) -> None:

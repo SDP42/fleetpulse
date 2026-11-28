@@ -18,6 +18,8 @@ KINDS = {
     "bay_free": "Loading bay freed",
     "charger_offline": "Charging station goes offline",
     "charger_online": "Charging station back online",
+    "charger_dead": "Ghost charger: 3 vans' sessions fail while the station still says online (Charger Truth)",
+    "charger_slow": "Derated charger: 3 sessions deliver ~40% of rated power (Charger Truth)",
     "flood": "Waterlogging at a hotspot (heavy rain + crawling probes)",
     "battery_overheat": "EV battery temperature spike",
     "gps_spoof": "GPS tracker jumps 5 km in 5 s (Cargo Shield)",
@@ -33,7 +35,18 @@ def _ev(event_type: str, entity: str, payload: dict, **ids) -> dict[str, Any]:
             "entity_id": entity, "trace_id": eid, "payload": payload, **ids}
 
 
+def _sessions(sid: str, ok: bool, ratio: float) -> list[dict[str, Any]]:
+    rated = {"STN-A": 350.0, "STN-B": 150.0}.get(sid, 150.0)
+    return [_ev("charger.observed", sid, {"station_id": sid, "vehicle_id": v, "outcome": "session_started" if ok else "failed",
+                                         "kw_rated": rated, "kw_delivered": round(rated * ratio, 1) if ok else 0.0,
+                                         "wait_min": 3, "failed_reason": None if ok else "no_power"}, vehicle_id=v)
+            for v in ("EV-21", "EV-24", "EV-26")]
+
+
 def build(kind: str, target: str | None = None, value: float | None = None) -> list[dict[str, Any]]:
+    if kind in ("charger_dead", "charger_slow"):
+        sid = target if target in STATIONS else "STN-B"
+        return _sessions(sid, ok=kind == "charger_slow", ratio=value if value is not None else 0.4)
     if kind in ("road_closure", "road_recover"):
         seg = target if target in SEGMENTS else "SEG-12"
         base = SEGMENTS[seg]["baseline_speed_kph"]

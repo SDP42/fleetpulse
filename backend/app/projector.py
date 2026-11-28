@@ -114,6 +114,25 @@ async def project(run_id: str, topic: str, ev: dict[str, Any], via: str = "in-pr
         from . import ledger
         ledger.append(run_id, ev["event_type"], ev.get("entity_id") or "?", {k: msg.get(k) for k in ("code", "hotspot_id", "vehicle_id", "exposure_index") if msg.get(k) is not None})
         return
+    if ev.get("event_type") == "charger.truth":  # stage D trust flip from the fleet's own charging sessions
+        stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
+        p = ev["payload"]
+        with SessionLocal() as s:
+            if not _log(s, run_id, topic, ev):
+                return
+            row = s.scalar(select(Projection).where(Projection.run_id == run_id, Projection.kind == "charger",
+                                                    Projection.entity_id == p["station_id"]))
+            if not row:
+                row = Projection(run_id=run_id, kind="charger", entity_id=p["station_id"], version=0)
+                s.add(row)
+            row.version += 1
+            row.as_of = ev.get("event_time")
+            row.payload = {**p, "event_id": ev.get("event_id"), "parent_event_ids": ev.get("parent_event_ids")}
+            s.commit()
+        from . import ledger
+        ledger.append(run_id, "charger.truth", p["station_id"], {k: p.get(k) for k in ("flip", "reliability_score", "ghost", "derated", "delivered_ratio")})
+        await hub.publish("charger", {**p, "event_id": ev.get("event_id"), "event_time": ev.get("event_time")})
+        return
     if ev.get("event_type") == "partner.request":  # stage F fan-out → the sandbox clone that owns this party
         stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
         with SessionLocal() as s:

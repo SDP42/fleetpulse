@@ -3,6 +3,7 @@
 // through Condense and changes the van's charging option (CPO_SLOT check).
 import { usePoll, ist } from '../../apps/api'
 import { CloneShell, mins, useClone, type Item } from '../CloneShell'
+import { ChargerTrust } from '../../apps/ChargerTrust'
 
 export default function VoltGrid() {
   const { board, flash, busy, act } = useClone('voltgrid')
@@ -14,9 +15,9 @@ export default function VoltGrid() {
     <CloneShell name="voltgrid" nav={['Network', 'Reservations', 'Uptime']} board={board} flash={flash}
       inbox={(i) => <span><b>{i.payload.vehicle_id}</b> wants {i.payload.station_id} · arrives {i.payload.arrival_soc_pct ?? '—'}%</span>}>
       {(tab) => tab === 'Uptime' ? (
-        <div className="cl-card"><h3>Uptime SLA</h3><p className="cl-empty">Station reliability from the fleet's own charging sessions (Charger Truth Layer) appears here once vans report sessions.</p>
-          <table className="cl-table"><thead><tr><th>Station</th><th>Status</th><th>Ports in use</th><th>Effective kW</th></tr></thead>
-            <tbody>{stations.map((s) => <tr key={s.station_id}><td>{s.name}</td><td><span className={`cl-pill ${s.status === 'online' ? 'ok' : 'bad'}`}>{s.status ?? '—'}</span></td><td>{s.occupied_ports ?? '—'}/{s.total_ports ?? '—'}</td><td>{s.effective_kw ?? '—'}</td></tr>)}</tbody></table></div>
+        <div className="cl-card"><h3>Uptime SLA · measured by fleet sessions</h3>
+          <ChargerTrust lab={false} />
+        </div>
       ) : (
         <>
           <div className="cl-h1"><h1>{tab === 'Network' ? 'Network' : 'Reservation requests'}</h1><p>{pending.length} waiting · {items.filter((i) => i.status === 'confirmed').length} confirmed today</p></div>

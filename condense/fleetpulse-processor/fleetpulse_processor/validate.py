@@ -42,6 +42,7 @@ RULES: dict[str, list[tuple[str, float | None, float | None, bool]]] = {
     "weather.rain": [("rain_mm_h", 0, 500, True)],
     "weather.observation": [("temperature_c", -50, 65, False), ("apparent_c", -60, 75, False), ("rain_mm_h", 0, 500, False),
                             ("pm2_5", 0, 2000, False), ("us_aqi", 0, 1000, False), ("wind_kmh", 0, 300, False)],
+    "charger.observed": [("kw_rated", 0, 1000, False), ("kw_delivered", 0, 1000, False), ("wait_min", 0, 600, False)],
     "charger.status": [("total_ports", 0, 100, True), ("occupied_ports", 0, 100, True),
                        ("queue_count", 0, 100, True), ("effective_kw", 0.1, 1000, True)],
 }
@@ -70,6 +71,8 @@ def validate(raw: Any) -> dict[str, Any]:
         _num(p, field, lo, hi, required=req)
     if et == "zone.status" and p["occupied"] + p.get("held", 0) > p["capacity"] + 0.5:
         raise Rejected("OVER_CAPACITY", "occupied + held exceeds capacity")
+    if et == "charger.observed" and p.get("outcome") not in ("session_started", "failed"):
+        raise Rejected("BAD_ENUM", "charger.observed outcome must be session_started or failed")
     if et == "charger.status" and p["occupied_ports"] > p["total_ports"]:
         raise Rejected("OVER_CAPACITY", "occupied_ports exceeds total_ports")
     if et == "customer.reschedule":

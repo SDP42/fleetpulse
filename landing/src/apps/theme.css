@@ -603,3 +603,14 @@ body:has(.fp) {
 .ch-end { position: absolute; right: -4px; translate: 100% -50%; font-size: 11px; color: var(--ink); }
 .ch-line .ch-plot { margin-right: 44px; }
 .ch-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--faint); pointer-events: none; }
+
+/* charger truth */
+.ctr-tbl td small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+.ctr-tbl th.num, .ctr-tbl td.num { text-align: right; }
+.ctr-sessions { display: inline-flex; gap: 3px; }
+.ctr-sessions i { width: 8px; height: 18px; border-radius: 2px; background: var(--live); }
+.ctr-sessions i.slow { background: var(--warn); }
+.ctr-sessions i.fail { background: var(--crit); }
+.ctr-lab { white-space: nowrap; text-align: right; }
+.ctr-lab .btn { height: 28px; padding: 0 9px; font-size: 12px; margin-left: 4px; }
+.ctr-rule { margin: 10px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; max-width: 90ch; }

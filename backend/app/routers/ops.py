@@ -197,3 +197,22 @@ def yard_board():
         h["arrivals"].sort(key=lambda a: a.get("eta") or "9")
     return {"clock_utc": now.isoformat(), "hubs": list(hubs.values()),
             "note": "Bay occupancy, waits and holds are live from the stream; served/dwell/utilisation history is seeded synthetic."}
+
+
+@router.get("/chargers/truth")
+def charger_truth():
+    """Charger Truth Layer view: each station's status feed next to what the fleet's own sessions say."""
+    from fleetpulse_processor.reference import STATIONS
+    out = []
+    for sid, ref in STATIONS.items():
+        live = sim.processor.stations.get(sid) or {}
+        tr = sim.processor.truth.assess(sid)
+        recent = [{"at": o["at"].isoformat(), "ok": o["ok"], "kw_delivered": o["kw_delivered"], "kw_rated": o["kw_rated"],
+                   "reason": o["reason"], "vehicle_id": o["vehicle_id"]} for o in list(sim.processor.truth.obs.get(sid, ()))[-12:]]
+        verdict = "ghost" if tr["ghost"] else "derated" if tr["derated"] else "trusted" if tr["observations"] else "unrated"
+        out.append({"station_id": sid, "name": ref["name"], "lat": ref["lat"], "lon": ref["lon"], "connector": ref["connector"],
+                    "feed_status": live.get("status"), "ports": live.get("total_ports"), "occupied": live.get("occupied_ports"),
+                    "queue": live.get("queue_count"), "rated_kw": live.get("effective_kw"), **tr, "verdict": verdict, "recent": recent})
+    return {"stations": out, "rules": {"ghost": "last 3 sessions failed while the feed says online",
+                                       "derated": "median delivered/rated < 60 % over the last 3 sessions",
+                                       "window": "rolling 24 h of fleet sessions"}}

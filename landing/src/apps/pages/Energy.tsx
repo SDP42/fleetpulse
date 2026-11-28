@@ -6,6 +6,7 @@ import { Shell } from '../Shell'
 import { get, usePoll } from '../api'
 import { tone, useToast } from '../ui'
 import { FreeEvs } from '../FreeEvs'
+import { ChargerTrust } from '../ChargerTrust'
 import './energy.css'
 
 const KWH_PER_KM = 0.35 // matches the scenario energy model (vehicle.ev kwh_per_km)
@@ -96,6 +97,11 @@ export default function Energy() {
             </div>}
             <small className="muted" style={{ display: 'block', marginTop: 10 }}>Public chargers from OpenStreetMap (ODbL) via Overpass; road distance from OSRM.</small>
           </div>
+        </div>
+
+        <div className="card">
+          <h3><Zap size={14} />Chargers you can trust <span className="muted">status feed vs the fleet's own sessions</span></h3>
+          <ChargerTrust />
         </div>
 
         <div className="card">
