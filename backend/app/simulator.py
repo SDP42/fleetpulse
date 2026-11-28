@@ -49,6 +49,9 @@ class Simulator:
         self.processor = Processor()
         self.finished = False
         self.pending: list[dict[str, Any]] = []
+        from .integrations.sandbox import STORE  # a new run starts a clean partner world
+        for items in STORE.values():
+            items.clear()
 
     @property
     def clock(self) -> datetime:
