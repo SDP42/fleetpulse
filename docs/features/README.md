@@ -8,7 +8,7 @@ Each page: **problem → who benefits → how it works → where in the code →
 | Decision support | [Counterfactual replay](counterfactual.md) · [SLA evidence pack](evidence-pack.md) · [Surge digital twin](surge-twin.md) · [Promise engine](promise-engine.md) |
 | Operations planning | [Smart charging](smart-charging.md) · [Bay booking](bay-booking.md) · [Predictive maintenance](predictive-maintenance.md) |
 | Showing it | [Live demo & simulation](demo-director.md) |
-| Ecosystem | [Partner packets](partner-packets.md) · [Monsoon crowd-sensing](monsoon-hazard.md) · [Driver fair-score](driver-fair-score.md) · [Battery certificate](battery-certificate.md) · [Public chargers (OSM)](public-chargers.md) |
+| Ecosystem | [Sandbox City clones](sandbox-city.md) · [Partner packets](partner-packets.md) · [Monsoon crowd-sensing](monsoon-hazard.md) · [Driver fair-score](driver-fair-score.md) · [Battery certificate](battery-certificate.md) · [Public chargers (OSM)](public-chargers.md) |
 | Automation | [Risk-tiered automation](automation.md) · [Scenario Lab](scenario-lab.md) |
 | Integrations | [Real services, partner clones, open exports](integrations.md) |
 | AI / ML | [ML second opinion](ml-models.md) · [Health anomaly model](anomaly-model.md) · [Ops copilot & RAG](copilot.md) |

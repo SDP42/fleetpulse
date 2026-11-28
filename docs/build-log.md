@@ -106,3 +106,4 @@ disclosed static frontend.
   predictions, so `/api/runs/current/fleet` took 22 s and screens showed empty panels. Thread pools are now 1;
   the same call takes 0.06 s.
 - Pipeline X-Ray (/xray): live particles per record, transform-measured stage panels, real offsets and group lag, event inspector ([features/pipeline-xray.md](features/pipeline-xray.md)).
+- Sandbox City: transform fans out `partner.request` to workflow.v1; seven fictional clones (/c/*) are separate consumer groups whose replies go back through stages B/E ([features/sandbox-city.md](features/sandbox-city.md)).

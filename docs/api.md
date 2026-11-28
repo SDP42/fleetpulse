@@ -66,3 +66,11 @@ Generated from the FastAPI app (`backend/app/main.py`); interactive docs at `htt
 
 See [features/pipeline-status.md](features/pipeline-status.md).
 | GET | `/api/runs/{run}/events/{event_id}` | one event as received plus the derived states/alerts that cite it (X-Ray inspector) |
+
+## Sandbox clones (v2)
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/api/clones` | every clone with consumer group, lag, records received and delivery path |
+| GET | `/api/clones/{name}` | the clone's board (items from `partner.request`), recent replies |
+| POST | `/api/clones/{name}/act` | `{request_id, subject, verb, data}` → injects `partner.<party>.<verb>` into raw.ops.v1 (idempotent) |
