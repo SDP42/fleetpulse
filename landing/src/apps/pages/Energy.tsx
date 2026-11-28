@@ -1,6 +1,7 @@
 import { BatteryCharging, Leaf, MapPin, Moon, Navigation, PlugZap, Wallet, Zap } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { MapView, type Line, type Point, type Van } from '../MapView'
+import { useTwinData } from '../twin/data'
 import { Shell } from '../Shell'
 import { get, usePoll } from '../api'
 import { tone, useToast } from '../ui'
@@ -21,6 +22,8 @@ export default function Energy() {
   const { data: live } = usePoll<any>('/api/geo/live', 2000)
   const { data: fleet } = usePoll<any>('/api/runs/current/fleet', 3000, ['trip'])
   const { data: world } = usePoll<any>('/api/geo/world', 600000)
+  const tw = useTwinData(fleet, live)
+  const energyTwin = useMemo(() => ({ ...tw.twin, layers: { trails: true, hex: false, infra: true, hazards: false } }), [tw.twin])
   const [arrive, setArrive] = useState(18)
   const [chargers, setChargers] = useState(2)
   const { data: plan } = usePoll<any>(`/api/ops/charging-plan?arrive_hour=${arrive}&chargers=${chargers}`, 15000)
@@ -74,7 +77,7 @@ export default function Energy() {
             <div className="en-legend"><span><i className="l-arr" />predicted at arrival</span><span><i className="l-res" />reserve floor</span></div>
           </div>
           <div className="mapbox en-map">
-            <MapView theme="dark" vans={vans} lines={lines} points={points} selected={cur?.vehicle_id} onSelect={setSel} />
+            <MapView theme="dark" vans={vans} lines={lines} points={points} selected={cur?.vehicle_id} onSelect={setSel} pitch={45} twin={energyTwin} />
             <div className="cmd-legend"><span><i className="pin charger" />fleet partner charger</span><span><i className="pin bay" />public charger (OSM)</span><span><i style={{ width: 14, borderTop: '2px dashed #3ee6c1', display: 'inline-block' }} />range to 10 %</span></div>
           </div>
           <div className="card en-side">

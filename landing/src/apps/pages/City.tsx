@@ -1,6 +1,8 @@
 import { CloudRain, ExternalLink, Newspaper, Thermometer, Waves, Wind } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { MapView, type Point, type Van } from '../MapView'
+import { useTwinData } from '../twin/data'
+import { TwinLegend } from '../twin/TwinLegend'
 import { Shell } from '../Shell'
 import { usePoll } from '../api'
 import { Columns, Line, SERIES } from '../charts'
@@ -13,6 +15,8 @@ export default function City() {
   const { data } = usePoll<any>('/api/city/live', 20000, ['alert'])
   const { data: news } = usePoll<any>('/api/city/news', 300000)
   const { data: live } = usePoll<any>('/api/geo/live', 3000)
+  const { data: fleet } = usePoll<any>('/api/runs/current/fleet', 5000, ['trip'])
+  const tw = useTwinData(fleet, live)
   const [tag, setTag] = useState<(typeof TAG)[number]>('all')
   const w = data?.weather ?? {}, air = data?.air ?? {}
   const [aqiLabel, aqiTone] = AQI(air.us_aqi)
@@ -26,7 +30,8 @@ export default function City() {
     <Shell theme="ops" title="City">
       <div className="ct">
         <section className="ct-map">
-          <MapView theme="dark" vans={vans} points={points} zoom={10.8} />
+          <MapView theme="dark" vans={vans} points={points} zoom={10.8} pitch={50} twin={tw.twin} />
+          <TwinLegend layers={tw.layers} onChange={tw.setLayers} />
           <div className="ct-legend"><span><i className="pin flood" />flooding confirmed</span><span><i className="pin bay" />watched low point</span><span><i className="van-dot high" />van crawling &lt; 8 km/h</span></div>
         </section>
         <aside className="ct-side">

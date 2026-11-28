@@ -2,6 +2,8 @@ import { Mic, Activity, AlertOctagon, ArrowUpRight, Battery, Bell, Building2, Ch
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapView, type Line, type Point, type Van } from '../MapView'
+import { useTwinData } from '../twin/data'
+import { TwinLegend } from '../twin/TwinLegend'
 import { Shell } from '../Shell'
 import { ist, useLive, usePoll } from '../api'
 import { runAct, Spark, useHistory, useToast, type Act } from '../ui'
@@ -34,6 +36,7 @@ export default function Command() {
   const { data: wx } = usePoll<any>('/api/geo/weather', 300000)
   const stream = useLive()
   const { data: fleet } = usePoll<any>('/api/runs/current/fleet', 3000, ['trip', 'alert'])
+  const tw = useTwinData(fleet, live)
   const [params, setParams] = useSearchParams()
   const tab = params.get('view') ?? 'map'
   const { toast, node } = useToast()
@@ -164,7 +167,8 @@ export default function Command() {
         </aside>
 
         <div className="cmd-map">
-          <MapView theme="dark" vans={vans} lines={lines} points={points} selected={cur?.vehicle_id} onSelect={(vid) => { const i = shown.find((x) => x.vehicle_id === vid); if (i) setSel(i.id) }} fit={focus} />
+          <MapView theme="dark" vans={vans} lines={lines} points={points} selected={cur?.vehicle_id} onSelect={(vid) => { const i = shown.find((x) => x.vehicle_id === vid); if (i) setSel(i.id) }} fit={focus} pitch={40} twin={tw.twin} />
+          <TwinLegend layers={tw.layers} onChange={tw.setLayers} />
           <div className="cmd-legend"><span><i className="pin urgent" />urgent</span><span><i className="pin high" />high</span><span><i className="pin monitor" />watch</span></div>
         </div>
 
