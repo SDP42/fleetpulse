@@ -15,8 +15,9 @@ function Card({ s, p, i }: { s: (typeof SIGNALS)[number]; p: MotionValue<number>
   const y = useTransform(p, [0, 0.55], [`${s.y}vh`, `${(i - 2.5) * 5.2}vh`])
   const rot = useTransform(p, [0, 0.55], [s.x / 3, 0])
   const scale = useTransform(p, [0.5, 0.7], [1, 0.82])
+  const opacity = useTransform(p, [0.55, 0.72], [1, 0.12])
   return (
-    <motion.div className="signal glass" style={{ x, y, rotate: rot, scale, borderColor: s.c + '55' }}>
+    <motion.div className="signal glass" style={{ x, y, rotate: rot, scale, opacity, borderColor: s.c + '55' }}>
       <span className="sig-k mono" style={{ color: s.c }}>
         {s.k}
       </span>

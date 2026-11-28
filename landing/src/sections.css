@@ -314,7 +314,7 @@
   min-width: min(460px, 88vw);
   border-color: rgba(255, 181, 71, 0.5);
   box-shadow: 0 0 80px rgba(255, 181, 71, 0.22);
-  left: 18vw;
+  background: rgba(8, 18, 28, 0.88);
 }
 .fusion-k {
   color: var(--muted);
