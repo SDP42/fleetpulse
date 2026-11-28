@@ -2,7 +2,9 @@
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY vendor/ vendor/
+# Offline install from the vendored official wheel (sha256-pinned in vendor/README.md): build servers may not reach PyPI.
+RUN pip install --no-cache-dir --no-index --find-links vendor/ -r requirements.txt
 COPY pulse_city/ pulse_city/
 COPY main.py .
 # Kafka settings and TOPIC_PREFIX are injected as environment variables by Condense; no secrets in the image.
