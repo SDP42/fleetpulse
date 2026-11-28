@@ -48,7 +48,7 @@ function card(a) {
 function render() {
   // never repaint while the user is typing in the panel (would wipe the input); retry shortly
   const active = document.activeElement;
-  if (active && root.contains(active) && active.tagName === 'INPUT' && active.value) {
+  if (active && root.contains(active) && active.tagName === 'INPUT') {
     clearTimeout(timer); timer = setTimeout(render, 800);
     return;
   }
