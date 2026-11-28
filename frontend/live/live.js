@@ -148,6 +148,8 @@ function detail(t) {
     <div class="fp-big ${t.lateness_min > 0 ? 'bad' : 'good'}">${t.lateness_min > 0 ? '+' + Math.round(t.lateness_min) : Math.round(t.slack_min)}<small>${t.lateness_min > 0 ? 'min late' : 'min slack'}</small></div></div>
     <div class="fp-kv"><span>ETA <b>${ist(t.eta)}</b> <small>(${ist(t.eta_interval[0])}–${ist(t.eta_interval[1])})</small></span><span>Due <b>${ist(t.deadline)}</b></span>
     <span>Arrival SoC <b class="${t.arrival_soc_pct != null && t.arrival_soc_pct < t.reserve_pct ? 'bad' : ''}">${t.arrival_soc_pct ?? '—'}%</b> / ${t.reserve_pct}%</span><span>Bay <b>${esc(t.zone_id)}</b></span></div>
+    ${t.ml && t.ml.p_late != null ? `<div class="fp-ml"><span>ML second opinion</span><b class="${t.ml.p_late >= 0.5 ? 'bad' : 'good'}">P(late) ${Math.round(t.ml.p_late * 100)}%</b>
+      <em>model ETA ${t.ml.ml_lateness_min > 0 ? '+' + t.ml.ml_lateness_min + ' min' : Math.abs(t.ml.ml_lateness_min) + ' min early'} · correction ${t.ml.eta_correction_min > 0 ? '+' : ''}${t.ml.eta_correction_min} min vs rules</em><small>${esc(t.ml.model_version)}</small></div>` : ''}
     <div class="fp-codes">${(t.reason_codes || []).map((r) => `<i>${esc(r)}</i>`).join('') || '<i class="ok">NO_ISSUES</i>'}</div>
     <div class="fp-bars">${bars}</div>
     ${choice}
