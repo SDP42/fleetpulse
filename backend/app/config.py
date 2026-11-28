@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     kafka_password: str = ""
 
     anthropic_api_key: str = ""
-    anthropic_model: str = "claude-sonnet-5-5"
+    anthropic_model: str = "claude-opus-5-5"
 
 
 settings = Settings()
