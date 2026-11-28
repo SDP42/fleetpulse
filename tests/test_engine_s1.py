@@ -75,3 +75,27 @@ def test_no_disruption_baseline_stays_quiet():
     _, s, alerts = run(400, disruption=False)
     assert not [a for a in alerts if a["trip_id"] != "TR-09"]
     assert s["TR-11"]["risk"]["band"] in ("routine", "monitor")
+
+
+def test_accepting_reassignment_recovers_the_delivery():
+    p, s, _ = run(300)
+    tr = s["TR-09"]
+    action = {"schema_version": "1.0", "event_id": "ACT-1", "event_type": "action.review", "source": "app",
+              "run_id": "R1", "entity_id": "TR-09", "trip_id": "TR-09", "vehicle_id": "EV-07",
+              "event_time": (START + timedelta(seconds=301)).isoformat(),
+              "payload": {"request_id": "r1", "candidate_id": "reassign:EV-02", "action": "accept",
+                          "expected_version": tr["state_version"], "actor_alias": "dispatcher-1"}}
+    outs = p.handle(action)
+    after = next(o for t, _, o in outs if t == "state.v1")["payload"]
+    assert after["vehicle_id"] == "EV-02"
+    assert after["lateness_min"] == 0 and after["risk"]["R"] < 35
+    assert after["last_action"]["status"] == "applied"
+
+
+def test_stale_action_is_refused_by_the_pipeline():
+    p, s, _ = run(120)
+    stale = {"schema_version": "1.0", "event_id": "ACT-2", "event_type": "action.review", "source": "app",
+             "run_id": "R1", "entity_id": "TR-09", "trip_id": "TR-09", "event_time": (START + timedelta(seconds=121)).isoformat(),
+             "payload": {"request_id": "r2", "candidate_id": "reassign:EV-02", "action": "accept", "expected_version": 1}}
+    after = next(o for t, _, o in p.handle(stale) if t == "state.v1")["payload"]
+    assert after["vehicle_id"] == "EV-07" and after["last_action"]["status"] == "conflict"
