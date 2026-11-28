@@ -9,11 +9,13 @@ from __future__ import annotations
 import copy
 from collections import deque
 from datetime import datetime, timedelta
+from time import perf_counter
 from typing import Any
 
 from . import RULE_VERSION
 from .contracts import derived, iso, parse_time
 from .hazard import HazardDetector
+from .metrics import StageMeter
 from .reference import (BACKUP_HANDOFF_MIN, CONFIG_VERSION, PLAN_SPEED_KPH, PROFILES, RESERVE_PCT, STATIONS,
                         TRIP_HOTSPOTS, TRIPS, VEHICLES, ZONES)
 from .risk import (arrival_soc, charge_minutes, clip, congestion, deadline_pressure, energy_deficit,
@@ -43,32 +45,69 @@ class Processor:
         self.counters = {"in": 0, "processed": 0, "duplicates": 0, "rejected": 0, "out": 0}
         self.hazards = HazardDetector()
         self._side: list[Out] = []
+        self.meter = StageMeter()
 
     # ------------------------------------------------------------------ A. ingest
     def handle(self, raw: Any) -> list[Out]:
+        m = self.meter
+        t0 = perf_counter()
         self.counters["in"] += 1
+        m.count("A", "in")
+        m.count("A", "out")
+        m.count("B", "in")
         try:
             ev = validate(raw)
         except Rejected as err:
             self.counters["rejected"] += 1
+            m.reject(err.code)
+            m.time("B", (perf_counter() - t0) * 1000)
             dl = dead_letter(raw, err)
+            m.routed("rejected.v1")
             return [("rejected.v1", str(dl.get("source_event_id") or "unknown"), dl)]
         now = parse_time(ev["event_time"])
         key = f"{ev.get('run_id')}:{ev['event_id']}"
         if key in self.seen:
             self.counters["duplicates"] += 1
+            m.reject("DUPLICATE")
+            m.time("B", (perf_counter() - t0) * 1000)
             return []
         self.seen[key] = now
         if len(self.seen) > 5000:
             self.seen = {k: t for k, t in self.seen.items() if now - t < DEDUPE_HORIZON}
         self.counters["processed"] += 1
+        t1 = perf_counter()
+        m.time("B", (t1 - t0) * 1000)
+        m.count("B", "out")
+        m.count("C", "in")
+        m.count("D", "in")
         affected = self._apply(ev, now)
+        t2 = perf_counter()
+        m.time("C", (t2 - t1) * 1000)
+        m.count("C", "out")
+        m.count("D", "out", len(affected))
+        m.count("E", "in", len(affected))
         outs: list[Out] = self._side
         self._side = []
         for tid in affected:
             outs.extend(self._recompute(tid, now, ev))
+        t3 = perf_counter()
+        m.time("E", (t3 - t2) * 1000)
+        m.count("E", "out", len(outs))
+        m.count("F", "in", len(outs))
+        for topic, _k, _o in outs:
+            m.routed(topic)
+        m.count("F", "out", len(outs))
+        m.time("F", (perf_counter() - t3) * 1000)
         self.counters["out"] += len(outs)
         return outs
+
+    def metrics_due(self) -> Out | None:
+        """A `pipeline.metrics` record for state.v1 every 5 s (wall clock), or None."""
+        if not self.meter.due():
+            return None
+        ev = self.meter.snapshot(RULE_VERSION, CONFIG_VERSION)
+        ev["payload"]["counters"] = dict(self.counters)
+        return ("state.v1", "pipeline", ev)
 
     # ------------------------------------------------------------------ C/D. enrich + correlate
     def _apply(self, ev: dict, now: datetime) -> list[str]:

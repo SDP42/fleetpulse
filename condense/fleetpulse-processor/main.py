@@ -70,6 +70,10 @@ def main() -> None:
     last_log = time.time()
     while running:
         msgs = consumer.consume(num_messages=200, timeout=1.0)
+        pm = proc.metrics_due()  # pipeline.metrics every 5 s, also while idle: proves the transform is alive
+        if pm:
+            producer.produce(prefix + pm[0], key=pm[1].encode(), value=json.dumps(pm[2], default=str).encode())
+            producer.poll(0)
         if not msgs:
             continue
         for m in msgs:
