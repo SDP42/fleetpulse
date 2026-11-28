@@ -344,6 +344,9 @@ body:has(.fp) {
 .map {
   position: absolute;
   inset: 0;
+  overflow: hidden; /* markers and popups never bleed onto side panels */
+  isolation: isolate;
+  contain: paint;
 }
 .maplibregl-ctrl-attrib {
   font-size: 10.5px;
