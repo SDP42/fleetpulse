@@ -1,5 +1,5 @@
 // Shared live data layer for every persona app: REST helpers + one WebSocket with cursor resume and backoff.
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 export const API = import.meta.env.VITE_API_BASE ?? ''
 

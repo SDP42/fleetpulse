@@ -7,7 +7,6 @@ import { MapView, type Point } from '../../MapView'
 import { bandOf, get, ist, post, usePoll } from '../../api'
 import { Ring, Spark, useHistory } from '../../ui'
 
-const z = (s?: string) => (s && !s.endsWith('Z') && !s.includes('+') ? s + 'Z' : s)
 const ringColor = (b: string) => (b === 'urgent' ? 'var(--crit)' : b === 'high' ? 'var(--warn)' : b === 'monitor' ? 'var(--sel)' : 'var(--live)')
 
 // ------------------------------------------------------------------ trips

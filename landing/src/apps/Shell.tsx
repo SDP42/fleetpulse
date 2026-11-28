@@ -1,4 +1,4 @@
-import { ChevronDown, Activity, BarChart3, Crosshair, Battery, Building2, Gauge, LayoutGrid, MapPinned, Navigation, ShieldAlert, Truck, Warehouse } from 'lucide-react'
+import { ChevronDown, Activity, BarChart3, Crosshair, Battery, Building2, LayoutGrid, MapPinned, Navigation, ShieldAlert, Truck, Warehouse } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Assistant } from './Assistant'
