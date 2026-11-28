@@ -21,6 +21,10 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _ist(iso: str) -> str:
+    return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=5, minutes=30))).strftime("%H:%M")
+
+
 def _dict(a: AutomationRun) -> dict[str, Any]:
     rule = RULES[a.rule]
     return {"id": a.id, "run_id": a.run_id, "rule": a.rule, "title": rule.title, "party": rule.party, "tier": a.tier,
@@ -134,6 +138,8 @@ async def _trip(run_id: str, t: dict[str, Any]) -> None:
                     f"{t['vehicle_id']} raised a critical flag ({', '.join(r for r in t['reason_codes'] if 'TEMP' in r or 'FAULT' in r)})",
                     t["vehicle_id"], {"vehicle_id": t["vehicle_id"], "trip_id": tid})
 
+    if band == "routine" and late <= 0 and not t["risk"].get("critical"):
+        await _expire_pending(run_id, tid, "trip recovered (on time, routine risk) — recommendation no longer needed")
     if t.get("choice") or band in ("routine",):
         if (t.get("choice") or {}).get("kind") == "reassign":
             await _fire(run_id, "ewaybill_partB", tid, f"Part-B vehicle update for {t['delivery_id']} → {t['vehicle_id']}",
@@ -160,9 +166,26 @@ async def _trip(run_id: str, t: dict[str, Any]) -> None:
     top = next((c for c in cands if c.get("rank") == 1), None)
     if top and top["candidate_id"].startswith("reassign:") and band in ("high", "urgent"):
         await _fire(run_id, "reassign_vehicle", tid, f"{top['label']} for {t['delivery_id']} → ETA "
-                    f"{top['eta'][11:16]}Z ({'on time' if top['lateness_min'] <= 0 else '+' + str(top['lateness_min']) + ' min'})",
+                    f"{_ist(top['eta'])} IST ({'on time' if top['lateness_min'] <= 0 else '+' + str(top['lateness_min']) + ' min'})",
                     f"{tid}:{top['candidate_id']}", {"trip_id": tid, "candidate_id": top["candidate_id"], "from_vehicle": t["vehicle_id"],
                                                     "expected_version": t["state_version"]})
+
+
+async def _expire_pending(run_id: str, trip_id: str, reason: str) -> None:
+    """Recommendations expire on material state change (spec): withdraw approvals nobody needs any more."""
+    with SessionLocal() as s:
+        rows = s.scalars(select(AutomationRun).where(AutomationRun.run_id == run_id, AutomationRun.target == trip_id,
+                                                     AutomationRun.status == "pending_approval",
+                                                     AutomationRun.rule == "reassign_vehicle")).all()
+        for a in rows:
+            a.status, a.decided_by, a.updated_at = "expired", "system", _now()
+            a.payload = {**a.payload, "expired_reason": reason}
+        s.commit()
+        out = [_dict(a) for a in rows]
+    from .. import ledger
+    for o in out:
+        ledger.append(run_id, "automation.expired", o["rule"], {"id": o["id"], "reason": reason})
+        await hub.publish("automation", o)
 
 
 # ---------------------------------------------------------------------- lifecycle
