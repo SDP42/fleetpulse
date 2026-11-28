@@ -32,10 +32,11 @@ class Simulator:
         self.reset(disruption=True)
 
     # ---------------------------------------------------------------- control
-    def reset(self, run_id: str | None = None, disruption: bool = True, seed: int = 17) -> None:
-        if self.task and not self.task.done():
-            self.task.cancel()
-        self.task = None  # a cancelled task is not "done" until the loop yields; start fresh
+    def reset(self, run_id: str | None = None, disruption: bool = True, seed: int = 17, keep_task: bool = False) -> None:
+        if not keep_task:
+            if self.task and not self.task.done():
+                self.task.cancel()
+            self.task = None  # a cancelled task is not "done" until the loop yields; start fresh
         # every run gets its own id so replays never collide with persisted history (spec: replay changes run ID)
         self.run_id = run_id or f"{'S1' if disruption else 'B1'}-{uuid.uuid4().hex[:5].upper()}"
         self.disruption = disruption
@@ -99,10 +100,37 @@ class Simulator:
         projector.observe(ev.get("event_type", "?"), ev.get("event_time"), (t1 - t0) * 1000,
                           (time.perf_counter() - t0) * 1000, self.clock)
 
+    async def _live_weather(self) -> None:
+        """Real live conditions from Open-Meteo (weather + air quality) as a context event in the stream."""
+        import uuid
+        from .integrations.realworld import air_quality, weather
+        w, aq = await asyncio.gather(asyncio.to_thread(weather, 19.076, 72.879), asyncio.to_thread(air_quality, 19.076, 72.879))
+        if w.get("source") != "open-meteo":
+            return
+        payload = {k: v for k, v in {"temperature_c": w.get("temperature_c"), "apparent_c": w.get("apparent_c"),
+                                     "rain_mm_h": w.get("rain_mm_h"), "wind_kmh": w.get("wind_kmh"),
+                                     "weather_code": w.get("weather_code"), "pm2_5": aq.get("pm2_5"), "us_aqi": aq.get("us_aqi"),
+                                     "observed_local": w.get("time_local"), "attribution": "Weather data by Open-Meteo.com"}.items() if v is not None}
+        self.inject({"schema_version": "1.0", "event_id": f"OM-{uuid.uuid4().hex[:10]}", "event_type": "weather.observation",
+                     "source": "open-meteo (live)", "entity_id": "MUMBAI", "trace_id": "OM-live", "payload": payload})
+
     async def _loop(self) -> None:
         tick = 0.25
         await hub.publish("sim", self.status())
+        last_weather = 0.0
+        finished_at: float | None = None
         while True:
+            now_wall = asyncio.get_running_loop().time()
+            if settings.live_weather_s and now_wall - last_weather > settings.live_weather_s:
+                last_weather = now_wall
+                asyncio.create_task(self._live_weather())
+            if self.finished and settings.sim_autoloop_s:
+                finished_at = finished_at or now_wall
+                if now_wall - finished_at > settings.sim_autoloop_s:  # continuous live feed: start the next run
+                    speed, finished_at = self.speed, None
+                    self.reset(disruption=True, keep_task=True)  # called from inside the loop: never cancel ourselves
+                    self.speed = speed
+                    await hub.publish("sim", self.status())
             await asyncio.sleep(tick)
             while self.pending:
                 await self._feed(self.pending.pop(0))

@@ -108,6 +108,10 @@ class Processor:
             self._remember(vid, ev["event_id"])
             return [tid for tid, t in self.trips.items() if t["vehicle_id"] == vid and t["status"] != "completed"] \
                 + self._trips_with_backup(vid)
+        if et == "weather.observation":
+            # real live conditions (Open-Meteo); kept as context for welfare/energy features, not scenario rain
+            self.context = {**getattr(self, "context", {}), "weather": {**p, "at": ev["event_time"], "source": ev.get("source")}}
+            return []
         if et == "weather.rain":
             self.hazards.rain(p["rain_mm_h"])
             return []

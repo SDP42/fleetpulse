@@ -32,7 +32,7 @@ def weather(lat: float, lon: float) -> dict[str, Any]:
     def go():
         try:
             r = httpx.get(OPEN_METEO, params={"latitude": lat, "longitude": lon, "timezone": "Asia/Kolkata",
-                                              "current": "precipitation,rain,temperature_2m,weather_code,wind_speed_10m",
+                                              "current": "precipitation,rain,temperature_2m,apparent_temperature,weather_code,wind_speed_10m",
                                               "hourly": "precipitation", "forecast_days": 1}, headers=UA, timeout=8)
             r.raise_for_status()
             d = r.json()
@@ -40,7 +40,7 @@ def weather(lat: float, lon: float) -> dict[str, Any]:
             nxt = [p for p in d["hourly"]["precipitation"][:24] if p is not None]
             return {"source": "open-meteo", "license": "CC BY 4.0", "attribution": "Weather data by Open-Meteo.com",
                     "time_local": cur["time"], "rain_mm_h": cur.get("rain") or cur.get("precipitation") or 0.0,
-                    "temperature_c": cur.get("temperature_2m"), "wind_kmh": cur.get("wind_speed_10m"),
+                    "temperature_c": cur.get("temperature_2m"), "apparent_c": cur.get("apparent_temperature"), "wind_kmh": cur.get("wind_speed_10m"),
                     "weather_code": cur.get("weather_code"), "max_hourly_precip_next_24h": max(nxt) if nxt else None}
         except (httpx.HTTPError, KeyError, ValueError) as e:
             return {"source": "fallback", "error": type(e).__name__, "rain_mm_h": None}
@@ -68,3 +68,17 @@ def route(a: tuple[float, float], b: tuple[float, float]) -> dict[str, Any]:
             return {"source": "fallback", "error": type(e).__name__, "distance_km": round(km, 2),
                     "free_flow_min": round(km / 30 * 60, 1), "geometry": None}
     return _cached(("rt", round(a[0], 4), round(a[1], 4), round(b[0], 4), round(b[1], 4)), 3600, go)
+
+
+def air_quality(lat: float, lon: float) -> dict[str, Any]:
+    """Live air quality (Open-Meteo CAMS, CC BY 4.0, no key)."""
+    def go():
+        try:
+            r = httpx.get("https://air-quality-api.open-meteo.com/v1/air-quality",
+                          params={"latitude": lat, "longitude": lon, "current": "pm2_5,pm10,us_aqi"}, headers=UA, timeout=8)
+            r.raise_for_status()
+            c = r.json()["current"]
+            return {"source": "open-meteo-aq", "pm2_5": c.get("pm2_5"), "pm10": c.get("pm10"), "us_aqi": c.get("us_aqi")}
+        except (httpx.HTTPError, KeyError, ValueError) as e:
+            return {"source": "fallback", "error": type(e).__name__}
+    return _cached(("aq", round(lat, 2), round(lon, 2)), 900, go)

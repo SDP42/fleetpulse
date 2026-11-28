@@ -39,6 +39,8 @@ RULES: dict[str, list[tuple[str, float | None, float | None, bool]]] = {
                     ("distinct_vehicles", 0, 10_000, True)],
     "zone.status": [("capacity", 0, 1000, True), ("occupied", 0, 1000, True), ("expected_wait_min", 0, 600, False)],
     "weather.rain": [("rain_mm_h", 0, 500, True)],
+    "weather.observation": [("temperature_c", -50, 65, False), ("apparent_c", -60, 75, False), ("rain_mm_h", 0, 500, False),
+                            ("pm2_5", 0, 2000, False), ("us_aqi", 0, 1000, False), ("wind_kmh", 0, 300, False)],
     "charger.status": [("total_ports", 0, 100, True), ("occupied_ports", 0, 100, True),
                        ("queue_count", 0, 100, True), ("effective_kw", 0.1, 1000, True)],
 }

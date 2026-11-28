@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     mode: str = "local"
     sim_speed: float = 4.0  # scenario seconds per wall-clock second
     sim_autostart: bool = True
+    sim_autoloop_s: float = 30.0  # restart the scenario this many seconds after it ends: Kafka never goes quiet
+    live_weather_s: float = 180.0  # real Open-Meteo weather + air quality into raw.context this often
 
     kafka_bootstrap: str = ""
     kafka_prefix: str = ""
