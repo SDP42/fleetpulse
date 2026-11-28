@@ -17,6 +17,8 @@ export default function City() {
   const { data: live } = usePoll<any>('/api/geo/live', 3000)
   const { data: fleet } = usePoll<any>('/api/runs/current/fleet', 5000, ['trip'])
   const tw = useTwinData(fleet, live)
+  const { data: pulse } = usePoll<any>('/api/city/pulse', 8000, ['cityalert'])
+  const tide = pulse?.tide
   const [tag, setTag] = useState<(typeof TAG)[number]>('all')
   const w = data?.weather ?? {}, air = data?.air ?? {}
   const [aqiLabel, aqiTone] = AQI(air.us_aqi)
@@ -52,6 +54,20 @@ export default function City() {
             <h2 style={{ marginTop: 18 }}>Air quality today <span className="muted" style={{ fontWeight: 500 }}>US AQI</span></h2>
             <Columns label="US AQI by hour" height={110} data={(data?.aq_hourly ?? []).map((a: any) => ({ x: a.t, y: a.aqi ?? 0, tip: `${a.t} · AQI ${a.aqi} · PM2.5 ${a.pm2_5}` }))} tone={(d) => (d.y > 150 ? 'var(--crit)' : d.y > 100 ? 'var(--warn)' : 'var(--live)')} />
             <p className="muted ct-cap">{data?.attribution}</p>
+          </div>
+
+          <div className="ct-sec">
+            <h2>Flood risk ahead <span className="cdn-tag">pulse-city · tide × rain × probes</span></h2>
+            {tide?.series?.length ? <Line label="Sea level off Mumbai, next 24 h" height={100} color={SERIES[0]} unit=" m" points={tide.series.map((x: any) => ({ x: x.t, y: x.m }))} /> : <p className="muted">Live tide unavailable right now{tide?.error ? ` (${tide.error})` : ''}.</p>}
+            <p className="muted ct-cap">Tide now {tide?.now_m ?? '—'} m · next 2 h max {tide?.next2h_max_m ?? '—'} m. {tide?.attribution ?? ''}</p>
+            <ol className="ct-list">
+              {(pulse?.alerts ?? []).slice(0, 8).map((a: any) => (
+                <li key={a.event_id}><span className={`dot ${a.event_type.endsWith('cleared') ? 's-ok' : 's-alert'}`} /><div>
+                  <b>{a.event_type === 'flood.risk' ? `Flood risk: ${a.payload.name}` : a.event_type === 'flood.risk_cleared' ? `Cleared: ${a.payload.name}` : a.event_type === 'security.alert' ? `Cargo Shield: ${a.payload.code?.replaceAll('_', ' ').toLowerCase()} · ${a.payload.vehicle_id}` : a.event_type === 'welfare.heat' ? `Heat & air: cool-down suggested · ${a.payload.vehicle_id}` : `Break suggested · ${a.payload.vehicle_id}`}</b>
+                  <small>{a.payload.components ? `F ${a.payload.components.F} = rain ${a.payload.components.rain} · tide ${a.payload.components.tide} · probes ${a.payload.components.probe} (${a.payload.probes} vans)` : a.payload.advice ?? a.payload.note ?? ''}</small></div></li>
+              ))}
+              {!pulse?.alerts?.length && <li className="muted">No city risk open. Opens when heavy rain meets a high tide, before the water arrives.</li>}
+            </ol>
           </div>
 
           <div className="ct-sec">
