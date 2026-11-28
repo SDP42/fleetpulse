@@ -48,6 +48,7 @@ class Simulator:
         self.paused = False
         self.speed = settings.sim_speed
         self.processor = Processor()
+        self.processor.meter.runtime = "in-process"  # honest label: same code, running inside the API process
         self.finished = False
         self.pending: list[dict[str, Any]] = []
         from .integrations.sandbox import STORE  # a new run starts a clean partner world
@@ -100,8 +101,14 @@ class Simulator:
             if stale:
                 for out_topic, _key, out in outs:
                     await projector.project(self.run_id, out_topic, out)
+                pm = self.processor.metrics_due()
+                if pm:
+                    await projector.project(self.run_id, pm[0], pm[2])
             return
         outs = self.processor.handle(ev)
+        pm = self.processor.metrics_due()
+        if pm:
+            outs.append(pm)
         t1 = time.perf_counter()
         for out_topic, _key, out in outs:
             await projector.project(self.run_id, out_topic, out)

@@ -31,7 +31,16 @@ def health():
     if settings.mode == "kafka":
         from ..kafka_bridge import bridge
         kafka = {"prefix": settings.kafka_prefix, **bridge.stats}
-    return {"live": True, "ready": True, "sim": sim.status(), "ws_clients": len(hub.clients), "kafka": kafka}
+    from ..pipeline_status import status
+    return {"live": True, "ready": True, "sim": sim.status(), "ws_clients": len(hub.clients), "kafka": kafka,
+            "pipeline": status()}
+
+
+@router.get("/pipeline/live")
+def pipeline_live():
+    """Latest transform-reported stage metrics, per-topic end offsets and consumer-group lag (read-only)."""
+    from ..pipeline_status import live
+    return live()
 
 
 _ml_cache: dict[tuple, dict] = {}

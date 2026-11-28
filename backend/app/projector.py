@@ -81,7 +81,25 @@ def _ml_emit(run_id: str, trip: dict[str, Any]) -> None:
         pass
 
 
+pipeline: dict[str, Any] = {"latest": None, "by_runtime": {}, "received_at": {}}
+
+
+async def _project_metrics(run_id: str, topic: str, ev: dict[str, Any]) -> None:
+    """pipeline.metrics comes from the transform (stage counts, p95); keep the latest per runtime and stream it."""
+    import time
+    rt = ev.get("payload", {}).get("runtime", "?")
+    pipeline["latest"] = ev
+    pipeline["by_runtime"][rt] = ev
+    pipeline["received_at"][rt] = time.time()
+    with SessionLocal() as s:
+        if _log(s, run_id, topic, ev):
+            s.commit()
+    await hub.publish("pipeline", ev)
+
+
 async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
+    if ev.get("event_type") == "pipeline.metrics":
+        return await _project_metrics(run_id, topic, ev)
     kind = TOPIC_KIND.get(topic, topic)
     change = None
     if str(ev.get("event_type", "")).startswith("city."):
