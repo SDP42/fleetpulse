@@ -47,6 +47,15 @@ let ws: WebSocket | null = null
 let cursor: number | null = null
 let backoff = 500
 
+// Every raw stream message, for views that animate individual events (X-Ray, Theatre).
+const rawSubs = new Set<(m: Msg) => void>()
+export function onLive(fn: (m: Msg) => void) {
+  if (!ws) connect()
+  rawSubs.add(fn)
+  return () => { rawSubs.delete(fn) }
+}
+export type LiveMsg = Msg
+
 function emit(next: Partial<LiveState>) {
   state = { ...state, ...next }
   subs.forEach((f) => f())
@@ -66,6 +75,7 @@ function connect() {
   ws.onmessage = (e) => {
     const m: Msg = JSON.parse(e.data)
     cursor = m.cursor ?? cursor
+    rawSubs.forEach((f) => f(m))
     const counts = { ...state.counts, [m.type]: (state.counts[m.type] || 0) + 1 }
     const feed = ['input', 'alert', 'automation', 'change', 'command', 'broadcast'].includes(m.type)
       ? [m, ...state.feed].slice(0, 60) : state.feed

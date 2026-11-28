@@ -2,7 +2,8 @@ import { ChevronDown, Activity, BarChart3, Crosshair, Battery, Building2, Layout
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Assistant } from './Assistant'
-import { useLive, usePoll } from './api'
+import { onLive, useLive, usePoll } from './api'
+import { pushToast, ToastStack } from './kit'
 import './theme.css'
 
 export const PERSONAS = [
@@ -70,6 +71,17 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
   const current = PERSONAS.find((p) => p.to === path)
   const role = ({ '/command': 'supervisor', '/ops': 'dispatcher', '/driver': 'driver', '/track': 'customer', '/fleet': 'fleet', '/energy': 'energy', '/safety': 'safety', '/city': 'city', '/yard': 'yard', '/insights': 'insights' } as Record<string, string>)[path]
   const { data: health } = usePoll<any>('/api/health', 4000)
+  useEffect(() => {
+    let last = 0
+    return onLive((m) => {
+      if (m.type !== 'change' || Date.now() - last < 4000) return
+      const d = m.data, dr = (d.risk_to ?? 0) - (d.risk_from ?? 0)
+      if (Math.abs(dr) < 8) return
+      last = Date.now()
+      const top = d.contributions?.[0]
+      pushToast(`Recomputed ${d.trip_id}: ${dr > 0 ? '+' : ''}${Math.round(dr)} pts${top ? ` · ${top.name.toLowerCase()}` : ''}`, dr > 0 ? 'var(--warn)' : 'var(--live)')
+    })
+  }, [])
   const stale = live.connected && live.lastAt && Date.now() - live.lastAt > 8000
   return (
     <div className={`fp t-${theme}`}>
@@ -88,6 +100,7 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
         </span>
       </header>
       {children}
+      <ToastStack />
       {role && <Assistant key={role} role={role} />}
     </div>
   )

@@ -1,0 +1,50 @@
+/* v2 kit — tokens live in theme.css (.fp) */
+.glass { background: var(--glass); backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); border-radius: var(--radius-l); box-shadow: var(--elev-2); overflow: hidden; }
+.t-field .glass { background: color-mix(in srgb, var(--panel) 88%, transparent); }
+.glass-h { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.glass-t { display: inline-flex; align-items: center; gap: 6px; margin: 0; font: 650 13px var(--sans); color: var(--ink); background: none; border: 0; padding: 0; cursor: default; }
+button.glass-t { cursor: pointer; }
+.glass-t .rot { transform: rotate(-90deg); }
+.glass-t svg { transition: transform .18s var(--ease-std); }
+.glass-h > :last-child:not(.glass-t) { margin-left: auto; }
+.glass-b { padding: 12px 14px; }
+
+.tick { font-variant-numeric: tabular-nums; }
+.kpi { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--radius-m); background: var(--panel); border: 1px solid var(--line); color: inherit; text-decoration: none; min-width: 0; }
+a.kpi:hover { border-color: color-mix(in srgb, var(--sel) 40%, var(--line)); }
+.kpi small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-v { font: var(--t-kpi); color: var(--ink); font-variant-numeric: tabular-nums; }
+.kpi-v em { font: 600 13px var(--sans); color: var(--muted); font-style: normal; margin-left: 4px; }
+.kpi-f { display: flex; align-items: center; gap: 8px; min-height: 16px; }
+.delta { font: 600 11px var(--mono); }
+.delta.up { color: var(--warn); }
+.delta.down { color: var(--live); }
+
+.risk-badge { --b: var(--live); display: inline-flex; align-items: center; gap: 3px; min-width: 40px; justify-content: center; padding: 3px 8px; border-radius: 8px;
+  background: color-mix(in srgb, var(--b) 16%, transparent); color: var(--b); border: 1px solid color-mix(in srgb, var(--b) 40%, transparent); font: 700 15px var(--mono); }
+.risk-badge i { font-style: normal; font-size: 12px; }
+
+.factors { display: grid; gap: 7px; }
+.factor { display: grid; grid-template-columns: 92px 1fr 52px; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.fbar { height: 7px; border-radius: 4px; background: var(--panel-2); overflow: hidden; }
+.fbar i { display: block; height: 100%; border-radius: 4px; }
+.factor em { font: 600 12px var(--mono); color: var(--ink); text-align: right; font-style: normal; }
+
+.ev-chip { --c: var(--condense); display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 99px; font: 600 11px var(--mono);
+  color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); text-decoration: none; white-space: nowrap; }
+.ev-chip:hover { background: color-mix(in srgb, var(--c) 22%, transparent); }
+.cdn-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 6px; font: 600 10.5px var(--sans); letter-spacing: .02em;
+  color: var(--condense); background: color-mix(in srgb, var(--condense) 12%, transparent); border: 1px solid color-mix(in srgb, var(--condense) 30%, transparent); white-space: nowrap; }
+
+.ribbon { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font: 700 10.5px var(--sans); letter-spacing: .08em; white-space: nowrap; }
+.ribbon span { font-weight: 600; letter-spacing: .02em; }
+.r-live { color: var(--live); background: color-mix(in srgb, var(--live) 12%, transparent); }
+.r-stale { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.r-unknown { color: var(--muted); background: var(--panel-2); }
+.r-simulated { color: #c0a6ff; background: var(--sim); border: 1px dashed color-mix(in srgb, #c0a6ff 45%, transparent); }
+.r-sandbox { color: #7a5c00; background: repeating-linear-gradient(135deg, #ffe58f, #ffe58f 8px, #ffd666 8px, #ffd666 16px); }
+
+.toast-stack { position: fixed; left: 16px; bottom: 16px; z-index: 60; display: grid; gap: 8px; max-width: min(380px, calc(100vw - 32px)); pointer-events: none; }
+.toast2 { --c: var(--condense); padding: 10px 14px; border-radius: var(--radius-m); background: var(--glass); backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line)); box-shadow: var(--elev-2); color: var(--ink); font-size: 13px; }
