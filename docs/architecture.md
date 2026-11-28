@@ -1,23 +1,32 @@
 # FleetPulse architecture
 
 ```
- ┌────────────────────┐    ┌──────────────────────────┐    ┌────────────────────────────────────┐
- │ generator/ (seeded │    │  Condense-managed Kafka  │    │  Condense workspace                │
- │ synthetic fleet)   ├───►│  P.raw.vehicle.v1        ├───►│  fleetpulse-processor (custom app) │
- │ GPS · CAN health · │    │  P.raw.ops.v1            │    │  A ingest  → B validate/normalize  │
- │ EV · plans · bays  │    │  P.raw.infra.v1          │    │  C enrich  → D window/correlate    │
- │ chargers · roads   │    └──────────────────────────┘    │  E risk/ETA/constraints → F route  │
- └────────────────────┘                                    └───────────────┬────────────────────┘
-          ▲                                                                │
-          │ dispatcher actions (outbox → P.raw.ops.v1)                     ▼
- ┌────────┴──────────────────────────────────────┐        ┌──────────────────────────┐
- │ backend/ FastAPI                              │◄───────┤ P.state.v1  P.alerts.v1  │
- │ consumer → SQL projections (event_log, trip,  │        │ P.rejected.v1            │
- │ cases, audit) → REST + WebSocket /changes     │        └──────────────────────────┘
- │ AI: anomaly ML, ETA model, RAG copilot, agent │
- └────────┬──────────────────────────────────────┘
-          ▼
-   frontend/ dispatcher UI (map, trip, disruption desk, energy, safety)
+ SOURCES                         CONDENSE-MANAGED KAFKA (prefix outliers_, 9 of 10 topics)     CONDENSE WORKSPACE
+ ┌──────────────────────────┐    ┌─────────────────────────┐                                   ┌──────────────────────────────────────┐
+ │ generator (41 vans, S1)  ├───►│ raw.vehicle.v1          ├──────────────────────────────────►│ fleetpulse-processor (custom app)    │
+ │ driver app · customer    ├───►│ raw.ops.v1   ◄──────────┼── partner.<party>.<verb> replies  │  A ingest → B validate (+partner.*)  │
+ │ Scenario Lab · ⌘K        │    │ raw.infra.v1            │                                   │  C enrich → D window/correlate       │
+ │ Open-Meteo (live, 3 min) ├───►│ raw.context.v1          │                                   │  E risk · constraints · partner facts│
+ └──────────────────────────┘    └─────────────────────────┘                                   │  F route: state · alerts · rejected  │
+                                                                                                │    + partner.request fan-out         │
+                                 ┌─────────────────────────┐◄──────────────────────────────────┤    + pipeline.metrics every 5 s      │
+                                 │ state.v1 (trip.state,   │                                   └──────────────────────────────────────┘
+                                 │   pipeline.metrics)     │
+                                 │ alerts.v1 · rejected.v1 │
+                                 │ workflow.v1 (partner.   │──► outliers_clone-voltgrid-v1 … clone-eway-v1  (7 consumer groups)
+                                 │   request, automation)  │
+                                 │ ml.v1                   │
+                                 └───────────┬─────────────┘
+                                             │ outliers_app-state-v1 (direct-assign at live end)
+                                             ▼
+ ┌────────────────────────────────────────────────────────────┐      ┌───────────────────────────────────────────────┐
+ │ backend/ FastAPI: projector → SQL (event_log, projections, │─────►│ landing/ React apps                           │
+ │ clone boards, ledger) · REST · WebSocket /api/ws/changes   │      │ /hub (three.js Condense core) /ops /command   │
+ │ pipeline status + /api/pipeline/live (offsets, group lag)  │      │ /city /energy (deck.gl City Twin, 3D OSM)     │
+ │ AI: copilot (Claude, read-only tools), ML second opinion   │      │ /theatre /xray /c/<clone> /driver /track …    │
+ │ failover: same processor code in-process when no output    │      └───────────────────────────────────────────────┘
+ └────────────────────────────────────────────────────────────┘
+ External (free, licensed): Open-Meteo (CC BY 4.0) · OSRM + OpenStreetMap/Overpass + OpenFreeMap tiles (ODbL) · GDELT · Claude API (optional)
 ```
 
 ## Principles
@@ -57,3 +66,26 @@ Verified end to end on 28 Nov 2026: 607 events produced, 307 processed, 261 outp
 
 Input arrives through Kafka topics directly (generator is an external producer), so no input
 connector is strictly required. Planned total ≤ 4; never exceed 10.
+
+
+## v2: what Condense decides and who consumes it
+
+**New event types, no new topics** (team budget: 9 of 10 topics, 1 kept spare):
+
+| Event type | Topic | Producer | Purpose |
+|---|---|---|---|
+| `pipeline.metrics` | state.v1 (key `pipeline`) | transform, every 5 s | per-stage counts, p50/p95, rejects by reason, runtime → status pill, X-Ray, hub core |
+| `partner.request` | workflow.v1 | transform stage F | who must hear about a trip state (party = cpo, dealer, insurer, shipper, chat, city, eway) |
+| `partner.<party>.<verb>` | raw.ops.v1 | sandbox clones | replies that stage E applies (slot confirmed/rejected, van booked, road closed, safe-drop, …) |
+
+**Consumer groups** (all prefixed `outliers_`):
+
+| Group | Reads | Notes |
+|---|---|---|
+| `processor-v1` | raw.* | the transform; must have ≥1 member for "Condense · live" |
+| `app-state-v1` | state, alerts, rejected, workflow (partner.request only) | backend projector, direct-assigned at the live end |
+| `clone-voltgrid-v1` … `clone-eway-v1` (7) | workflow.v1 | one per partner clone, each keeps only its party |
+
+**Status honesty.** The header pill reads `Condense · live` only when transform output arrived ≤ 10 s ago *and* the transform
+reports `runtime=condense`; otherwise `Kafka · live`, `degraded` or `Local failover`, each with its measured reason
+(see [features/pipeline-status.md](features/pipeline-status.md)).
