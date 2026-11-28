@@ -100,6 +100,8 @@ class Simulator:
                 self.finished = True
             if int(self.sim_t / tick) % 4 == 0:
                 await hub.publish("sim", self.status())
+                from .automation import engine as automation
+                await automation.tick()
 
 
 sim = Simulator()
