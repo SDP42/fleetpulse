@@ -26,3 +26,8 @@ dist/
 backend/app/ml/artifacts/*.joblib
 *.db-shm
 *.db-wal
+
+# local tool installs (impeccable skills/hooks)
+.claude/settings.local.json
+.claude/skills/
+.claude/agents/
