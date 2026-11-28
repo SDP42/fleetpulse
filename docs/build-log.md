@@ -61,3 +61,19 @@ disclosed static frontend.
 ## 10:32 – · Open data and documentation
 - OpenStreetMap charging-station fetcher (ODbL) with Overpass backoff; nearest-public-charger lookup.
 - This documentation set.
+
+## 10:33 – 10:50 · Documentation, integrations, automation UI
+- Documentation set: index, build log, 11 ADRs, 21 feature explainers, generated API reference, data &
+  licenses, testing, AI disclosure.
+- Integrations: live Open-Meteo weather and OSRM routing (real, free, licensed); partner sandbox clones
+  modelled on OCPI 2.2.1, the NIC e-way bill Part-B update, FNOL intake, dealer booking, messaging, yard
+  and city inboxes; automation now performs real HTTP calls to them and records responses; open exports
+  (GeoJSON, ICS calendar, Prometheus `/metrics`, Slack/Discord-compatible webhook).
+- Automation Center in the control room: decisions by tier, undo countdowns, approve/reject/undo,
+  policy table, integration registry.
+- Bugs found and fixed: hazard broadcast never triggered (checked the wrong field); Prometheus route
+  collided with JSON metrics; stale sandbox holds across runs; uvicorn `--reload` watched `.venv` and
+  restarted the server in a loop after a dependency install (reload now limited to source folders);
+  Overpass query broken by whitespace stripping (8 OSM stations fetched after the fix).
+- GitHub language bar stuck on its first analysis (`size: 0` from the API) — added `.gitattributes`
+  hints and toggled the default branch; waiting on GitHub's background re-index.
