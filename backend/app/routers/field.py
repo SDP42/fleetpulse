@@ -159,6 +159,9 @@ def driver_view(vehicle_id: str):
                 "remaining_km": trip["remaining_km"], "reasons": trip["reason_codes"]},
             "battery": {"soc_pct": (st.get("ev") or {}).get("soc_pct"), "temp_c": (st.get("ev") or {}).get("battery_temp_c")},
             "hazards_on_route": hazards, "handoffs": handoffs,
+            "new_jobs": [{"at": e["at"], "place": e["payload"].get("place"), "lat": e["payload"].get("lat"),
+                          "lon": e["payload"].get("lon"), "window": e["payload"].get("window"), "from": e["actor"]}
+                         for e in ledger.entries(sim.run_id, 200) if e["kind"] == "dispatch.assign" and e["ref"] == vid][:3],
             "messages": [{"at": e["at"], "from": e["actor"], "text": e["payload"].get("message")}
                          for e in ledger.entries(sim.run_id, 200) if e["kind"] == "command.broadcast"
                          and e["payload"].get("audience") == "drivers"][:3],
@@ -201,3 +204,31 @@ def driver_report(vehicle_id: str, body: DriverReport):
                   actor=f"driver:{vid}")
     return {"accepted": True, "event_id": eid, "entered_pipeline_as": ev["event_type"],
             "note": "One report counts as one probe; independent confirmations raise confidence."}
+
+
+class VoiceIn(BaseModel):
+    text: str
+    lang: str = "en-IN"
+
+
+@router.post("/driver/{vehicle_id}/voice")
+async def driver_voice(vehicle_id: str, body: VoiceIn):
+    """Hands-free report: transcript → intent → stream evidence and/or a Command issue; reply is spoken back."""
+    from ..features import voice
+    from ..hub import hub
+    from ..kafka_bridge import emit
+    vid = vehicle_id.upper()
+    c = voice.classify(body.text[:400])
+    routed = None
+    if c["intent"] in voice.STREAM_KINDS:
+        try:
+            routed = driver_report(vid, DriverReport(kind=c["intent"], note=f"voice: {body.text[:160]}"))
+        except HTTPException as e:
+            routed = {"accepted": False, "detail": e.detail}
+    ev = {"event_type": "driver.voice", "run_id": sim.run_id, "vehicle_id": vid, "transcript": body.text[:400],
+          "lang": body.lang, **c, "routed": routed, "at": datetime.now(timezone.utc).isoformat()}
+    if c["intent"] != "unknown":
+        ledger.append(sim.run_id, "driver.voice", vid, ev, actor=f"driver:{vid}")
+        emit("workflow.v1", f"voice:{vid}", ev)
+        await hub.publish("command", ev)
+    return {**c, "reply": voice.REPLIES[c["intent"]], "routed": routed}

@@ -1,8 +1,10 @@
-import { AlertOctagon, BatteryMedium, CloudRain, Construction, CornerUpRight, Navigation, ParkingSquare, Repeat, Wrench } from 'lucide-react'
+import { Megaphone, Mic, PackagePlus, AlertOctagon, BatteryMedium, CloudRain, Construction, CornerUpRight, Navigation, ParkingSquare, Repeat, Wrench } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MapView, type Line, type Point } from '../MapView'
 import { Shell } from '../Shell'
 import { get, post, usePoll } from '../api'
+import { CaseThread } from '../CaseThread'
+import { canListen, listen, say } from '../speech'
 import './driver.css'
 
 const REPORTS = [
@@ -32,6 +34,41 @@ function HoldButton({ label, icon: Icon, onDone }: { label: string; icon: any; o
       <span className="hold-fill" style={{ transform: `scaleX(${p})` }} />
       <Icon size={20} /><span>{label}</span>
     </button>
+  )
+}
+
+function VoiceReport({ vid, onToast }: { vid: string; onToast: (s: string) => void }) {
+  const [state, setState] = useState<'idle' | 'listening' | 'sending'>('idle')
+  const [heard, setHeard] = useState('')
+  const [reply, setReply] = useState<any | null>(null)
+  const [typed, setTyped] = useState('')
+  async function send(text: string) {
+    if (!text.trim()) return
+    setState('sending')
+    try {
+      const r: any = await post(`/api/driver/${vid}/voice`, { text, lang: 'en-IN' })
+      setReply(r); say(r.reply)
+      if (r.intent !== 'unknown') onToast(`${r.label} sent to dispatch`)
+    } catch { onToast('Could not send — will retry when the signal returns') } finally { setState('idle') }
+  }
+  async function talk() {
+    setReply(null); setHeard(''); setState('listening')
+    try { const t = await listen('en-IN', setHeard); await send(t) } catch (e: any) { onToast(e.message); setState('idle') }
+  }
+  return (
+    <div className="voice">
+      <button className={`voice-btn ${state}`} onClick={talk} disabled={state !== 'idle' || !canListen()} aria-label="Speak a report to dispatch">
+        <Mic size={26} /><span>{state === 'listening' ? 'Listening… say what happened' : state === 'sending' ? 'Sending…' : 'Tap and speak a report'}</span>
+      </button>
+      {!canListen() && <form className="voice-type" onSubmit={(e) => { e.preventDefault(); send(typed); setTyped('') }}><input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Voice not supported here — type: e.g. tyre puncture near Sion" aria-label="Report text" /><button className="btn">Send</button></form>}
+      {(heard || reply) && (
+        <div className="voice-out">
+          {heard && <p>“{heard}”</p>}
+          {reply && <><b>{reply.intent === 'unknown' ? 'Not understood' : `${reply.label} · ${Math.round(reply.confidence * 100)}%`}</b><small>{reply.reply}</small></>}
+        </div>
+      )}
+      <small className="voice-hint">English, Hindi or Hinglish — “road band hai”, “paani bhar gaya”, “customer phone nahi utha raha”, “puncture”.</small>
+    </div>
   )
 }
 
@@ -78,7 +115,7 @@ export default function Driver() {
           <MapView theme="street" vans={van ? [{ ...van, tone: '' }] : []} lines={lines} points={points} selected={vid} follow={vid} zoom={14} pitch={45} fit={best?.geometry} />
           <label className="drv-who">
             <span className="sr">Vehicle</span>
-            <select value={vid} onChange={(e) => setVid(e.target.value)}>{['EV-07', 'EV-02', 'EV-03', 'EV-05', 'V-03'].map((v) => <option key={v}>{v}</option>)}</select>
+            <select value={vid} onChange={(e) => setVid(e.target.value)}>{(live?.vehicles ?? [{ vehicle_id: vid }]).map((v: any) => <option key={v.vehicle_id}>{v.vehicle_id}</option>)}</select>
           </label>
           {van && <div className="drv-speed"><b>{Math.round(van.speed_kph ?? 0)}</b><small>km/h</small></div>}
         </section>
@@ -87,6 +124,13 @@ export default function Driver() {
           <div className="grab" aria-hidden />
           {me?.handoffs?.map((h: any) => (
             <div key={h.trip_id} className="drv-card handoff"><Repeat size={18} /><div><b>{h.role === 'hand over the load' ? `Hand over ${h.trip_id} to ${h.to}` : `Pick up ${h.trip_id} from ${h.from}`}</b><small>Dispatch approved this handoff</small></div></div>
+          ))}
+          {me?.new_jobs?.map((j: any, k: number) => (
+            <div key={k} className="drv-card job"><PackagePlus size={18} /><div><b>New job: {j.place}{j.window ? ` · ${j.window}` : ''}</b><small>Assigned by {j.from} — accept on arrival at the hub</small></div>
+              <a className="btn" href={`https://www.google.com/maps/dir/?api=1&destination=${j.lat},${j.lon}&travelmode=driving&dir_action=navigate`} target="_blank" rel="noreferrer">Go</a></div>
+          ))}
+          {me?.messages?.map((m: any, k: number) => (
+            <div key={`m${k}`} className="drv-card msg"><Megaphone size={18} /><div><b>{m.text}</b><small>from {m.from}</small></div></div>
           ))}
           {me?.hazards_on_route?.length ? <div className="drv-card warn"><AlertOctagon size={18} /><div><b>Flooding on your route</b><small>{me.hazards_on_route.join(', ')} — follow the blue route</small></div></div> : null}
 
@@ -117,8 +161,10 @@ export default function Driver() {
 
           {me?.battery?.soc_pct != null && <div className="drv-batt"><BatteryMedium size={18} /><span>Battery {me.battery.soc_pct}%</span><span className={me.battery.temp_c >= 45 ? 'late' : ''}>{me.battery.temp_c} °C</span></div>}
 
-          <h2 className="drv-h">Report a problem <small>hold to send · only when stopped</small></h2>
+          <h2 className="drv-h">Report a problem <small>speak hands-free, or hold a button when stopped</small></h2>
+          <VoiceReport vid={vid} onToast={(t) => { setToast(t); setTimeout(() => setToast(null), 3500) }} />
           <div className="drv-reports">{REPORTS.map((r) => <HoldButton key={r.kind} label={r.label} icon={r.icon} onDone={() => report(r.kind, r.label)} />)}</div>
+          {a && <><h2 className="drv-h">What dispatch decided <small>same story the dispatcher and customer see</small></h2><CaseThread tripId={a.trip_id} viewer="driver" compact limit={5} /></>}
           <p className="drv-foot">{route?.attribution} · times IST (simulated clock)</p>
         </section>
         {toast && <div className="drv-toast" role="status">{toast}</div>}

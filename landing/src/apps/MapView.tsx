@@ -4,7 +4,7 @@ import type { LngLatBoundsLike, Map as MLMap } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 
 maplibregl.setWorkerUrl(workerUrl)
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export type Van = { vehicle_id: string; lat: number; lon: number; heading: number | null; tone?: string; speed_kph?: number }
 export type Line = { id: string; coords: [number, number][]; color: string; width?: number; dashed?: boolean; opacity?: number }
@@ -66,16 +66,19 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
   const markers = useRef(new Map<string, maplibregl.Marker>())
   const pins = useRef(new Map<string, maplibregl.Marker>())
   const pending = useRef<() => void>(() => {})
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const m = new maplibregl.Map({ container: el.current!, style: STYLES[theme], center, zoom, pitch, attributionControl: { compact: true } })
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
     if (theme === 'dark') m.once('style.load', () => applyDark(m))
     m.on('load', () => {
+      setLoading(false)
       ready.current = true
       pending.current()
     })
     map.current = m
+    if (import.meta.env.DEV) (window as any).__fpMap = m
     return () => {
       m.remove()
       map.current = null
@@ -174,5 +177,5 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
     else m.once('load', go)
   }, [JSON.stringify(fit?.[0]), JSON.stringify(fit?.at(-1)), fit?.length])
 
-  return <div ref={el} className={`map map-${theme}`} />
+  return <div ref={el} className={`map map-${theme}`}>{loading && <div className="map-loading" role="status"><span className="skel" />Loading live map…</div>}</div>
 }

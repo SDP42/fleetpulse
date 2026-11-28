@@ -26,11 +26,30 @@ Keep answers short: a one-line verdict, then at most five bullets.
 {T.SCHEMA}"""
 
 
+ROLES: dict[str, dict] = {
+    "dispatcher": {"who": "the delivery dispatcher", "scope": "at-risk deliveries, recovery options, approvals"},
+    "supervisor": {"who": "the operations supervisor in the Command center", "scope": "every open issue across domains, what to do first"},
+    "driver": {"who": "a van driver (answers must be short, spoken-friendly, safety first; never ask them to read while driving)",
+               "scope": "their own next stop, route hazards, battery, handoffs — nothing about other drivers"},
+    "customer": {"who": "an end customer waiting for a parcel",
+                 "scope": "only their delivery window and options; never reveal driver identity, plates, exact positions or internal risk"},
+    "fleet": {"who": "the fleet maintenance manager", "scope": "vehicle health, time-to-failure, anomalies, warranty and service"},
+    "energy": {"who": "the EV charging planner", "scope": "battery at arrival, free EVs, chargers, overnight charging cost and carbon"},
+    "safety": {"who": "the safety reviewer", "scope": "driving events in context, fair scores, coaching — never punitive conclusions"},
+    "city": {"who": "a city traffic control room", "scope": "crowd-sensed flooding, live weather and air quality, hotspots"},
+}
+
+
+def _role_system(role: str) -> str:
+    r = ROLES.get(role, ROLES["dispatcher"])
+    return SYSTEM + f"\n\nYou are speaking with {r['who']}. Stay within: {r['scope']}. Decline politely outside it."
+
+
 def _has_credentials() -> bool:
     return bool(settings.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
 
-def _claude(question: str, history: list[dict]) -> dict[str, Any]:
+def _claude(question: str, history: list[dict], role: str = "dispatcher") -> dict[str, Any]:
     import anthropic
     from anthropic import beta_tool
 
@@ -108,7 +127,7 @@ def _claude(question: str, history: list[dict]) -> dict[str, Any]:
     runner = client.beta.messages.tool_runner(
         model=settings.anthropic_model,
         max_tokens=16000,
-        system=SYSTEM,
+        system=_role_system(role),
         tools=[run_sql, fleet_overview, trip_details, search_playbook, what_if, evidence_pack, vehicle_health,
                public_chargers],
         messages=messages,
@@ -151,9 +170,10 @@ def _offline(question: str) -> dict[str, Any]:
 
     trips = [_norm(t) for t in _ids(question, "TR")]
     if not trips and _ids(question, "DL"):
-        dl = {"DL-17": "TR-09", "DL-19": "TR-11", "DL-23": "TR-14"}
+        from fleetpulse_processor.reference import TRIPS as _T
+        dl = {v["delivery_id"]: k for k, v in _T.items()}
         trips = [dl.get(_norm(d), "TR-09") for d in _ids(question, "DL")]
-    vehicles = [_norm(v) for v in re.findall(r"\b(?:EV|V)-?\d+\b", question, re.I)]
+    vehicles = [_norm(v) for v in re.findall(r"\b(?:EV|V|DV|CG)-?\d+\b", question, re.I)]
     lines: list[str] = []
     cites: list[dict] = []
 
@@ -223,13 +243,76 @@ def _offline(question: str) -> dict[str, Any]:
     return {"answer": "\n".join(lines), "trace": trace, "engine": "offline-planner (no LLM credentials)"}
 
 
-def ask(question: str, history: list[dict] | None = None) -> dict[str, Any]:
+def _role_offline(question: str, role: str) -> dict[str, Any] | None:
+    """Deterministic role-scoped answers from live state when no LLM is configured."""
+    from ..simulator import sim
+    q = question.lower()
+    vid = next(iter(re.findall(r"\b(?:EV|V|DV|CG)-?\d+\b", question, re.I)), None)
+    vid = _norm(vid) if vid else None
+    lines: list[str] = []
+    if role == "driver":
+        from ..routers.field import driver_view
+        d = driver_view(vid or "EV-07")
+        a = d["assignment"]
+        if a:
+            lines.append(f"Next stop {a['customer']} ({a['bay']}), ETA {a['eta']} — due {a['due']}" + (f", about {a['late_min']} min late." if a["late_min"] > 0 else ", on time."))
+        else:
+            lines.append("No active delivery right now.")
+        if d["battery"]["soc_pct"] is not None:
+            lines.append(f"Battery {d['battery']['soc_pct']:.0f}%.")
+        if d["hazards_on_route"]:
+            lines.append("Hazard ahead: " + ", ".join(d["hazards_on_route"]) + ". Take the suggested detour.")
+        for h in d["handoffs"]:
+            lines.append(f"Handoff: {h['role']} ({h['from']} → {h['to']}).")
+        for j in d.get("new_jobs", []):
+            lines.append(f"New job from dispatch: {j['place']} {j.get('window') or ''}.")
+        lines.append("Stay safe — speak a report any time, no need to type.")
+        return {"answer": " ".join(lines), "trace": [{"tool": "driver_view", "input": {"vehicle_id": d["vehicle_id"]}}], "engine": "role:driver offline"}
+    if role == "customer":
+        return {"answer": "I can help with your delivery window and options. Open your tracking link to see the live window, "
+                          "pick a new slot, or choose where we leave the parcel. For privacy I can't share driver or vehicle details.",
+                "trace": [], "engine": "role:customer offline"}
+    if role == "fleet":
+        from ..db import SessionLocal
+        from ..features import maintenance
+        with SessionLocal() as db:
+            prog = maintenance.prognosis(db, sim.run_id)
+        bad = sorted([p for p in prog if (p.get("temperature") or {}).get("minutes_to_critical") is not None],
+                     key=lambda p: p["temperature"]["minutes_to_critical"])[:5]
+        lines.append(f"{sum(p['recommended_action'] == 'pull from service now' for p in prog)} of {len(prog)} vans should be pulled now.")
+        lines += [f"- {p['vehicle_id']}: {p['temperature']['signal']} {p['temperature']['current']:.0f}, critical in ~{p['temperature']['minutes_to_critical']:.0f} min → {p['recommended_action']}" for p in bad]
+        return {"answer": "\n".join(lines), "trace": [{"tool": "maintenance.prognosis", "input": {}}], "engine": "role:fleet offline"}
+    if role == "energy":
+        from ..routers.ops import free_evs
+        low = [t for t in sim.processor.trips.values() if t.get("vehicle_id", "").startswith("EV")]
+        f = free_evs(19.0596, 72.8295, 8.0)
+        free = [v for v in f["vehicles"] if v["available"]]
+        lines.append(f"{len(free)} electric vans are free right now; nearest to Bandra: " + ", ".join(f"{v['vehicle_id']} ({v['soc_pct']:.0f}%)" for v in free[:3]) + ".")
+        lines.append(f"{len(low)} EV deliveries active. Open Energy for arrival battery vs reserve and the overnight plan.")
+        return {"answer": "\n".join(lines), "trace": [{"tool": "free_evs", "input": {}}], "engine": "role:energy offline"}
+    if role == "city":
+        hz = sim.processor.hazards.active
+        wx = (getattr(sim.processor, "context", {}) or {}).get("weather") or {}
+        lines.append(f"{len(hz)} crowd-sensed flooding hotspot(s) active" + (": " + ", ".join(h.get("name", k) for k, h in hz.items()) if hz else "") + ".")
+        if wx:
+            lines.append(f"Live: {wx.get('temperature_c')}°C (feels {wx.get('apparent_c')}°C), rain {wx.get('rain_mm_h')} mm/h, US AQI {wx.get('us_aqi')} (Open-Meteo).")
+        return {"answer": "\n".join(lines), "trace": [{"tool": "hazards", "input": {}}], "engine": "role:city offline"}
+    if role == "safety":
+        evs = [(k, len(v.get("driving", []))) for k, v in sim.processor.vehicles.items() if v.get("driving")]
+        evs.sort(key=lambda x: -x[1])
+        lines.append("Driving events this run (context matters — congestion and rain explain many harsh brakes):")
+        lines += [f"- {k}: {n} events" for k, n in evs[:5]] or ["- none yet"]
+        return {"answer": "\n".join(lines), "trace": [{"tool": "driving_events", "input": {}}], "engine": "role:safety offline"}
+    return None
+
+
+def ask(question: str, history: list[dict] | None = None, role: str = "dispatcher") -> dict[str, Any]:
     if _has_credentials():
         import anthropic
         try:
-            return _claude(question, history or [])
+            return _claude(question, history or [], role)
         except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:  # auth/rate/network → visible offline fallback
-            out = _offline(question)
+            out = _role_offline(question, role) or _offline(question)
             out["engine"] += f" — Claude unavailable: {type(e).__name__}"
             return out
-    return _offline(question)
+    return _role_offline(question, role) or _offline(question)

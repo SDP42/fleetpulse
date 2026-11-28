@@ -1,6 +1,7 @@
 import { Activity, BarChart3, Crosshair, Battery, Building2, Gauge, LayoutGrid, MapPinned, Navigation, ShieldAlert, Truck, Warehouse } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
+import { Assistant } from './Assistant'
 import { useLive, usePoll } from './api'
 import './theme.css'
 
@@ -19,6 +20,8 @@ export const PERSONAS = [
 
 export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; children: ReactNode; title?: string }) {
   const live = useLive()
+  const loc = useLocation()
+  const role = ({ '/command': 'supervisor', '/ops': 'dispatcher', '/driver': 'driver', '/track': 'customer', '/fleet': 'fleet', '/energy': 'energy', '/safety': 'safety', '/city': 'city', '/yard': 'yard', '/insights': 'insights' } as Record<string, string>)['/' + loc.pathname.split('/')[1]]
   const { data: health } = usePoll<any>('/api/health', 4000)
   const stale = live.connected && live.lastAt && Date.now() - live.lastAt > 8000
   const kafka = health?.kafka
@@ -43,6 +46,7 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
         </span>
       </header>
       {children}
+      {role && <Assistant key={role} role={role} />}
     </div>
   )
 }

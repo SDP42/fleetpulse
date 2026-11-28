@@ -143,7 +143,7 @@ export default function Fleet() {
                 </button></li>
               ))}
             </ol>
-            {curPart && cur.p?.temperature && (curPart.id === 'pack' || curPart.id === 'engine') && (
+            {curPart && cur.p?.temperature?.slope_per_min != null && (curPart.id === 'pack' || curPart.id === 'engine') && (
               <p className="fl-note">Trend: {cur.p.temperature.slope_per_min > 0 ? '+' : ''}{cur.p.temperature.slope_per_min.toFixed(1)} °C/min over {cur.p.temperature.samples} samples (fit r² {cur.p.temperature.r2}). Warn {cur.p.temperature.warn} °C, critical {cur.p.temperature.crit} °C.</p>
             )}
             <div className="sec">Packets for workshop, OEM and insurer</div>

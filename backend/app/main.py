@@ -15,7 +15,7 @@ from . import ROOT
 from .config import settings
 from .db import Base, engine
 from .integrations import sandbox
-from .routers import ai, api, automation, cases, command, features, field, geo, integrations, lab, ops, quality
+from .routers import ai, api, automation, cases, city, command, features, field, geo, integrations, lab, ops, quality
 from .simulator import sim
 
 
@@ -52,6 +52,7 @@ app.include_router(ops.router)
 app.include_router(geo.router)
 app.include_router(command.router)
 app.include_router(cases.router)
+app.include_router(city.router)
 app.add_api_route("/metrics", integrations.prometheus, include_in_schema=False, response_class=PlainTextResponse)  # Prometheus scrape path
 
 # The legacy image-based control room (frontend/) is retired: /app now points at the live persona apps.

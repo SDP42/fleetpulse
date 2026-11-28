@@ -2,6 +2,7 @@
 import { ArrowRight, Bot, Check, Cpu, MapPin, Play, RotateCcw, Send, Square, Undo2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { CaseThread } from '../../CaseThread'
+import { FreeEvs } from '../../FreeEvs'
 import { MapView, type Point } from '../../MapView'
 import { bandOf, get, ist, post, usePoll } from '../../api'
 import { Ring, Spark, useHistory } from '../../ui'
@@ -119,7 +120,7 @@ export function Windows({ fleet, world }: { fleet: any; world: any }) {
 }
 
 // ------------------------------------------------------------------ dispatch: promise a window for a new order
-export function Dispatch() {
+export function Dispatch({ toast }: { toast: (s: string) => void }) {
   const [drop, setDrop] = useState<{ lat: number; lon: number }>({ lat: 19.0596, lon: 72.8295 })
   const [svc, setSvc] = useState(6)
   const { data: q, error } = usePoll<any>(`/api/ops/promise?lat=${drop.lat.toFixed(5)}&lon=${drop.lon.toFixed(5)}&service_min=${svc}`, 20000)
@@ -142,7 +143,9 @@ export function Dispatch() {
             <span>best vehicle <span className="mono">{q.best_vehicle}</span> · quoted {q.quoted_at_ist} IST</span>
           </div>
           <p className="muted" style={{ fontSize: 12.5 }}>{q.uncertainty_note}</p>
-          <div className="sec">Every vehicle considered</div>
+          <div className="sec">Assign a free EV</div>
+          <FreeEvs lat={drop.lat} lon={drop.lon} place={PRESETS.find((p) => p.lat === drop.lat)?.n ?? 'New order'} window={`${q.window_ist.from}–${q.window_ist.to}`} onToast={toast} limit={5} />
+          <div className="sec">Every committed vehicle considered</div>
           <div className="rows">
             {q.options.map((o: any) => (
               <div key={o.vehicle_id} className="row">

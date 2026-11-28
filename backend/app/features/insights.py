@@ -41,8 +41,8 @@ def _latest_before(rows: list[EventLog], et: str, when: datetime, pred=lambda p:
 
 
 # ------------------------------------------------------------------ driver fair-score
-def driver_fair_score(db: Session, run_id: str, vehicle_id: str) -> dict[str, Any]:
-    rows = _raw(db, run_id)
+def driver_fair_score(db: Session, run_id: str, vehicle_id: str, rows: list[EventLog] | None = None) -> dict[str, Any]:
+    rows = rows if rows is not None else _raw(db, run_id)
     events = [r for r in rows if r.event_type == "driving.event" and r.vehicle_id == vehicle_id]
     if not events:
         return {"vehicle_id": vehicle_id, "events": 0, "raw_score": 100, "fair_score": 100,
@@ -65,7 +65,12 @@ def driver_fair_score(db: Session, run_id: str, vehicle_id: str) -> dict[str, An
         why = [f"segment at {100 * (1 - congestion):.0f}% of baseline speed" if congestion > 0.2 else None,
                f"rain {rain['rain_mm_h']:.0f} mm/h" if rain and rain.get("rain_mm_h", 0) >= 10 else None,
                f"{len(others)} other vehicles braked here" if others else None]
+        gps = _latest_before(rows, "vehicle.gps", when, lambda x, v=vehicle_id: True) if False else None
+        for g in rows:
+            if g.event_type == "vehicle.gps" and g.vehicle_id == vehicle_id and _t(g.event_time) <= when:
+                gps = g.payload["payload"]
         details.append({"event_id": r.event_id, "time": r.event_time, "kind": p["kind"], "severity": p["severity"],
+                        "lat": (gps or {}).get("lat"), "lon": (gps or {}).get("lon"),
                         "segment_id": p.get("segment_id"), "context_discount": round(ctx, 2),
                         "context": [w for w in why if w] or ["no mitigating context"]})
     raw, fair = max(0, round(100 - raw_pen)), max(0, round(100 - fair_pen))
@@ -165,3 +170,19 @@ def surge_twin(demand_multiplier: float = 1.5, vans: int = 5, bays: int = 2, cha
             "assumptions": "Poisson orders (6/h × multiplier) over a 4-h wave, multi-drop vans, lognormal 14-min legs "
                            "slowed 25% per +1.0 demand, 5–10 min bay service, 90-min promise, 25-min top-up below 18% "
                            "charge. Common random numbers across the sweep. Synthetic planning model."}
+
+
+def safety_overview(db: Session, run_id: str) -> dict[str, Any]:
+    """Every vehicle with harsh events this run, raw vs context-fair score, and where events happened."""
+    rows = _raw(db, run_id)
+    vids = sorted({r.vehicle_id for r in rows if r.event_type == "driving.event" and r.vehicle_id})
+    drivers = [driver_fair_score(db, run_id, v, rows) for v in vids]
+    drivers.sort(key=lambda d: d["fair_score"])
+    events = [{**e, "vehicle_id": d["vehicle_id"]} for d in drivers for e in d.get("details", [])]
+    by_kind: dict[str, int] = {}
+    for e in events:
+        by_kind[e["kind"]] = by_kind.get(e["kind"], 0) + 1
+    return {"run_id": run_id, "vehicles_with_events": len(drivers), "events": len(events), "by_kind": by_kind,
+            "drivers": drivers, "points": events,
+            "principle": "Scores support coaching conversations. Context the stream already knows (congestion, rain, "
+                         "clusters) is credited back so drivers are not blamed for the city."}

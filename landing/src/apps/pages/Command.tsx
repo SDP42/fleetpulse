@@ -1,4 +1,4 @@
-import { Activity, AlertOctagon, ArrowUpRight, Battery, Bell, Building2, CheckCheck, Clock3, Cpu, Database, HeartPulse, Keyboard, Megaphone, Radio, ShieldAlert, Sparkles, Truck, Wind } from 'lucide-react'
+import { Mic, Activity, AlertOctagon, ArrowUpRight, Battery, Bell, Building2, CheckCheck, Clock3, Cpu, Database, HeartPulse, Keyboard, Megaphone, Radio, ShieldAlert, Sparkles, Truck, Wind } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapView, type Line, type Point, type Van } from '../MapView'
@@ -6,14 +6,14 @@ import { Shell } from '../Shell'
 import { ist, useLive, usePoll } from '../api'
 import { runAct, Spark, useHistory, useToast, type Act } from '../ui'
 import { CaseThread } from '../CaseThread'
-import { Automation, Copilot, DemoBar, Dispatch, Pipeline, Trips, Windows } from './command/views'
+import { Automation, DemoBar, Dispatch, Pipeline, Trips, Windows } from './command/views'
 import { useSearchParams } from 'react-router-dom'
 import './command.css'
 
 const DOMAINS: Record<string, { label: string; icon: any }> = {
   delivery: { label: 'Delivery', icon: Truck }, automation: { label: 'Automation', icon: Cpu }, health: { label: 'Vehicle health', icon: HeartPulse },
   energy: { label: 'Energy', icon: Battery }, city: { label: 'City', icon: Building2 }, safety: { label: 'Welfare & safety', icon: ShieldAlert },
-  data: { label: 'Data trust', icon: Database },
+  data: { label: 'Data trust', icon: Database }, field: { label: 'Field reports', icon: Mic },
 }
 const SEV_LABEL: Record<string, string> = { urgent: 'Urgent', high: 'High', monitor: 'Watch', info: 'FYI' }
 
@@ -36,7 +36,6 @@ export default function Command() {
   const { data: fleet } = usePoll<any>('/api/runs/current/fleet', 3000, ['trip', 'alert'])
   const [params, setParams] = useSearchParams()
   const tab = params.get('view') ?? 'map'
-  const [ask, setAsk] = useState(false)
   const { toast, node } = useToast()
   const [view, setView] = useState<'open' | 'handled' | 'all'>('open')
   const [dom, setDom] = useState<string | null>(null)
@@ -129,7 +128,7 @@ export default function Command() {
             {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setParams(k === 'map' ? {} : { view: k })}>{l}{k === 'exceptions' && data?.open ? <span className="mono">{data.open}</span> : null}</button>)}
           </div>
           <DemoBar health={health} toast={toast} />
-          <button className="btn ask" onClick={() => setAsk(true)}><Sparkles size={14} />Ask FleetPulse</button>
+          
         </nav>
 
         {tab === 'map' || tab === 'exceptions' ? <>
@@ -208,12 +207,12 @@ export default function Command() {
         </> : <div className="cmd-view">
           {tab === 'trips' && <Trips fleet={fleet} toast={toast} />}
           {tab === 'windows' && <Windows fleet={fleet} world={world} />}
-          {tab === 'dispatch' && <Dispatch />}
+          {tab === 'dispatch' && <Dispatch toast={toast} />}
           {tab === 'automation' && <Automation toast={toast} />}
           {tab === 'pipeline' && <Pipeline health={health} />}
         </div>}
       </div>
-      {ask && <Copilot onClose={() => setAsk(false)} />}
+      
       {node}
     </Shell>
   )

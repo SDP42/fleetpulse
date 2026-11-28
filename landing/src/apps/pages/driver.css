@@ -245,3 +245,18 @@
     margin: 0 auto 12px;
   }
 }
+
+.voice { display: grid; gap: 8px; margin-bottom: 12px; }
+.voice-btn { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; border-radius: 16px; border: 0; background: var(--live); color: var(--on-live); font-size: 16px; font-weight: 700; box-shadow: var(--shadow); transition: transform 0.15s var(--ease); }
+.voice-btn:active { transform: scale(0.98); }
+.voice-btn.listening { background: var(--crit); color: #fff; animation: ping-bg 1.2s infinite; }
+.voice-btn:disabled:not(.listening) { opacity: 0.6; }
+.voice-type { display: flex; gap: 6px; }
+.voice-type input { flex: 1; min-width: 0; height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 0 12px; font: inherit; }
+.voice-out { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+.voice-out p { margin: 0; font-style: italic; color: var(--muted); }
+.voice-out small { color: var(--muted); }
+.voice-hint { color: var(--faint); font-size: 12px; }
+.drv-card.job { border-color: color-mix(in srgb, var(--sel) 40%, transparent); }
+.drv-card.msg { border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.drv-card .btn { margin-left: auto; }

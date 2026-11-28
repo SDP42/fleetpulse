@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import { MapView, type Line, type Point, type Van } from '../MapView'
 import { Shell } from '../Shell'
 import { get, usePoll } from '../api'
-import { tone } from '../ui'
+import { tone, useToast } from '../ui'
+import { FreeEvs } from '../FreeEvs'
 import './energy.css'
 
 const KWH_PER_KM = 0.35 // matches the scenario energy model (vehicle.ev kwh_per_km)
@@ -27,6 +28,9 @@ export default function Energy() {
   const [sel, setSel] = useState<string | null>(null)
   const cur = evs.find((v) => v.vehicle_id === sel) ?? evs[0]
   const [routed, setRouted] = useState<any | null>(null)
+  const { toast, node } = useToast()
+  const JOBS = [{ n: 'Bandra West', lat: 19.0596, lon: 72.8295 }, { n: 'Lower Parel', lat: 18.995, lon: 72.83 }, { n: 'Ghatkopar East', lat: 19.079, lon: 72.908 }, { n: 'Thane', lat: 19.1972, lon: 72.9561 }, { n: 'Vashi', lat: 19.0771, lon: 72.9986 }]
+  const [job, setJob] = useState(JOBS[0])
   const trip = (vid: string) => fleet?.trips?.find((t: any) => t.vehicle_id === vid)
 
   const rangeKm = (v: any) => Math.max(0, (((v.soc_pct ?? 0) - 10) / 100) * PACK_KWH / KWH_PER_KM)
@@ -92,6 +96,13 @@ export default function Energy() {
         </div>
 
         <div className="card">
+          <h3><Zap size={14} />Free EV finder · new job
+            <span className="seg">{JOBS.map((j) => <button key={j.n} className={job.n === j.n ? 'on' : ''} onClick={() => setJob(j)}>{j.n}</button>)}</span>
+          </h3>
+          <FreeEvs lat={job.lat} lon={job.lon} place={job.n} onToast={toast} limit={8} />
+        </div>
+
+        <div className="card">
           <h3><Moon size={14} />Overnight plan · {plan?.window ?? ''}
             <span className="en-ctrl">
               <label>arrive <select value={arrive} onChange={(e) => setArrive(+e.target.value)}>{[16, 17, 18, 19, 20, 21].map((h) => <option key={h} value={h}>{h}:00</option>)}</select></label>
@@ -114,6 +125,7 @@ export default function Energy() {
           <small className="muted">Shaded = evening peak tariff. Plug-in-on-arrival would cost ₹{plan?.plug_in_on_arrival?.cost_rs ?? '—'}; smart plan ₹{plan?.smart?.cost_rs ?? '—'}. {plan?.assumptions}</small>
         </div>
       </div>
+      {node}
     </Shell>
   )
 }

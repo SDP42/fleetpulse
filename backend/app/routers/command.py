@@ -105,7 +105,7 @@ def collect() -> list[dict]:
         if not (now_pull or strong):  # a mild model flag with no trend toward a threshold is not worth a human's time
             continue
         why = []
-        if temp:
+        if temp and temp.get("current") is not None:
             why.append(f"{temp['signal']} {temp['current']:.0f} (warn {temp['warn']}, crit {temp['crit']}), +{temp['slope_per_min']:.1f}/min")
         if p.get("vibration"):
             why.append(f"vibration {p['vibration']['current']:.2f} g rising")
@@ -154,6 +154,26 @@ def collect() -> list[dict]:
                               f"missing {', '.join(t.get('missing_inputs') or []) or t.get('freshness_status')} — ETA is provisional",
                               vehicle_id=t["vehicle_id"], trip_id=t["trip_id"], why=["DATA_STALE"], source="processor freshness"))
 
+    # 8 — field reports from drivers (voice or tap) that need a person, not just evidence
+    SEV = {"accident": "urgent", "customer_absent": "high", "low_battery": "high", "running_late": "monitor",
+           "vehicle_issue": "high", "road_blocked": "monitor", "bay_full": "monitor", "flooding": "high"}
+    for e in ledger.entries(sim.run_id, 300):
+        if e["kind"] != "driver.voice":
+            continue
+        p = e["payload"]
+        trip = next((t for t in fleet["trips"] if t["vehicle_id"] == p["vehicle_id"]), None)
+        acts = []
+        if p["intent"] == "low_battery":
+            lat, lon = _pos(p["vehicle_id"])
+            acts.append(_act("Show free chargers", "GET", f"/api/runs/current/vehicles/{p['vehicle_id']}/public-chargers"))
+        if p["intent"] == "customer_absent" and trip:
+            acts.append(_act("Send customer a reschedule link", "POST", "/api/command/broadcast",
+                             {"message": f"{trip['delivery_id']}: driver could not reach you — pick a new window via your tracking link.", "audience": "customers"}, True))
+        out.append(_issue(f"voice:{e['seq']}", "field", SEV.get(p["intent"], "monitor"), f"{p['vehicle_id']}: {p['label']}",
+                          f"“{p['transcript'][:140]}”", vehicle_id=p["vehicle_id"], trip_id=trip and trip["trip_id"],
+                          why=[f"voice intent {p['intent']} ({p['confidence']:.0%})", *[f"heard: {m}" for m in p["matched"][:3]]],
+                          actions=acts, opened_at=e["at"], source="driver voice → workflow.v1", persona="/driver"))
+
     handled = _handled.get(sim.run_id, {})
     now = _now()
     for i in out:
@@ -171,7 +191,14 @@ def collect() -> list[dict]:
 
 @router.get("/issues")
 def issues():
-    items = collect()
+    try:
+        items = collect()
+    except Exception as e:  # never blank the supervisor's inbox: report the failing source instead
+        import logging
+        logging.getLogger("command").exception("issue collection failed")
+        items = [_issue("system:collector", "data", "high", "An issue source failed to load",
+                        f"{type(e).__name__}: {e}"[:200], why=["see backend log"], source="command collector")]
+        items[0]["handled"] = None
     open_ = [i for i in items if not i["handled"]]
     by_domain: dict[str, int] = {}
     for i in open_:
