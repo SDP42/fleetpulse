@@ -66,11 +66,11 @@ def prognosis(db: Session, run_id: str) -> list[dict[str, Any]]:
         crit = prof.get("engine_temp_crit_c") or prof.get("battery_temp_crit_c")
         tt = _trend([a for a, _ in temps], [b for _, b in temps], warn, crit)
         vv = _trend([a for a, _ in vib], [b for _, b in vib], prof.get("vibration_warn_g"), None) if vib else None
-        mins = [m for m in (tt.get("minutes_to_critical"), tt.get("minutes_to_warning")) if m is not None]
-        soonest = min(mins) if mins else None
-        action = ("pull from service now" if tt.get("minutes_to_critical") == 0 else
-                  f"inspect within {soonest:.0f} min" if soonest is not None and soonest < 60 else
-                  "monitor" if soonest is not None else "no adverse trend")
+        crit_in, warn_in = tt.get("minutes_to_critical"), tt.get("minutes_to_warning")
+        action = ("pull from service now" if crit_in is not None and crit_in <= 5 else
+                  f"inspect before next dispatch (critical in ~{crit_in:.0f} min)" if crit_in is not None and crit_in < 30 else
+                  "plan inspection at end of shift" if warn_in is not None and warn_in < 30 else
+                  "monitor" if warn_in is not None else "no adverse trend")
         out.append({"vehicle_id": vid, "type": ref["type"], "temperature": {"signal": key, "warn": warn, "crit": crit, **tt},
                     "vibration": vv, "recommended_action": action})
     return sorted(out, key=lambda r: (r["temperature"].get("minutes_to_critical") is None,
