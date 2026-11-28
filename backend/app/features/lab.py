@@ -72,14 +72,14 @@ def build(kind: str, target: str | None = None, value: float | None = None) -> l
 
 
 PATTERNS = [
-    (r"\b(flood|waterlog\w*|underpass)\b", "flood"),
+    (r"\b(flood\w*|waterlog\w*|underpass\w*)", "flood"),
     (r"\b(reopen|recover|clear(ed)?|normal)\b.*\b(seg|road)", "road_recover"),
     (r"\b(close|closure|jam|block\w*|accident)\b.*\b(seg|road|highway)|\bseg-?\d+\b.*\b(close|jam|block)", "road_closure"),
     (r"\b(free|open|empty)\b.*\b(bay|zone|z-?\d)", "bay_free"),
     (r"\b(bay|zone|z-?\d)\b.*\b(block|full|busy|occupied)|\b(block|full|busy|occupied)\b.*\b(bay|zone|z-?\d)", "bay_blocked"),
     (r"\b(charger|station|stn)\b.*\b(down|offline|broken|fail)", "charger_offline"),
     (r"\b(charger|station|stn)\b.*\b(up|online|back)", "charger_online"),
-    (r"\b(overheat|hot|battery temp|thermal)\b", "battery_overheat"),
+    (r"\b(overheat\w*|hot|battery temp\w*|thermal)\b", "battery_overheat"),
     (r"\b(harsh|brak\w*|swerv\w*)\b", "harsh_braking"),
     (r"\brain\w*\b", "rain"),
 ]
@@ -102,7 +102,8 @@ def parse(text: str) -> dict[str, Any]:
     elif m := re.search(r"\b(ev|v)-?(\d+)\b", t):
         target = f"{m.group(1).upper()}-{int(m.group(2)):02d}"
     elif kind == "flood":
-        target = next((hid for hid, h in HOTSPOTS.items() if any(w in t for w in h["name"].lower().split()[:3])), None)
+        words = lambda name: [w.strip("(),") for w in name.lower().split() if len(w.strip("(),")) > 3 and w not in ("(synthetic)", "point,", "circle")]  # noqa: E731
+        target = next((hid for hid, h in HOTSPOTS.items() if any(w in t for w in words(h["name"]))), None)
     value = float(m.group(1)) if (m := re.search(r"(\d+(?:\.\d+)?)\s*(mm|min|°|c\b|%)", t)) else None
     if kind == "road_closure" and value is not None:
         value = None  # minutes are not a speed ratio
