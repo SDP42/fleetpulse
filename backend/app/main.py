@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from . import ROOT
 from .config import settings
 from .db import Base, engine
-from .routers import api, features
+from .routers import ai, api, features
 from .simulator import sim
 
 
@@ -33,6 +33,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
                    allow_methods=["*"], allow_headers=["*"])
 app.include_router(api.router)
 app.include_router(features.router)
+app.include_router(ai.router)
 
 app.mount("/app", StaticFiles(directory=ROOT / "frontend", html=True), name="control-room")
 
