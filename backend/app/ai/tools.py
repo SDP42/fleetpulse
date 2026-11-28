@@ -10,7 +10,7 @@ from fleetpulse_processor.reference import VEHICLES
 
 from ..config import settings
 from ..db import SessionLocal
-from ..features import counterfactual, evidence, partners
+from ..features import counterfactual, evidence, geo, partners
 from ..routers.api import fleet as fleet_snapshot
 from ..simulator import sim
 from . import anomaly, rag
@@ -111,6 +111,13 @@ def vehicle_health(vehicle_id: str) -> str:
                "fault_codes": warranty.get("fault_codes")})
 
 
-REGISTRY = {"run_sql": run_sql, "fleet_overview": fleet_overview, "trip_details": trip_details,
+def public_chargers(vehicle_id: str) -> str:
+    gps = (sim.processor.vehicles.get(vehicle_id.upper()) or {}).get("gps")
+    if not gps:
+        return _j({"error": "no position yet"})
+    return _j(geo.nearest_chargers(gps["lat"], gps["lon"], 5))
+
+
+REGISTRY = {"public_chargers": public_chargers, "run_sql": run_sql, "fleet_overview": fleet_overview, "trip_details": trip_details,
             "search_playbook": search_playbook, "what_if": what_if, "evidence_pack": evidence_pack,
             "vehicle_health": vehicle_health}

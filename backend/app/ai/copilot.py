@@ -94,13 +94,23 @@ def _claude(question: str, history: list[dict]) -> dict[str, Any]:
         """
         return T.vehicle_health(vehicle_id)
 
+    @beta_tool
+    def public_chargers(vehicle_id: str) -> str:
+        """Nearest public EV chargers to a vehicle from OpenStreetMap (ODbL); locations only, not live availability.
+
+        Args:
+            vehicle_id: Vehicle identifier such as EV-07.
+        """
+        return T.public_chargers(vehicle_id)
+
     client = anthropic.Anthropic(api_key=settings.anthropic_api_key or None)
     messages = [*history[-8:], {"role": "user", "content": question}]
     runner = client.beta.messages.tool_runner(
         model=settings.anthropic_model,
         max_tokens=16000,
         system=SYSTEM,
-        tools=[run_sql, fleet_overview, trip_details, search_playbook, what_if, evidence_pack, vehicle_health],
+        tools=[run_sql, fleet_overview, trip_details, search_playbook, what_if, evidence_pack, vehicle_health,
+               public_chargers],
         messages=messages,
         output_config={"effort": "medium"},
         betas=["server-side-fallback-2026-07-01"],
