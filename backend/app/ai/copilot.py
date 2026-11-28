@@ -312,7 +312,19 @@ def ask(question: str, history: list[dict] | None = None, role: str = "dispatche
         try:
             return _claude(question, history or [], role)
         except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:  # auth/rate/network → visible offline fallback
-            out = _role_offline(question, role) or _offline(question)
-            out["engine"] += f" — Claude unavailable: {type(e).__name__}"
+            out = _understood(question, role)
+            out["engine"] += f" (Claude unavailable: {type(e).__name__})"
             return out
+    return _understood(question, role)
+
+
+def _understood(question: str, role: str) -> dict[str, Any]:
+    """Offline path: the intent engine first (handles rephrasing, typos, Hinglish); the legacy planner only if it fails."""
+    from . import intents
+    try:
+        out = intents.answer(question, role)
+        if out:
+            return out
+    except Exception:
+        pass
     return _role_offline(question, role) or _offline(question)

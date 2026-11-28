@@ -77,7 +77,7 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
   const loc = useLocation()
   const path = '/' + loc.pathname.split('/')[1]
   const current = PERSONAS.find((p) => p.to === path)
-  const role = ({ '/command': 'supervisor', '/ops': 'dispatcher', '/driver': 'driver', '/track': 'customer', '/fleet': 'fleet', '/energy': 'energy', '/safety': 'safety', '/city': 'city', '/yard': 'yard', '/insights': 'insights' } as Record<string, string>)[path]
+  const role = ({ '/hub': 'supervisor', '/command': 'supervisor', '/ops': 'dispatcher', '/driver': 'driver', '/track': 'customer', '/fleet': 'fleet', '/energy': 'energy', '/safety': 'safety', '/city': 'city', '/yard': 'yard', '/insights': 'insights', '/flow': 'pipeline', '/quality': 'pipeline', '/notary': 'pipeline', '/xray': 'pipeline', '/theatre': 'pipeline' } as Record<string, string>)[path]
   const { data: health } = usePoll<any>('/api/health', 4000)
   useEffect(() => {
     let last = 0
