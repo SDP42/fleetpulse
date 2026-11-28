@@ -1,0 +1,247 @@
+.drv {
+  display: grid;
+  grid-template-columns: 1fr 440px;
+  height: calc(100dvh - 52px);
+}
+.drv-map {
+  position: relative;
+}
+.drv-sheet {
+  overflow-y: auto;
+  padding: 16px 18px 28px;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+.grab {
+  display: none;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.drv-who {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+.drv-who select {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font: 600 14px var(--mono);
+  box-shadow: var(--shadow);
+}
+.drv-speed {
+  position: absolute;
+  left: 12px;
+  bottom: 24px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  display: grid;
+  place-content: center;
+  text-align: center;
+  border: 3px solid var(--live);
+}
+.drv-speed b {
+  font: 700 20px var(--mono);
+  line-height: 1;
+}
+.drv-speed small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.drv-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  background: var(--panel-2);
+}
+.drv-card small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.drv-card.handoff {
+  background: color-mix(in srgb, var(--live) 12%, var(--panel));
+  color: var(--ink);
+}
+.drv-card.warn {
+  background: color-mix(in srgb, var(--warn) 14%, var(--panel));
+}
+.drv-next {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.drv-next small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.drv-next h1 {
+  font-size: 21px;
+  margin: 2px 0;
+}
+.drv-next p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.drv-eta {
+  text-align: right;
+}
+.drv-eta b {
+  display: block;
+  font: 700 30px var(--mono);
+  color: var(--live);
+}
+.drv-eta.late b {
+  color: var(--warn);
+}
+.drv-eta small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.drv-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.btn.big {
+  grid-column: 1 / -1;
+  height: 52px;
+  font-size: 16px;
+}
+.drv-route {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.drv-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.drv-steps li {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.drv-steps em {
+  font-style: normal;
+  color: var(--muted);
+  font: 12.5px var(--mono);
+}
+.drv-batt {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.drv-batt .late {
+  color: var(--warn);
+  font-weight: 600;
+}
+.drv-h {
+  font-size: 15px;
+  margin: 20px 0 10px;
+}
+.drv-h small {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+  margin-left: 6px;
+}
+.drv-reports {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.hold {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-weight: 600;
+  touch-action: none;
+  user-select: none;
+}
+.hold > *:not(.hold-fill) {
+  position: relative;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: color-mix(in srgb, var(--live) 22%, transparent);
+}
+.drv-foot {
+  margin-top: 18px;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.drv-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  translate: -50% 0;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  z-index: 30;
+}
+@media (max-width: 860px) {
+  .drv {
+    display: block;
+    height: auto;
+  }
+  .drv-map {
+    position: sticky;
+    top: 52px;
+    height: 46vh;
+  }
+  .drv-sheet {
+    position: relative;
+    margin-top: -18px;
+    border-left: 0;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -8px 24px rgba(13, 23, 32, 0.12);
+    z-index: 2;
+  }
+  .grab {
+    display: block;
+    width: 44px;
+    height: 5px;
+    border-radius: 5px;
+    background: var(--line);
+    margin: 0 auto 12px;
+  }
+}
