@@ -105,6 +105,13 @@ export default function Ops() {
                 <span><Zap size={14} /> Arrival charge <b className={trip.arrival_soc_pct != null && trip.arrival_soc_pct < trip.reserve_pct ? 'tone-high' : ''}>{trip.arrival_soc_pct ?? '—'}%</b></span>
                 {trip.ml?.p_late != null && <span><Sparkles size={14} /> ML P(late) <b>{Math.round(trip.ml.p_late * 100)}%</b></span>}
               </div>
+              {trip.first_attempt?.status === 'flagged' || trip.first_attempt?.avoided ? (
+                <div className={`fa-note ${trip.first_attempt.avoided ? 'ok' : ''}`}>
+                  <b>{trip.first_attempt.avoided ? 'Failed first attempt avoided' : `First attempt likely to fail · ${Math.round(trip.first_attempt.risk * 100)}`}</b>
+                  <small>{trip.first_attempt.avoided ? 'The customer chose a safe-drop or a new slot in PulseChat before the van arrived.'
+                    : trip.first_attempt.factors.map((f: any) => f.detail).join(' · ') + ' · the customer is being asked in PulseChat now'}</small>
+                </div>
+              ) : null}
               <div className="codes">{trip.reason_codes.length ? trip.reason_codes.map((r: string) => <span key={r} className="chip warn">{r.replaceAll('_', ' ').toLowerCase()}</span>) : <span className="chip live">no issues</span>}</div>
 
               <h2 className="sec">Risk {Math.round(trip.risk.R)} <small className={`tone-${bandOf(trip.risk.R, trip.risk.critical)}`}>{trip.risk.critical ? 'critical' : bandOf(trip.risk.R)}</small></h2>

@@ -47,6 +47,11 @@ export default function PulseChat() {
                   .slice(-3).map((m, k, a) => (
                     <p key={k} className="pc-bot">{k > 0 ? 'Update: ' : ''}Your order {cur.subject} is running about <b>{m.late} min</b> late. {k === a.length - 1 ? 'New arrival window' : 'Window was'}: <b>{ist(m.w?.[0])}–{ist(m.w?.[1])}</b>.{k === a.length - 1 ? ' What works for you?' : ''}</p>
                   ))}
+                {(cur.payload.verb === 'pre_arrival_check' || (cur.payload.history ?? []).some((h: any) => h.verb === 'pre_arrival_check')) && (
+                  <p className="pc-bot pc-fa"><b>Before we arrive:</b> we may reach you after your receiving desk closes{(cur.payload.factors ?? []).includes('LATE_AND_UNACKNOWLEDGED') ? ', and the slot is not confirmed yet' : ''}.
+                    To avoid a failed first attempt you can choose {cur.payload.options?.includes('safe_drop') ? 'a safe-drop or ' : ''}a later slot.
+                    <small>First-Attempt Guard · computed in Condense{cur.payload.first_attempt_risk != null ? ` · risk ${Math.round(cur.payload.first_attempt_risk * 100)}` : ''}</small></p>
+                )}
                 {cur.status !== 'new' && <p className="pc-me">{replies[cur.status] ?? cur.status}</p>}
                 {cur.status !== 'new' && <p className="pc-sys">Sent to FleetPulse as an event; the delivery plan updates within seconds.</p>}
               </div>
@@ -54,7 +59,7 @@ export default function PulseChat() {
                 <div className="pc-quick">
                   <button className="cl-btn" disabled={!!busy} onClick={() => act(cur, 'keep')}>Keep slot</button>
                   <button className="cl-btn" disabled={!!busy} onClick={() => act(cur, 'reschedule', { minutes: 45 })}>Later (+45 min)</button>
-                  <button className="cl-btn pri" disabled={!!busy} onClick={() => act(cur, 'safe_drop')}>Safe-drop</button>
+                  {(cur.payload.options ?? ['safe_drop']).includes('safe_drop') && <button className="cl-btn pri" disabled={!!busy} onClick={() => act(cur, 'safe_drop')}>Safe-drop</button>}
                 </div>
               )}
             </section>

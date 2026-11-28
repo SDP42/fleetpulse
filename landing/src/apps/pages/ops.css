@@ -260,3 +260,8 @@
     border-right: 0;
   }
 }
+.fa-note { display: grid; gap: 2px; margin: 8px 0; padding: 8px 10px; border-radius: var(--radius-s); background: color-mix(in srgb, var(--warn) 10%, var(--panel)); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); font-size: 13px; }
+.fa-note b { color: var(--warn); }
+.fa-note.ok { background: color-mix(in srgb, var(--live) 10%, var(--panel)); border-color: color-mix(in srgb, var(--live) 35%, transparent); }
+.fa-note.ok b { color: var(--live); }
+.fa-note small { color: var(--muted); }

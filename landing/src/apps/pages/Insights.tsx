@@ -31,6 +31,7 @@ export default function Insights() {
         <section className="in-lead">
           <div><span className="in-big mono">{s ? `${s.on_time_pct}%` : '—'}</span><span className="muted">of {s?.trips ?? '—'} live deliveries on time</span></div>
           <div><span className="in-big mono tone-high">{s?.late ?? '—'}</span><span className="muted">projected late · avg {s?.avg_late_min ?? '—'} min</span></div>
+          <div><span className="in-big mono">{s?.first_attempt?.avoided ?? '—'}</span><span className="muted">failed first attempts avoided (simulated) · {s?.first_attempt?.flagged ?? 0} at risk now</span></div>
           <div><span className="in-big mono">{auto.total}</span><span className="muted">automated decisions</span></div>
           <div><span className="in-big mono">{health?.kafka?.produced?.toLocaleString() ?? '—'}</span><span className="muted">records through Condense Kafka</span></div>
         </section>

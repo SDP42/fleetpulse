@@ -119,3 +119,5 @@ html:has(.clone), body:has(.clone) { margin: 0; background: #f6f7f9; }
 .cl-main > div:empty { display: none; }
 .ew-steps { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--ink); max-width: 72ch; }
 .cl-table td > .cl-blank { border: 0; padding: 28px 12px; }
+.pc-fa { border-left: 0 !important; background: #fff7ed !important; border: 1px solid #fed7aa !important; }
+.pc-fa small { display: block; margin-top: 6px; font-size: 11px; color: #9a3412; }

@@ -125,6 +125,8 @@ def insights_summary(db: Session = Depends(get_db)):
     hist = Counter(min(30, max(-30, int(round(t["lateness_min"] / 5) * 5))) for t in trips)
     return {"run_id": run, "clock_ist": sim.status()["clock_ist"], "trips": len(trips), "planned_trips": len(TRIPS),
             "on_time_pct": round(100 * (1 - len(late) / max(1, len(trips))), 1),
+            "first_attempt": {"flagged": sum(1 for t in trips if (t.get("first_attempt") or {}).get("status") == "flagged"),
+                              "avoided": sum(1 for t in trips if (t.get("first_attempt") or {}).get("avoided"))},
             "late": len(late), "avg_late_min": round(sum(t["lateness_min"] for t in late) / max(1, len(late)), 1),
             "risk_bands": dict(bands), "reasons": dict(reasons.most_common()), "by_hub": by_hub,
             "lateness_hist": sorted(hist.items()), "events_by_topic": topics,
