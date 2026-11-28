@@ -66,6 +66,7 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
   const ready = useRef(false)
   const markers = useRef(new Map<string, maplibregl.Marker>())
   const pins = useRef(new Map<string, maplibregl.Marker>())
+  const headings = useRef(new Map<string, number>())
   const pending = useRef<() => void>(() => {})
   const [loading, setLoading] = useState(true)
 
@@ -73,6 +74,14 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
     const m = new maplibregl.Map({ container: el.current!, style: STYLES[theme], center, zoom, pitch, attributionControl: { compact: true } })
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
     if (theme === 'dark') m.once('style.load', () => applyDark(m))
+    // keep van arrows pointing along the true road heading when the map itself is rotated
+    m.on('rotate', () => {
+      const b = m.getBearing()
+      for (const [id, mk] of markers.current) {
+        const svg = mk.getElement().querySelector('svg') as SVGElement | null
+        if (svg) svg.style.transform = `rotate(${(headings.current.get(id) ?? 0) - b}deg)`
+      }
+    })
     m.on('load', () => {
       setLoading(false)
       ready.current = true
@@ -110,7 +119,8 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
       d.className = `van ${v.tone || ''} ${selected === v.vehicle_id ? 'sel' : ''} ${v.trip_id === null && !v.tone && selected !== v.vehicle_id ? 'idle' : ''}`
       d.setAttribute('aria-label', `${v.vehicle_id}${v.speed_kph != null ? `, ${Math.round(v.speed_kph)} km/h` : ''}`)
       const svg = d.querySelector('svg') as SVGElement | null
-      if (svg) svg.style.transform = `rotate(${v.heading ?? 0}deg)`
+      headings.current.set(v.vehicle_id, v.heading ?? 0)
+      if (svg) svg.style.transform = `rotate(${(v.heading ?? 0) - m.getBearing()}deg)`
       svg?.setAttribute('color', selected === v.vehicle_id ? 'var(--sel)' : v.tone === 'urgent' ? 'var(--crit)' : v.tone === 'high' ? 'var(--warn)' : 'var(--live)')
     }
     for (const [id, mk] of markers.current) if (!seen.has(id)) (mk.remove(), markers.current.delete(id))

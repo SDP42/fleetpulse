@@ -502,3 +502,10 @@ body:has(.fp) {
 .van.idle { width: 14px; height: 14px; border-width: 2px; opacity: 0.75; }
 .van.idle svg, .van.idle .van-label { display: none; }
 .van.idle:hover .van-label { display: block; top: 16px; }
+
+.ct-legend { position: absolute; left: 12px; bottom: 12px; z-index: 3; display: flex; gap: 14px; padding: 7px 12px; border-radius: 9px; background: color-mix(in srgb, var(--panel) 90%, transparent); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.ct-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.ct-legend .pin { width: 10px; height: 10px; border-width: 2px; display: inline-block; position: relative; }
+.ct-legend .pin::after { display: none; }
+.van-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--live); display: inline-block; }
+.van-dot.high { border-color: var(--warn); }

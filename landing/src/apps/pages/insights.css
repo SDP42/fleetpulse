@@ -1,0 +1,27 @@
+.in-lead { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.in-lead > div { display: grid; gap: 4px; padding: 16px 18px; }
+.in-lead > div + div { border-left: 1px solid var(--line); }
+.in-big { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.in-lead .muted { font-size: 13px; }
+.in-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.in-wide { grid-column: 1 / -1; }
+.in-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.in-bars li { display: grid; grid-template-columns: minmax(90px, 40%) 1fr 56px; gap: 10px; align-items: center; font-size: 13px; }
+.in-bars-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
+.in-bars-t { height: 8px; border-radius: 5px; background: var(--panel-2); overflow: hidden; }
+.in-bars-t i { display: block; height: 100%; border-radius: 5px; background: var(--live); transition: width 0.7s var(--ease); }
+.in-bars-t i.warn { background: var(--warn); }
+.in-bars-t i.crit { background: var(--crit); }
+.in-bars-t i.sel { background: var(--sel); }
+.in-bars .mono { text-align: right; color: var(--muted); }
+.in-hist { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; height: 160px; align-items: end; }
+.in-hist > div { height: 100%; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 2px; }
+.in-hist > div span { font-size: 11px; color: var(--muted); }
+.in-hist i { align-self: end; width: 100%; border-radius: 4px 4px 1px 1px; background: var(--live); grid-row: 2; }
+.in-hist > div.late i { background: var(--warn); }
+.in-hist small { font-size: 10.5px; color: var(--faint); grid-row: 3; }
+.in-hist > div span { grid-row: 1; }
+.in-sub { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
+.in .tbl th.num, .in .tbl td.num { text-align: right; }
+@media (max-width: 1100px) { .in-grid { grid-template-columns: 1fr 1fr; } .in-lead { grid-template-columns: 1fr 1fr; } .in-lead > div:nth-child(3) { border-left: 0; } }
+@media (max-width: 700px) { .in-grid, .in-lead { grid-template-columns: 1fr; } .in-lead > div + div { border-left: 0; border-top: 1px solid var(--line); } }
