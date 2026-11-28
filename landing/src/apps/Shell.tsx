@@ -1,5 +1,5 @@
-import { Activity, BarChart3, Crosshair, Battery, Building2, Gauge, LayoutGrid, MapPinned, Navigation, ShieldAlert, Truck, Warehouse } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ChevronDown, Activity, BarChart3, Crosshair, Battery, Building2, Gauge, LayoutGrid, MapPinned, Navigation, ShieldAlert, Truck, Warehouse } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Assistant } from './Assistant'
 import { useLive, usePoll } from './api'
@@ -18,30 +18,73 @@ export const PERSONAS = [
   { to: '/insights', label: 'Insights', icon: BarChart3, who: 'Operations lead', job: 'BI: on-time rate, causes, automation, pipeline health.' },
 ] as const
 
+const GROUPS: [string, string[]][] = [
+  ['Run the operation', ['/command', '/ops', '/yard', '/energy', '/fleet']],
+  ['In the field', ['/driver', '/track']],
+  ['Oversight', ['/safety', '/city', '/insights']],
+]
+
+function Switcher({ current }: { current?: (typeof PERSONAS)[number] }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const off = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', off)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc) }
+  }, [open])
+  const Icon = current?.icon ?? LayoutGrid
+  return (
+    <div className="fp-sw" ref={ref}>
+      <button className="fp-sw-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu">
+        <Icon size={16} /><span><b>{current?.label ?? 'Apps'}</b><small>{current?.who ?? 'Choose a persona'}</small></span><ChevronDown size={15} />
+      </button>
+      {open && (
+        <div className="fp-sw-menu" role="menu">
+          {GROUPS.map(([g, paths]) => (
+            <div key={g} className="fp-sw-group">
+              <small>{g}</small>
+              {paths.map((p) => {
+                const x = PERSONAS.find((q) => q.to === p)!
+                return (
+                  <NavLink key={p} to={p} role="menuitem" onClick={() => setOpen(false)} className={current?.to === p ? 'on' : ''}>
+                    <x.icon size={17} /><span><b>{x.label}</b><small>{x.job}</small></span>
+                  </NavLink>
+                )
+              })}
+            </div>
+          ))}
+          <NavLink to="/hub" className="fp-sw-all" onClick={() => setOpen(false)}><LayoutGrid size={15} />All apps</NavLink>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; children: ReactNode; title?: string }) {
   const live = useLive()
   const loc = useLocation()
-  const role = ({ '/command': 'supervisor', '/ops': 'dispatcher', '/driver': 'driver', '/track': 'customer', '/fleet': 'fleet', '/energy': 'energy', '/safety': 'safety', '/city': 'city', '/yard': 'yard', '/insights': 'insights' } as Record<string, string>)['/' + loc.pathname.split('/')[1]]
+  const path = '/' + loc.pathname.split('/')[1]
+  const current = PERSONAS.find((p) => p.to === path)
+  const role = ({ '/command': 'supervisor', '/ops': 'dispatcher', '/driver': 'driver', '/track': 'customer', '/fleet': 'fleet', '/energy': 'energy', '/safety': 'safety', '/city': 'city', '/yard': 'yard', '/insights': 'insights' } as Record<string, string>)[path]
   const { data: health } = usePoll<any>('/api/health', 4000)
   const stale = live.connected && live.lastAt && Date.now() - live.lastAt > 8000
   const kafka = health?.kafka
   return (
     <div className={`fp t-${theme}`}>
       <header className="fp-top">
-        <NavLink to="/hub" className="fp-brand" aria-label="FleetPulse apps">
+        <NavLink to="/hub" className="fp-brand" aria-label="FleetPulse home">
           <svg viewBox="0 0 40 40" width="22" height="22" aria-hidden><path d="M5 29l12-18h7L12 29zm13 0l12-18h7L25 29z" fill="currentColor" style={{ color: 'var(--live)' }} /></svg>
-          <span>FleetPulse{title ? <span style={{ color: 'var(--muted)', fontWeight: 500 }}> · {title}</span> : null}</span>
+          <span>FleetPulse</span>
         </NavLink>
-        <nav className="fp-nav" aria-label="Persona apps">
-          <NavLink to="/hub" end><LayoutGrid size={15} />Apps</NavLink>
-          {PERSONAS.map((p) => (
-            <NavLink key={p.to} to={p.to}><p.icon size={15} />{p.label}</NavLink>
-          ))}
-        </nav>
+        <span className="fp-sep" aria-hidden />
+        <Switcher current={current} />
+        {title && current?.label !== title && <span className="fp-title">{title}</span>}
         <span className="fp-live" title={kafka ? `Kafka prefix ${kafka.prefix}: ${kafka.produced} produced, ${kafka.consumed} consumed` : 'Local pipeline'}>
-          <Gauge size={14} />
-          {kafka ? (kafka.fallback ? <span className="chip warn" title="No Condense output for 8 s — showing the identical local processor until Kafka delivers again">Kafka · local failover</span> : <span className="chip live">Condense Kafka</span>) : <span className="chip">Local</span>}
-          <span className={`fp-dot ${live.connected ? (stale ? 'stale' : 'on') : 'off'}`} />
+          {kafka ? (kafka.fallback ? <span className="chip warn">Kafka · local failover</span> : <span className="chip live">Condense Kafka</span>) : <span className="chip">Local</span>}
+          <span className={`fp-dot ${live.connected ? (stale ? 'stale' : 'on') : 'off'}`} aria-label={live.connected ? 'live' : 'offline'} />
           <span className="mono">{health?.sim?.clock_ist ?? '—'}</span>
         </span>
       </header>
