@@ -45,13 +45,13 @@ Generated from the FastAPI app (`backend/app/main.py`); interactive docs at `htt
 | GET | `/api/trace/{trace_id}` | Follow one input through the pipeline: raw event → derived state/alert that cites it. |
 | WS | `/api/ws/changes` | WebSocket change stream (cursor, replay buffer, reset on gap) |
 | GET | `/api/zones` | Loading-zone reference data |
-| GET | `/metrics` |  |
-| POST | `/sandbox/city/v1/alerts` |  |
-| POST | `/sandbox/dealer/v1/bookings` |  |
-| POST | `/sandbox/ewaybill/v1.03/ewayapi/VEHEWB` |  |
-| POST | `/sandbox/insurer/v1/fnol` |  |
-| POST | `/sandbox/messaging/v1/messages` |  |
-| POST | `/sandbox/ocpi/2.2.1/commands/CANCEL_RESERVATION` |  |
-| POST | `/sandbox/ocpi/2.2.1/commands/RESERVE_NOW` |  |
-| POST | `/sandbox/yard/v1/holds` |  |
-| GET | `/sandbox/{kind}/inbox` |  |
+| GET | `/metrics` | Prometheus scrape endpoint |
+| POST | `/sandbox/city/v1/alerts` | Clone: city control-room alert inbox |
+| POST | `/sandbox/dealer/v1/bookings` | Clone: dealer service booking |
+| POST | `/sandbox/ewaybill/v1.03/ewayapi/VEHEWB` | Clone: NIC e-way bill Part-B vehicle update |
+| POST | `/sandbox/insurer/v1/fnol` | Clone: insurer FNOL intake |
+| POST | `/sandbox/messaging/v1/messages` | Clone: SMS/WhatsApp-style messaging gateway |
+| POST | `/sandbox/ocpi/2.2.1/commands/CANCEL_RESERVATION` | Clone: OCPI 2.2.1 cancel reservation |
+| POST | `/sandbox/ocpi/2.2.1/commands/RESERVE_NOW` | Clone: OCPI 2.2.1 ReserveNow |
+| POST | `/sandbox/yard/v1/holds` | Clone: bay & yard manager hold (conflict-aware) |
+| GET | `/sandbox/{kind}/inbox` | What a partner clone has received |
