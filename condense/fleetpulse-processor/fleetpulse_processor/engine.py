@@ -77,6 +77,8 @@ class Processor:
         if et.startswith("vehicle.") or et == "driving.event":
             v = self.vehicles.setdefault(vid, {"driving": deque(), "temp_hist": deque()})
             if et == "vehicle.gps":
+                if v.get("gps"):
+                    v["prev_gps"] = v["gps"]
                 v["gps"] = {**p, "at": now}
                 hit: list[str] = []
                 for hz in self.hazards.observe(vid, p["lat"], p["lon"], p["speed_kph"], now, ev["event_id"]):
