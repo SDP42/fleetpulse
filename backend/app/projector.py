@@ -1,0 +1,77 @@
+"""Projection worker: persists processor/Condense outputs and fans them out to the browser.
+
+Order per record (spec p.20): upsert event_log + projection in one transaction, then publish the change.
+Event uniqueness suppresses duplicate effects on replay.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from .db import SessionLocal
+from .hub import hub
+from .models import Alert, EventLog, Projection
+
+TOPIC_KIND = {"state.v1": "trip", "alerts.v1": "alert", "rejected.v1": "rejected"}
+
+stats: dict[str, Any] = {"by_topic": {}, "last_event_time": None, "latency_ms": []}
+
+
+def _log(s, run_id: str, topic: str, ev: dict[str, Any]) -> bool:
+    eid = ev.get("event_id") or f"{topic}:{ev.get('source_event_id')}:{ev.get('rejected_at')}"
+    s.add(EventLog(run_id=run_id, event_id=eid, topic=topic, event_type=ev.get("event_type", "?"),
+                   entity_id=ev.get("entity_id"), vehicle_id=ev.get("vehicle_id"), trip_id=ev.get("trip_id"),
+                   trace_id=ev.get("trace_id"), event_time=ev.get("event_time") or ev.get("rejected_at") or "",
+                   payload=ev))
+    try:
+        s.flush()
+        return True
+    except IntegrityError:
+        s.rollback()
+        return False
+
+
+async def record_input(run_id: str, topic: str, ev: dict[str, Any]) -> None:
+    with SessionLocal() as s:
+        if _log(s, run_id, topic, ev):
+            s.commit()
+    stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
+    stats["last_event_time"] = ev.get("event_time")
+    await hub.publish("input", {"topic": topic, "event_type": ev["event_type"], "entity_id": ev.get("entity_id"),
+                                "event_id": ev.get("event_id"), "event_time": ev.get("event_time"),
+                                "payload": ev.get("payload")})
+
+
+async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
+    kind = TOPIC_KIND.get(topic, topic)
+    stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
+    with SessionLocal() as s:
+        if not _log(s, run_id, topic, ev):
+            return
+        if kind == "trip":
+            p = ev["payload"]
+            row = s.scalar(select(Projection).where(Projection.run_id == run_id, Projection.kind == "trip",
+                                                    Projection.entity_id == ev["trip_id"]))
+            if row and row.version >= p["state_version"]:
+                s.commit()
+                return  # never overwrite newer state with an older version
+            if not row:
+                row = Projection(run_id=run_id, kind="trip", entity_id=ev["trip_id"])
+                s.add(row)
+            row.version, row.as_of, row.payload = p["state_version"], ev["event_time"], {**p, "event_id": ev["event_id"],
+                                                                                          "parent_event_ids": ev["parent_event_ids"]}
+        elif kind == "alert":
+            p = ev["payload"]
+            row = s.scalar(select(Alert).where(Alert.run_id == run_id, Alert.alert_id == p["alert_id"]))
+            if not row:
+                row = Alert(run_id=run_id, alert_id=p["alert_id"], trip_id=ev["trip_id"], opened_at=ev["event_time"])
+                s.add(row)
+            row.status = p["lifecycle_status"]
+            row.severity = p.get("severity") or row.severity or p.get("band", "high")
+            row.score, row.updated_at, row.payload = p["score"], ev["event_time"], {**p, "event_type": ev["event_type"]}
+        s.commit()
+    out = ev["payload"] if kind in ("trip", "alert") else ev
+    await hub.publish(kind, {**out, "event_type": ev.get("event_type"), "trip_id": ev.get("trip_id"),
+                             "event_time": ev.get("event_time")})
