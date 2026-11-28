@@ -130,3 +130,36 @@ def insights_summary(db: Session = Depends(get_db)):
             "lateness_hist": sorted(hist.items()), "events_by_topic": topics,
             "automation": {"tiers": dict(tiers), "status": dict(status), "total": len(autos)},
             "fleet": {"vehicles": len(VEHICLES), "ev_share": round(100 * sum(v["type"] == "ev" for v in VEHICLES.values()) / len(VEHICLES))}}
+
+
+@router.get("/insights/history")
+def insights_history(db: Session = Depends(get_db)):
+    """Series for the BI charts, rebuilt from the event log so a freshly opened page is never empty.
+    On-time % per scenario minute (latest state of each trip so far) and input records per scenario minute."""
+    from datetime import datetime, timedelta
+    run = sim.run_id
+    ist = lambda iso: (datetime.fromisoformat(iso.replace("Z", "+00:00")) + timedelta(hours=5, minutes=30)).strftime("%H:%M")  # noqa: E731
+    latest: dict[str, float] = {}
+    on_time: list[dict[str, Any]] = []
+    rows = db.execute(select(EventLog.payload).where(EventLog.run_id == run, EventLog.topic == "state.v1",
+                                                     EventLog.event_type == "trip.state").order_by(EventLog.id)).scalars()
+    for ev in rows:
+        p = ev.get("payload") or {}
+        at = p.get("feature_as_of")
+        if not at or "lateness_min" not in p:
+            continue
+        latest[ev.get("trip_id") or p.get("trip_id")] = p["lateness_min"]
+        label = ist(at)
+        pct = round(100 * sum(1 for v in latest.values() if v <= 0) / len(latest), 1)
+        if on_time and on_time[-1]["x"] == label:
+            on_time[-1]["y"] = pct
+        else:
+            on_time.append({"x": label, "y": pct})
+    per_min = Counter()
+    for t in db.execute(select(EventLog.event_time).where(EventLog.run_id == run, EventLog.topic.like("raw.%"))).scalars():
+        if t:
+            try:
+                per_min[ist(t)] += 1
+            except ValueError:
+                continue
+    return {"run_id": run, "on_time": on_time[-60:], "records_per_min": [{"x": k, "y": v} for k, v in sorted(per_min.items())][-60:]}
