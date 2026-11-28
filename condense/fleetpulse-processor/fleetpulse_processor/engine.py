@@ -111,13 +111,15 @@ class Processor:
             return []
         if et == "road.status":
             self.roads[p["segment_id"]] = {**p, "at": now, "event_id": ev["event_id"]}
-            return [tid for tid, t in self.trips.items() if p["segment_id"] in t["route_segments"]]
+            return self._cite([tid for tid, t in self.trips.items() if p["segment_id"] in t["route_segments"]], ev)
         if et == "zone.status":
             self.zones[p["zone_id"]] = {**p, "at": now, "event_id": ev["event_id"]}
+            self._cite([tid for tid, t in self.trips.items() if t["zone_id"] == p["zone_id"]], ev)
             return list(self.trips)
         if et == "charger.status":
             self.stations[p["station_id"]] = {**p, "at": now, "event_id": ev["event_id"]}
-            return [tid for tid, t in self.trips.items() if VEHICLES.get(t["vehicle_id"], {}).get("type") == "ev"]
+            return self._cite([tid for tid, t in self.trips.items()
+                               if VEHICLES.get(t["vehicle_id"], {}).get("type") == "ev"], ev)
         if et in ("delivery.plan", "delivery.status"):
             tid = ev.get("trip_id") or p.get("trip_id")
             if tid not in self.trips:
@@ -135,6 +137,13 @@ class Processor:
         if et == "action.review":
             return self._apply_action(ev)
         return []
+
+    def _cite(self, tids: list[str], ev: dict) -> list[str]:
+        """Record an infrastructure event as evidence (parent) of the trips it affects."""
+        for tid in tids:
+            self.trips[tid]["parents"].append(ev["event_id"])
+            del self.trips[tid]["parents"][:-40]
+        return tids
 
     def _remember(self, vid: str, event_id: str) -> None:
         for t in self.trips.values():

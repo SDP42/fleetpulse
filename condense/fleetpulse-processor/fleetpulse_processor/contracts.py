@@ -49,6 +49,6 @@ def derived(event_type: str, entity_id: str, payload: dict[str, Any], *, parents
         "trip_id": trip_id,
         "delivery_id": delivery_id,
         "trace_id": trace_id,
-        "parent_event_ids": parents[-12:],
+        "parent_event_ids": parents[-40:],
         "payload": payload,
     }
