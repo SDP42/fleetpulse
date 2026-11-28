@@ -22,7 +22,7 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
   const stale = live.connected && live.lastAt && Date.now() - live.lastAt > 8000
   const kafka = health?.kafka
   return (
-    <div className={`fp ${theme}`}>
+    <div className={`fp t-${theme}`}>
       <header className="fp-top">
         <NavLink to="/hub" className="fp-brand" aria-label="FleetPulse apps">
           <svg viewBox="0 0 40 40" width="22" height="22" aria-hidden><path d="M5 29l12-18h7L12 29zm13 0l12-18h7L25 29z" fill="currentColor" style={{ color: 'var(--live)' }} /></svg>

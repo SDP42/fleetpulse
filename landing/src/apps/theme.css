@@ -1,3 +1,8 @@
+html:has(.fp),
+body:has(.fp) {
+  margin: 0;
+  background: #0b1118;
+}
 /* FleetPulse persona apps — two light regimes chosen by use scene (see .impeccable/surfaces/persona-apps.md). */
 @import 'maplibre-gl/dist/maplibre-gl.css';
 
@@ -15,7 +20,7 @@
   cursor: auto;
 }
 /* control room: long shifts, low ambient light, several monitors */
-.fp.ops {
+.fp.t-ops {
   --bg: #0b1118;
   --panel: #111a24;
   --panel-2: #16212d;
@@ -32,7 +37,7 @@
   color-scheme: dark;
 }
 /* field: a phone in a van or a hand, often in daylight */
-.fp.field {
+.fp.t-field {
   --bg: #f4f6f8;
   --panel: #ffffff;
   --panel-2: #eef2f5;
@@ -303,11 +308,11 @@
 .maplibregl-ctrl-attrib {
   font-size: 10.5px;
 }
-.fp.ops .maplibregl-ctrl-attrib {
+.fp.t-ops .maplibregl-ctrl-attrib {
   background: rgba(11, 17, 24, 0.7) !important;
   color: #8a9aa8;
 }
-.fp.ops .maplibregl-ctrl-attrib a {
+.fp.t-ops .maplibregl-ctrl-attrib a {
   color: #8a9aa8;
 }
 .van {

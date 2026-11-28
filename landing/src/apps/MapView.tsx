@@ -1,5 +1,9 @@
 // MapLibre map with live vans (heading-rotated), route lines, hotspots and points. Keyless OpenFreeMap styles.
-import maplibregl, { type LngLatBoundsLike, type Map as MLMap } from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
+import type { LngLatBoundsLike, Map as MLMap } from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+
+maplibregl.setWorkerUrl(workerUrl)
 import { useEffect, useRef } from 'react'
 
 export type Van = { vehicle_id: string; lat: number; lon: number; heading: number | null; tone?: string; speed_kph?: number }
