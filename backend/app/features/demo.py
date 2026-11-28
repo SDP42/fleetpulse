@@ -22,6 +22,11 @@ _task: asyncio.Task | None = None
 _state: dict[str, Any] = {"running": False, "step": 0, "total": 0}
 
 
+def _ist(iso: str) -> str:
+    from datetime import datetime, timedelta, timezone
+    return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=5, minutes=30))).strftime("%H:%M")
+
+
 def _trip(tid: str = "TR-09") -> dict | None:
     with SessionLocal() as s:
         r = s.scalar(select(Projection).where(Projection.run_id == sim.run_id, Projection.kind == "trip",
@@ -74,7 +79,7 @@ async def _script() -> None:
     t = _trip() or {}
     await _say(1, "Meet the dispatcher", "Five synthetic vans across Mumbai. Delivery DL-17 on EV-07 is promised for 10:40. "
                "Every GPS ping, battery reading, road probe and bay sensor streams into the pipeline.", "dock",
-               {"Promise": "10:40", "ETA": t.get("eta", "")[11:16] + "Z" if t else "—", "Slack": f"{t.get('slack_min', '—')} min"}, 6)
+               {"Promise": "10:40", "ETA": _ist(t["eta"]) if t else "—", "Slack": f"{t.get('slack_min', '—')} min"}, 6)
     await _until(75)
     await _say(2, "The road slows down", "Three independent vans report SEG-12 crawling at ~14 km/h. One probe is noise; "
                "three is a pattern — congestion enters the risk score.", "stream", {"Signal": "road.status", "Probes": "3+"})
