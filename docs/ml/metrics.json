@@ -1,0 +1,35 @@
+{
+  "version": "fp-ml-1.0",
+  "train_scenarios": 2400,
+  "test_scenarios": 600,
+  "test_late_share": 0.502,
+  "eta_mae_min": {
+    "gps_deadline_only": 12.36,
+    "rule_engine": 4.36,
+    "ml_corrected": 3.42
+  },
+  "late_detection": {
+    "gps_deadline_only": {
+      "precision": 0.968,
+      "recall": 0.1,
+      "f1": 0.181
+    },
+    "rule_projected_late": {
+      "precision": 0.889,
+      "recall": 0.824,
+      "f1": 0.855
+    },
+    "rule_R_ge_60": {
+      "precision": 1.0,
+      "recall": 0.01,
+      "f1": 0.02
+    },
+    "mlp_p_ge_0.5": {
+      "precision": 0.897,
+      "recall": 0.867,
+      "f1": 0.882
+    },
+    "mlp_auc": 0.962
+  },
+  "notes": "Held-out seeds; synthetic ground truth includes rain slowdown and stale bay feeds that rules ignore. Results describe the simulator, not real-world performance."
+}
