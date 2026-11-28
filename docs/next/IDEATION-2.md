@@ -1,5 +1,8 @@
 # FleetPulse v2 · Ideation round 2: features that make Condense the hero
 
+> **Planning document.** Written during the build to decide what to make. Not everything here was built: see the README section *Built vs planned* for what actually runs.
+
+
 Written Sat 28 Nov 2026, ~17:15 IST. Feature freeze is **Sun 17:00 IST** (~24 h). Submission closes Sun 23:59 IST.
 
 This file adds ideas on top of `IDEATION.md` and `MASTER_PROMPT.md`. It does not repeat Theatre, X-Ray, City Twin,

@@ -1,5 +1,8 @@
 # FleetPulse v2 · UI/UX design spec
 
+> **Planning document.** Written during the build to decide what to make. Not everything here was built: see the README section *Built vs planned* for what actually runs.
+
+
 The design spec for the coding agents. It's based on a walkthrough of the running app (Sat 28 Nov, 16:50 IST) at 1440×900 and 375×812. It extends `.impeccable/surfaces/persona-apps.md`; where they conflict, **this file wins** for v2 surfaces.
 
 ---

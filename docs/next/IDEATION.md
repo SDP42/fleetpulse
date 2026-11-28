@@ -1,5 +1,8 @@
 # FleetPulse v2: "One stream, a whole city"
 
+> **Planning document.** Written during the build to decide what to make. Not everything here was built: see the README section *Built vs planned* for what actually runs.
+
+
 Ideation for Configure 2026 (Condense × Bosch MPS). Written Sat 28 Nov, ~17:00 IST. **Submission closes Sun 29 Nov, 11:59 PM IST (~31 hours left).**
 
 ---

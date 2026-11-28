@@ -1,5 +1,8 @@
 # What's left (FleetPulse v2)
 
+> **Planning document.** Written during the build to decide what to make. Not everything here was built: see the README section *Built vs planned* for what actually runs.
+
+
 Status as of Sat 28 Nov 2026 evening IST. Everything below is **not built yet**. Everything else in
 `docs/next/MASTER_PROMPT.md` P0 is done, committed and documented (see `docs/build-log.md`).
 Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.

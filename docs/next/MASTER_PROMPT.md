@@ -1,5 +1,8 @@
 # MASTER PROMPT: FleetPulse v2 "One stream, a whole city"
 
+> **Planning document.** Written during the build to decide what to make. Not everything here was built: see the README section *Built vs planned* for what actually runs.
+
+
 > Paste everything below the line into Claude Code (or Cursor/Codex) opened at the repo root (`~/condense`).
 > These files must be in the repo first (they already are, in `docs/next/`): `IDEATION.md` (what and why), `UI-UX-SPEC.md` (how it looks and behaves), and this prompt.
 > For parallel work, use the **Workstream prompts** in Part C, one per agent/teammate, each in its own git worktree or branch.

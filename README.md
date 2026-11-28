@@ -12,6 +12,27 @@ operator, tax authority, end customer).
 
 New here? Read the **[complete explainer](docs/EXPLAINER.md)** first.
 
+## Judges: start here (5 minutes)
+
+1. **Run it** (Python 3.12, Node 20+). Kafka credentials go in a private `.env` (see [Configuration](#configuration-environment-variables-never-committed)); without them it runs fully offline in `FP_MODE=local`.
+   ```bash
+   python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt && npm --prefix landing install
+   .venv/bin/uvicorn backend.app.main:app --port 8000      # terminal 1
+   npm --prefix landing run dev                            # terminal 2
+   ```
+2. **Open three screens:**
+   - `http://localhost:5173/hub`: the live Condense core and every app. The pill top-right says whether decisions come from Condense right now.
+   - `http://localhost:5173/theatre`: press **Trigger: EV-07 overheats on SEG-12** and watch six partner apps receive their records with measured latency.
+   - `http://localhost:5173/xray`: every record through stages A–F, real topic offsets and the lag of all ten consumer groups.
+3. **Check that Condense is doing the work:** in the Condense workspace **Outliers** → Pipelines you will find `fleetpulse-processor`
+   (stages A–F) and `pulse-city` (city packs) running as custom transforms. Each transform publishes its own `pipeline.metrics` with `runtime: condense`; X-Ray shows them.
+   For read access to the workspace, ask the team on Discord (we add you; no passwords are shared in this repo).
+4. **Follow one delivery:** open `/ops?trip=TR-09` (DL-17 on EV-07, promised 10:40). The risk is broken into points per cause,
+   the options pass hard constraints, and **Approve** goes back through Condense as an event.
+
+Measured numbers, what is simulated, and limits: see [Limitations](#limitations-honest) and [docs/features/pipeline-status.md](docs/features/pipeline-status.md).
+
+
 ## v2: one stream, a whole city
 
 The same Condense pipeline now also drives a **sandbox city**. The transform decides which party around a delivery must
@@ -68,6 +89,13 @@ New features use **new event types inside existing topics**: no new topics, by d
 
 ### Reproduce the demo
 Open `http://localhost:5173/hub?demo=1`. Use **→** for the next beat, and press **T** on the Theatre to trigger the cascade.
+
+### Built vs planned (so nothing is a surprise)
+
+| Status | Items |
+|---|---|
+| **Built and running** | stream transform A–F, pulse-city transform, explainable risk + constraint-checked recovery, action loop, 7 partner clones with replies through Condense, Charger Truth Layer, tide+rain flood risk, Cargo Shield, heat & duty advisories, Theatre, X-Ray, City Twin, persona apps, driver PWA, customer tracking, copilot, audit ledger, ML second opinion |
+| **Planned, not built** | Charge Exchange (`/exchange`), Agent War Room (`/warroom`), Golden-Hour crash response + Lifeline clone, emergency green corridor, dashcam vision + Drive Mode, First-Attempt Guard, Battery Passport, Tyre & Load Guard, cold chain. These appear only in planning notes (`docs/next/`, `left.md`). |
 
 ### Limitations (honest)
 - All data is synthetic. Partners are fictional sandbox clones, and nothing is filed, charged or claimed anywhere.

@@ -1,5 +1,8 @@
 # FleetPulse v2 · Visual upgrade research
 
+> **Planning document.** Written during the build to decide what to make. Not everything here was built: see the README section *Built vs planned* for what actually runs.
+
+
 This was researched Sat 28 Nov, around 19:00 IST, for feature freeze on Sun 29 Nov at 17:00 IST. It builds on `UI-UX-SPEC.md` §2 (one hero, show causality, the map is alive, honest by design) and `IDEATION.md` §2 and §5. Every item below is tied to a real field in the stream or the API. Nothing here is decoration for its own sake.
 
 **Installed versions (checked in `landing/node_modules`):** maplibre-gl 6.20.0, deck.gl 9.4.2 (`core`, `layers`, `geo-layers`, `aggregation-layers`, `mapbox`, `mesh-layers`, and `extensions`, which is present transitively but not in package.json), luma.gl 9.4.2 (`core`, `engine`, `shadertools`; there is **no** `@luma.gl/effects`), three 0.187, R3F 9.8, drei 10.7, @react-three/postprocessing 3.2, framer-motion 14.14.

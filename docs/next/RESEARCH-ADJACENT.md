@@ -1,5 +1,8 @@
 # Research: adjacent problems, free licensed data, and wiser use of Condense
 
+> **Planning document.** Written during the build to decide what to make. Not everything here was built: see the README section *Built vs planned* for what actually runs.
+
+
 Written Sat 28 Nov 2026, ~19:30 IST. Feature freeze is **Sun 29 Nov, 17:00 IST**. This is a research input, not a plan
 of record. It builds on `IDEATION.md`, `IDEATION-2.md` and `docs/platform-vision.md`, and avoids repeating their specs.
 
