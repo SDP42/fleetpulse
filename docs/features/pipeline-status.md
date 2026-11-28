@@ -22,3 +22,18 @@
 measured (group members, connection state, output age), not assumed.
 
 Tests: `tests/test_pipeline_metrics.py` (stage counts add up; rejected reasons; 5 s cadence).
+
+## Efficiency (v1.0.3 of the transform, 28 Nov ~22:30 IST)
+Measured on the shared cluster before the change: inputs ≈ 11.5 msg/s, but `state.v1` ≈ 32.8 msg/s × ~6 KB
+(≈ 200 KB/s), processor lag steady at 400–490 records, stage B/E p95 ≈ 97 ms in a 50m-CPU container.
+- **Batch coalescing:** the Kafka runner hands each poll to `Processor.handle_batch`. Stages A–D run per event, and
+  stage E runs once per affected trip per batch. Decisions (`action.review`), reschedules and partner replies are
+  still answered one by one, in order.
+- **Change suppression:** a trip state is emitted only when something material changed (risk, band, ETA minute,
+  lateness, reasons, status, choice, option feasibility/rank/lateness, freshness, partner refs, arrival SoC, missing
+  inputs) or an alert moved, plus a 30 s heartbeat. The version only advances on emitted states, so the action loop's
+  `expected_version` check is unaffected. Counter `suppressed` in `pipeline.metrics` shows how many were skipped.
+- **True lag for the app's group:** `app-state-v1` now commits its offsets, so its lag in X-Ray and the Condense UI is real.
+
+Same S1 scenario, offline: 4,757 → **963** trip states (−80 %), 18.9 → **4.1 MB** (−78 %), 0.52 → **0.20 s** CPU.
+All 44 tests, including the canonical DL-17 numbers, pass unchanged.
