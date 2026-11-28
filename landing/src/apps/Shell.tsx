@@ -1,4 +1,4 @@
-import { ChevronDown, Activity, BarChart3, Crosshair, Battery, Building2, LayoutGrid, MapPinned, Navigation, ShieldAlert, Truck, Warehouse } from 'lucide-react'
+import { ChevronDown, Activity, BarChart3, Crosshair, Battery, Building2, LayoutGrid, MapPinned, Navigation, ScanLine, ShieldAlert, Truck, Warehouse } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Assistant } from './Assistant'
@@ -17,12 +17,14 @@ export const PERSONAS = [
   { to: '/safety', label: 'Safety', icon: ShieldAlert, who: 'Safety reviewer', job: 'Driving events with context and fair scores.' },
   { to: '/city', label: 'City', icon: Building2, who: 'City control room', job: 'Live weather, air quality, tides and crowd-sensed floods.' },
   { to: '/insights', label: 'Insights', icon: BarChart3, who: 'Operations lead', job: 'BI: on-time rate, causes, automation, pipeline health.' },
+  { to: '/xray', label: 'X-Ray', icon: ScanLine, who: 'Pipeline', job: 'Every record through the Condense transform, stage by stage, live.' },
 ] as const
 
 const GROUPS: [string, string[]][] = [
   ['Run the operation', ['/command', '/ops', '/yard', '/energy', '/fleet']],
   ['In the field', ['/driver', '/track']],
   ['Oversight', ['/safety', '/city', '/insights']],
+  ['Experiences', ['/xray']],
 ]
 
 function Switcher({ current }: { current?: (typeof PERSONAS)[number] }) {
