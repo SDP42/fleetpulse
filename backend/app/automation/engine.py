@@ -88,7 +88,7 @@ async def _trip(run_id: str, t: dict[str, Any]) -> None:
     if late > 20:
         signals.add("large_delay")
 
-    if t.get("missing_inputs"):
+    if t.get("missing_inputs") and t["state_version"] >= 6:  # ignore warm-up gaps before first readings arrive
         await _fire(run_id, "flag_stale_feed", tid, f"{tid}: inputs missing/stale → {', '.join(t['missing_inputs'])}; "
                     "suppressing confident recommendations", f"{tid}:{','.join(sorted(t['missing_inputs']))}",
                     {"missing": t["missing_inputs"]})
@@ -125,11 +125,11 @@ async def _trip(run_id: str, t: dict[str, Any]) -> None:
         cid = c["candidate_id"]
         if cid.startswith("alt_bay:") and current_wait - c["wait_min"] > 5:
             await _fire(run_id, "bay_soft_hold", tid, f"Soft-hold {cid.split(':')[1]} for {t['delivery_id']} "
-                        f"(saves {current_wait - c['wait_min']:.0f} min wait)", f"{tid}:{cid}", {"candidate": cid}, signals)
+                        f"(saves {current_wait - c['wait_min']:.0f} min wait)", tid, {"candidate": cid}, signals)  # one bay hold per trip
         if cid.startswith("charge:") and "LOW_RESERVE" in t["reason_codes"]:
             await _fire(run_id, "charger_soft_hold", tid, f"Soft-hold {cid.split(':')[1]} for {t['vehicle_id']} "
-                        f"(arrival charge {t.get('arrival_soc_pct')}% < reserve)", f"{tid}:{cid}", {"candidate": cid}, signals)
-            break
+                        f"(arrival charge {t.get('arrival_soc_pct')}% < reserve)", tid, {"candidate": cid}, signals)
+            break  # best-ranked feasible charger only; one hold per trip
     top = next((c for c in cands if c.get("rank") == 1), None)
     if top and top["candidate_id"].startswith("reassign:") and band in ("high", "urgent"):
         await _fire(run_id, "reassign_vehicle", tid, f"{top['label']} for {t['delivery_id']} → ETA "
