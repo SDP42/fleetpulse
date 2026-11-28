@@ -1,0 +1,88 @@
+"""Persistence (engineering spec p.20): append-only evidence, versioned projections, audit, change cursor."""
+from datetime import datetime, timezone
+
+from sqlalchemy import JSON, DateTime, Float, Integer, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .db import Base
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class EventLog(Base):
+    """Every input and derived event the app has seen. (run_id, event_id) is unique → idempotent replays."""
+
+    __tablename__ = "event_log"
+    __table_args__ = (UniqueConstraint("run_id", "event_id"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(32), index=True)
+    event_id: Mapped[str] = mapped_column(String(64))
+    topic: Mapped[str] = mapped_column(String(64), index=True)
+    event_type: Mapped[str] = mapped_column(String(48), index=True)
+    entity_id: Mapped[str | None] = mapped_column(String(48), index=True)
+    vehicle_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    trip_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    trace_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    event_time: Mapped[str] = mapped_column(String(40), index=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    payload: Mapped[dict] = mapped_column(JSON)
+
+
+class Projection(Base):
+    """Latest state per entity. Older versions never overwrite newer ones."""
+
+    __tablename__ = "projection"
+    __table_args__ = (UniqueConstraint("run_id", "kind", "entity_id"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(32), index=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    entity_id: Mapped[str] = mapped_column(String(48))
+    version: Mapped[int] = mapped_column(Integer, default=0)
+    as_of: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[dict] = mapped_column(JSON)
+
+
+class Alert(Base):
+    __tablename__ = "alert"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(32), index=True)
+    alert_id: Mapped[str] = mapped_column(String(48), index=True)
+    trip_id: Mapped[str] = mapped_column(String(32), index=True)
+    status: Mapped[str] = mapped_column(String(16))
+    severity: Mapped[str] = mapped_column(String(16))
+    score: Mapped[float] = mapped_column(Float)
+    opened_at: Mapped[str] = mapped_column(String(40))
+    updated_at: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[dict] = mapped_column(JSON)
+
+
+class Action(Base):
+    """Dispatcher commands. request_id makes retries idempotent; status walks requested→accepted→applied."""
+
+    __tablename__ = "action"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(32), index=True)
+    request_id: Mapped[str] = mapped_column(String(64), unique=True)
+    trip_id: Mapped[str] = mapped_column(String(32), index=True)
+    action_type: Mapped[str] = mapped_column(String(32))
+    candidate_id: Mapped[str | None] = mapped_column(String(48))
+    expected_version: Mapped[int | None] = mapped_column(Integer)
+    actor_alias: Mapped[str] = mapped_column(String(32))
+    note: Mapped[str | None] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class Outbox(Base):
+    """Transactional outbox: commands are published to raw.ops after the DB commit."""
+
+    __tablename__ = "outbox"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    topic: Mapped[str] = mapped_column(String(64))
+    key: Mapped[str] = mapped_column(String(48))
+    payload: Mapped[dict] = mapped_column(JSON)
+    sent: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
