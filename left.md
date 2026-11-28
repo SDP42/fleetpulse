@@ -17,7 +17,9 @@ Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
     minutes replay old runs.
   - Check that the header pill turns violet **Condense · live** and that `/api/pipeline/live` shows `runtime: condense`.
   - Needs the Condense MCP signed in (`/mcp`) or the portal by hand.
-- [ ] Optional prebuilt utilities (Split for rejected, Alert on urgent). Keep connectors ≤ 10 and update the README table.
+- [x] Two more custom transforms, code-ready with tests: fleetpulse-quality and fleetpulse-notary (ADR 012).
+- [ ] Deploy them in Condense, declare every node's topics and add a second Data Simulator: follow `docs/CONDENSE-PIPELINE-GUIDE.md`.
+- [ ] Optional prebuilt utilities (urgent Filter on alerts.v1 using the spare topic). Keep connectors ≤ 10 and update the README table.
 - [ ] Record 20–30 s of the Condense UI (pipeline canvas, transform running, topic messages) for the video (rules §10).
 
 ## 2. Features not built (priority order from MASTER_PROMPT Part B)
@@ -57,6 +59,7 @@ Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
 - [x] Map van markers: no jumping on hover/select; stable headings.
 - [x] Clones: full-width layout, facts strip, real secondary tabs, scenario triggers in empty states.
 - [x] `/command` tab row: grouped into Live · Plans · Automation · Pipeline with in-group sub-views.
+- [x] Glass-cockpit redesign across every surface (DESIGN.md); maps with basemaps, 3D, van glyphs; Insights and Yard rebuilt.
 - [ ] `/ops` drawer: collapsible Why / Options / Evidence sections, sticky Approve, use kit `FactorBars` and `RiskBadge`.
 - [ ] `/fleet`: per-row live sparkline; `/energy`: arrival-SoC rings on the map.
 - [ ] Evidence chips (→ X-Ray) on every number in the drawers.

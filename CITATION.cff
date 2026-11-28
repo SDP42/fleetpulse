@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use FleetPulse, please cite it as below."
+title: "FleetPulse: real-time fleet disruption intelligence on Condense"
+type: software
+authors:
+  - name: "Team Outliers (SDP42)"
+repository-code: "https://github.com/SDP42/fleetpulse"
+license: MIT
+date-released: "2026-11-29"
+keywords:
+  - fleet management
+  - last-mile delivery
+  - Apache Kafka
+  - Condense
+  - stream processing
+  - explainable risk
+  - EV charging
+  - digital twin

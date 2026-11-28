@@ -65,6 +65,18 @@ Generated from the FastAPI app (`backend/app/main.py`); interactive docs at `htt
 | GET | `/api/health` → `pipeline` | `{state: live|degraded|failover|local, label, reason, age_s, runtime, processor_lag, processor_members}` |
 
 See [features/pipeline-status.md](features/pipeline-status.md).
+
+## Stream operations (glass-cockpit round)
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/api/pipeline/topology` | sources, transforms (topics, consumer group, state, runtime, latest metrics), topics with counts, consumer groups; feeds `/flow` |
+| GET | `/api/stream-quality` | latest `quality.scorecard`, recent `quality.drift` alerts, where fleetpulse-quality runs |
+| POST | `/api/stream-quality/inject` | queues the generator's malformed samples through the real path (raw topic → stage B → rejected.v1) |
+| GET | `/api/notary` | sealed checkpoints (newest first, without leaves), chain head, records sealed, chain linkage |
+| GET | `/api/notary/{seq}/verify?h=` | re-hashes every leaf from the event log: `{ok, root_ok, hash_ok, leaves[{status: match, mismatch or missing}]}` |
+| GET | `/api/notary/{seq}/leaves?h=` | the canonical JSON of every sealed record, for independent recomputation in the browser |
+| POST | `/api/ai/copilot` | also returns `intent`, `intent_label`, `confidence`, `entities`, `followups[]`, `link` from the offline intent engine |
 | GET | `/api/runs/{run}/events/{event_id}` | one event as received plus the derived states/alerts that cite it (X-Ray inspector) |
 
 ## Sandbox clones (v2)

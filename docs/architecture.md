@@ -58,14 +58,19 @@ Verified end to end on 28 Nov 2026: 607 events produced, 307 processed, 261 outp
 
 ## Connector budget (hard cap: 10 per workspace, rules §7/§16)
 
-| # | Connector | Kind |
-|---|---|---|
-| 1 | fleetpulse-processor | Custom transform (all logical stages A–F) |
-| 2 | Alerts utility on `P.state.v1` (urgent band) | Prebuilt utility (optional) |
-| 3 | Split utility (rejected vs valid) | Prebuilt utility (optional) |
+| # | Connector | Kind | Reads → Writes | Status |
+|---|---|---|---|---|
+| 1 | probe-telematics | Prebuilt Data Simulator (Telematics) | → raw.vehicle.v1 | deployed |
+| 2 | fleetpulse-processor | Custom transform (stages A–F) | raw.vehicle/ops/infra/context → state, alerts, rejected, workflow | deployed |
+| 3 | pulse-city | Custom transform (city packs) | raw.vehicle, raw.context → alerts, workflow, state | deployed |
+| 4 | fleetpulse-quality | Custom transform (data quality, schema drift) | rejected, state → state, alerts | code ready, see guide |
+| 5 | fleetpulse-notary | Custom transform (Merkle-sealed checkpoints) | alerts, workflow → state | code ready, see guide |
+| 6 | fleet-sim-2 | Prebuilt Data Simulator (second profile) | → raw.vehicle.v1 | planned, see guide |
+| 7 | urgent-filter | Prebuilt Filter/Alert utility (optional) | alerts → alerts.urgent.v1 (10th topic) | optional |
 
-Input arrives through Kafka topics directly (generator is an external producer), so no input
-connector is strictly required. Planned total ≤ 4; never exceed 10.
+Each custom transform ships a `topology.json` with its exact topics and accepts `INPUT_TOPICS`, so the topics can be
+declared on the Condense node and the canvas draws the edges. Step by step: [CONDENSE-PIPELINE-GUIDE.md](CONDENSE-PIPELINE-GUIDE.md).
+Decision record: [ADR 012](decisions/012-downstream-condense-transforms.md). Never exceed 10.
 
 
 ## v2: what Condense decides and who consumes it
@@ -77,6 +82,9 @@ connector is strictly required. Planned total ≤ 4; never exceed 10.
 | `pipeline.metrics` | state.v1 (key `pipeline`) | transform, every 5 s | per-stage counts, p50/p95, rejects by reason, runtime → status pill, X-Ray, hub core |
 | `partner.request` | workflow.v1 | transform stage F | who must hear about a trip state (party = cpo, dealer, insurer, shipper, chat, city, eway) |
 | `partner.<party>.<verb>` | raw.ops.v1 | sandbox clones | replies that stage E applies (slot confirmed/rejected, van booked, road closed, safe-drop, …) |
+| `quality.scorecard` | state.v1 (key `quality`) | fleetpulse-quality, every 10 s | per-source reject counts, reasons, health, overall reject rate |
+| `quality.drift` | alerts.v1 | fleetpulse-quality | first failure, new error code or new payload shape per source |
+| `ledger.checkpoint` | state.v1 (key `ledger`) | fleetpulse-notary, every 20 records or 15 s | Merkle root over alert + workflow records, chained to the previous checkpoint |
 
 **Consumer groups** (all prefixed `outliers_`):
 

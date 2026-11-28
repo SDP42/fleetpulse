@@ -7,6 +7,9 @@ window so judges, teammates and future maintainers can audit every decision.
 |---|---|
 | **[Complete explainer](EXPLAINER.md)** | **What the hackathon asks, the problem, our solution and every feature in plain language** |
 | **[v2 plan](next/MASTER_PROMPT.md)** | The v2 brief: [ideation](next/IDEATION.md), [UI/UX spec](next/UI-UX-SPEC.md), [ideation round 2](next/IDEATION-2.md), [visual research](next/VISUAL-RESEARCH.md), [adjacent problems & open data](next/RESEARCH-ADJACENT.md) |
+| **[Condense pipeline guide](CONDENSE-PIPELINE-GUIDE.md)** | **Step by step: wire every Condense connector so the canvas shows the whole pipeline (submission image)** |
+| [Feature plan](next/FEATURE-PLAN.md) | Audit of Condense and Kafka use, gaps, and the ordered feature list for the final day |
+| [Design system](../DESIGN.md) | The glass-cockpit visual system: tokens, type, components, rules ([redesign brief](next/FRONTEND-REDESIGN-PROMPT.md)) |
 | [Build log](build-log.md) | Chronological journal of the 48-hour build, linked to commits |
 | [Architecture](architecture.md) | Data flow, Kafka topic budget, connector budget |
 | [Event contracts](event-contracts.md) | Envelope and payload schemas |

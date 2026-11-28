@@ -16,3 +16,4 @@ consequences. Format: [ADR](https://adr.github.io/) (Nygard style).
 | [009](009-hybrid-rag.md) | Hybrid RAG; reranker rejected | Accepted |
 | [010](010-disclosed-frontend-reuse.md) | Reuse the pre-window frontend, disclosed | Accepted |
 | [011](011-mumbai-anchored-synthetic-world.md) | Mumbai-anchored synthetic world | Accepted |
+| [012](012-downstream-condense-transforms.md) | Downstream Condense transforms for data quality and tamper evidence | Accepted |

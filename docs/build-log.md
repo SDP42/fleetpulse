@@ -125,3 +125,15 @@ disclosed static frontend.
 - 22:55 IST: processor v1.0.3 live in Condense with 250m CPU: 0.33 state outputs per input (was 2.85), lag drains to 0 (was 400–490). Simulator loop made resilient (skip failing events, health watchdog).
 - 23:30 IST: prebuilt Condense Data Simulator (Telematics) deployed as input connector probe-telematics → raw.vehicle.v1; processor v1.0.4 adapts and geofences it (3 of 10 connectors). README judge start-here + built-vs-planned.
 - 00:20 IST Sun: First-Attempt Guard (stage E + PulseChat pre-arrival + Insights) and Domino View (knock-on cost per option, tie-break in ranking) built with tests (51 passing).
+- Sun 29 Nov, glass-cockpit round: whole UI rebuilt as an instrument panel (Barlow + B612, EICAS colour roles, graduated
+  scales, PBR Condense core, physically lit landing city with a live risk instrument); DESIGN.md documents it.
+- Two new Condense custom transforms, code-ready with tests: fleetpulse-quality (dead-letter scorecards, schema drift)
+  and fleetpulse-notary (Merkle-sealed checkpoints, verified server-side and in the browser). Every transform now ships
+  `topology.json` and accepts `INPUT_TOPICS`; `docs/CONDENSE-PIPELINE-GUIDE.md` walks a teammate through wiring the canvas.
+- New views: /flow pipeline canvas (export PNG), /quality, /notary (tamper drill). Maps gained Night / Satellite / Day,
+  3D, van glyphs that glide, hover cards; realistic vehicle twin; Insights rebuilt (Sankey, risk scatter, factor heatmap);
+  Yard rebuilt as a one-screen board (dock plan, Gantt, heat strip).
+- Assistant: offline intent engine (semantic + lexical + fuzzy, 28 intents, Hinglish) with confidence, deep links and
+  follow-ups; 25 of 25 on unseen paraphrases.
+- Fixes: route changes never rendered without a refresh (live store starved React transitions); Command inbox crashed
+  on vehicles with fewer than 4 vibration samples; malformed GPS crashed pulse-city before stage B could dead-letter it.
