@@ -19,12 +19,12 @@ router = APIRouter(prefix="/api/ops")
 
 
 @router.get("/charging-plan")
-def charging_plan(next_shift_hour: int = Query(8, ge=0, le=23), chargers: int = Query(2, ge=1, le=20),
-                  shift_km: float = Query(90, ge=10, le=400)):
+def charging_plan(arrive_hour: int = Query(18, ge=0, le=23), next_shift_hour: int = Query(8, ge=0, le=23),
+                  chargers: int = Query(2, ge=1, le=20), shift_km: float = Query(90, ge=10, le=400)):
     """Overnight charging plan for every EV vs plugging in on arrival."""
     socs = {vid: (sim.processor.vehicles.get(vid, {}).get("ev") or {}).get("soc_pct", 50.0)
             for vid, ref in VEHICLES.items() if ref["type"] == "ev"}
-    return charging.plan(socs, next_shift_hour=next_shift_hour, chargers=chargers, shift_km=shift_km)
+    return charging.plan(socs, arrive_hour=arrive_hour, next_shift_hour=next_shift_hour, chargers=chargers, shift_km=shift_km)
 
 
 class HoldIn(BaseModel):

@@ -23,11 +23,12 @@ CARBON = {h: round(0.82 - 0.18 * max(0.0, 1 - abs(h - 13) / 4), 3) for h in rang
 CARBON_PRICE_RS_PER_KG = 2.0  # internal shadow price to trade money against emissions
 
 
-def plan(vehicle_socs: dict[str, float], now: datetime | None = None, next_shift_hour: int = 8,
+def plan(vehicle_socs: dict[str, float], now: datetime | None = None, arrive_hour: int = 18, next_shift_hour: int = 8,
          shift_km: float = 90, chargers: int = 2, charger_kw: float = 30.0, reserve_pct: float = 15.0) -> dict[str, Any]:
-    now = (now or datetime.now(IST)).astimezone(IST).replace(minute=0, second=0, microsecond=0)
-    start = now + timedelta(hours=1)
-    shift = (now + timedelta(days=1 if now.hour >= next_shift_hour else 0)).replace(hour=next_shift_hour)
+    today = (now or datetime.now(IST)).astimezone(IST).replace(minute=0, second=0, microsecond=0)
+    start = today.replace(hour=arrive_hour)  # vans return to the depot at end of shift
+    shift = (start + timedelta(days=1)).replace(hour=next_shift_hour) if next_shift_hour <= arrive_hour \
+        else start.replace(hour=next_shift_hour)
     hours = []
     t = start
     while t < shift:
