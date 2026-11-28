@@ -189,3 +189,22 @@ delay is large. Pending approvals **expire** when the trip recovers. Everything 
 ## 8. Where to look next
 [Feature explainers](features/README.md) · [Decisions (ADRs)](decisions/README.md) · [API](api.md) ·
 [Data & licenses](data.md) · [Testing](testing.md) · [Build log](build-log.md)
+
+## v2 in plain language: one stream, a whole city
+
+**Problem.** A late delivery is never only the dispatcher's problem. The charging company should hold a port, the
+workshop should book the van before it breaks, the insurer needs the evidence, the shop wants to know whose fault the
+delay was, the customer wants an honest window, and the city wants to know where the road is flooding. Each of
+them usually finds out late, by phone.
+
+**What we added.**
+- **Condense decides who hears what.** For every trip state, the transform also works out which partner needs to
+  know, and sends just that to them.
+- **Seven pretend companies** (VoltGrid, ServiceBay, ShieldSure, QuickKart, PulseChat, Ward War-Room, eWay) each read
+  the stream on their own. When they answer (a slot confirmed, a road closed, a safe-drop), the answer goes back through
+  Condense and the delivery plan changes within seconds.
+- **You can watch it happen.** The Theatre shows every company reacting to one incident with measured delays. X-Ray
+  shows every record moving through the pipeline. The hub's glowing core gets brighter as the transform gets busier.
+- **The map became a 3D city:** van trails, risk "skyline", chargers as columns, OpenStreetMap buildings lit by the
+  real sun position, and a camera that flies to the delivery you pick.
+- **It stays honest.** A pill in the header says whether the decision came from Condense right now, and if not, why.

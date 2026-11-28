@@ -59,6 +59,13 @@ Measured on the simulator (docs/ml/metrics.json, tests/): ETA MAE 12.4 min GPS-o
 0.88; p95 ingest→projection ≈ 11 ms; ledger tamper detection; 5-way bay race → 1 hold. No real customers,
 testimonials or real-world performance claims exist — never fabricate them.
 
+## v2 surfaces (28–29 Nov)
+
+City at a glance (`/hub`, three.js Condense core), Pipeline X-Ray (`/xray`), Ecosystem Theatre (`/theatre`), deck.gl City
+Twin with 3D OSM buildings on every control-room map, seven fictional sandbox partner clones (`/c/*`) fed by the
+transform's `partner.request` fan-out, ⌘K palette and `?demo=1` recording mode. Partners are fictional brands
+modelled on categories; never real names, logos or looks.
+
 ## Product Principles
 
 1. One decision, not six alerts: lead with the delivery outcome, evidence on demand.
