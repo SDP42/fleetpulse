@@ -77,3 +77,12 @@ disclosed static frontend.
   Overpass query broken by whitespace stripping (8 OSM stations fetched after the fix).
 - GitHub language bar stuck on its first analysis (`size: 0` from the API) — added `.gitattributes`
   hints and toggled the default branch; waiting on GitHub's background re-index.
+
+## 10:55 – 11:10 · Trust, connected apps and the Scenario Lab
+- "Why it changed": per-component risk attribution between consecutive states, streamed live and stored.
+- Hash-chained audit ledger covering actions, automation, partner calls, alerts, hazards, lab, customers, drivers.
+- Scenario Lab with a plain-English command parser; customer tracking page with signed links and a reschedule
+  loop that moves the promise inside the pipeline; installable driver PWA with handoffs and field reports.
+- Pipeline SLO (ingest→projection p95 ≈ 11 ms) and data-quality scorecard; generated shift handover report.
+- Fixes driven by what the new features revealed: LOW_RESERVE flapping (hysteresis), pending approvals that
+  outlived their need (auto-expire on recovery), UTC times in summaries (IST), automation panel wiping typed input.
