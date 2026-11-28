@@ -56,9 +56,9 @@ export function Ring({ value, max = 100, size = 64, stroke = 7, color = 'var(--l
       <path d={arc(a0, a0 + sweep, r)} fill="none" stroke="var(--panel-2)" strokeWidth={sw} strokeLinecap="butt" />
       {f > 0 && <path d={arc(a0, a0 + sweep * f, r)} fill="none" stroke={color} strokeWidth={sw} strokeLinecap="butt" style={{ transition: 'd .6s cubic-bezier(.16,1,.3,1)' }} />}
       {ticks.map((t, i) => { const [x1, y1] = pt(t, r + sw / 2 + 0.5), [x2, y2] = pt(t, r + sw / 2 + (i % 5 ? 1.8 : 3)); return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--faint)" strokeWidth={0.8} /> })}
-      <line x1={c} y1={c} x2={px} y2={py} stroke="var(--ink)" strokeWidth={1.2} strokeLinecap="round" opacity={0.85} />
-      <circle cx={c} cy={c} r={1.8} fill="var(--ink)" />
-      <text x="50%" y={c + r * 0.62} dominantBaseline="central" textAnchor="middle" fill="var(--ink)" style={{ font: `700 ${Math.max(9, size * 0.22)}px var(--mono)` }}>{label ?? Math.round(value)}</text>
+      {size >= 48 && <><line x1={c} y1={c} x2={px} y2={py} stroke="var(--ink)" strokeWidth={1.2} strokeLinecap="round" opacity={0.85} />
+      <circle cx={c} cy={c} r={1.8} fill="var(--ink)" /></>}
+      <text x="50%" y={size >= 48 ? c + r * 0.62 : c} dominantBaseline="central" textAnchor="middle" fill="var(--ink)" style={{ font: `700 ${Math.max(9, size * 0.22)}px var(--mono)` }}>{label ?? Math.round(value)}</text>
     </svg>
   )
 }

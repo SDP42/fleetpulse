@@ -15,6 +15,18 @@ export type Point = { id: string; lat: number; lon: number; kind: 'drop' | 'floo
 
 const STYLES = { dark: 'https://tiles.openfreemap.org/styles/positron', light: 'https://tiles.openfreemap.org/styles/positron', street: 'https://tiles.openfreemap.org/styles/liberty' }
 
+/** Basemaps the operator can switch between on any map. Satellite: Esri World Imagery (free tiles, attribution kept). */
+export type Basemap = 'night' | 'satellite' | 'day'
+const SATELLITE: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {
+    sat: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19,
+      attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
+  },
+  layers: [{ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.35, 'raster-brightness-max': 0.78, 'raster-contrast': 0.08 } }],
+}
+const styleFor = (b: Basemap): string | maplibregl.StyleSpecification => (b === 'satellite' ? SATELLITE : b === 'day' ? STYLES.street : STYLES.dark)
+
 // Dark basemap = OpenFreeMap positron restyled at load (not a CSS filter) so route lines and markers keep true colours.
 // Explicit dark palette per layer family (Google-dark-like): keeps land / water / roads / labels distinct.
 const DARK = { land: '#0c1014', landuse: '#121c27', park: '#11231c', water: '#0a2233', building: '#18232f',
@@ -68,8 +80,17 @@ function addBuildings(m: MLMap) {
   } as any, firstSymbol)
 }
 
-// heading chevron: filled glyph with a graphite keyline so it reads on any basemap tone
-const ARROW = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="#0a0d10" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"><path d="M12 2.5l6.8 18.2L12 16.9l-6.8 3.8z"/></svg>`
+// Top-down delivery van (nose up). The nose bar carries the state colour; the body stays van-white like the real fleet.
+const VAN_SVG = `<svg width="12" height="20" viewBox="0 0 20 34" aria-hidden="true"><rect x="1.6" y="1.6" width="16.8" height="30.8" rx="4.6" fill="#eef0ee" stroke="#0a0d10" stroke-width="1.6"/><rect x="3.6" y="5.2" width="12.8" height="6.2" rx="2" fill="#26303a"/><rect x="4.2" y="13.2" width="11.6" height="16.4" rx="1.6" fill="#d6dad8"/><line x1="10" y1="14.5" x2="10" y2="28.5" stroke="#c3c8c5" stroke-width="0.8"/><rect x="3.4" y="2.4" width="13.2" height="2.2" rx="1" fill="currentColor"/><rect x="0.2" y="9" width="2" height="2.6" rx="0.8" fill="#0a0d10"/><rect x="17.8" y="9" width="2" height="2.6" rx="0.8" fill="#0a0d10"/></svg>`
+
+/** Atmosphere for pitched views: graphite sky and horizon fog at night, a pale haze by day. */
+function addSky(m: MLMap, b: Basemap) {
+  try {
+    (m as any).setSky(b === 'day'
+      ? { 'sky-color': '#cfd9e2', 'horizon-color': '#eef2f4', 'fog-color': '#eef2f4', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.7 }
+      : { 'sky-color': '#0a0d10', 'horizon-color': '#1b232b', 'fog-color': '#0c1014', 'sky-horizon-blend': 0.55, 'horizon-fog-blend': 0.65, 'fog-ground-blend': 0.55 })
+  } catch { /* style without sky support */ }
+}
 
 export function MapView({ theme = 'dark', vans = [], lines = [], points = [], selected, onSelect, fit, center = [72.88, 19.08], zoom = 11.3, pitch = 0, follow, twin, focus, sunAt }: {
   theme?: keyof typeof STYLES
@@ -96,18 +117,32 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
   const markers = useRef(new Map<string, maplibregl.Marker>())
   const pins = useRef(new Map<string, maplibregl.Marker>())
   const headings = useRef(new Map<string, number>())
+  const tweens = useRef(new Map<string, number>())
+  const info = useRef(new Map<string, Van>())
+  const hoverPop = useRef<maplibregl.Popup | null>(null)
   const pending = useRef<() => void>(() => {})
   const [loading, setLoading] = useState(true)
+  const [basemap, setBasemap] = useState<Basemap>(theme === 'dark' ? 'night' : 'day')
+  const [is3d, setIs3d] = useState(pitch > 20)
+  const base = useRef(basemap)
+  base.current = basemap
   useTwin(map, !loading, vans, twin)
 
   useEffect(() => {
-    const m = new maplibregl.Map({ container: el.current!, style: STYLES[theme], center, zoom, pitch, attributionControl: { compact: true } })
+    const m = new maplibregl.Map({ container: el.current!, style: styleFor(base.current), center, zoom, pitch, maxPitch: 72,
+      attributionControl: { compact: true }, canvasContextAttributes: { antialias: true } } as any)
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
-    m.once('style.load', () => {
-      if (theme === 'dark') { applyDark(m); addBuildings(m) }
+    m.addControl(new maplibregl.FullscreenControl(), 'top-right')
+    m.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-right')
+    // every style load (first load and each basemap switch) re-applies the palette, buildings, sky and our layers
+    m.on('style.load', () => {
+      const b = base.current
+      if (b === 'night') { applyDark(m); addBuildings(m) }
+      if (b === 'day') addBuildings(m)
+      addSky(m, b)
       setLoading(false); ready.current = true; pending.current()
     })
-    // keep van arrows pointing along the true road heading when the map itself is rotated
+    // keep van glyphs pointing along the true road heading when the map itself is rotated
     m.on('rotate', () => {
       const b = m.getBearing()
       for (const [id, mk] of markers.current) {
@@ -115,6 +150,11 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
         if (svg) svg.style.transform = `rotate(${(headings.current.get(id) ?? 0) - b}deg)`
       }
     })
+    m.on('pitchend', () => setIs3d(m.getPitch() > 20))
+    // labels: always for flagged and selected vans; for every van only when zoomed in close enough to read them
+    const near = () => el.current?.classList.toggle('z-near', m.getZoom() >= 13.4)
+    m.on('zoomend', near)
+    near()
     m.on('load', () => {
       ready.current = true
       pending.current()
@@ -122,6 +162,7 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
     map.current = m
     if (import.meta.env.DEV) (window as any).__fpMap = m
     return () => {
+      for (const id of tweens.current.values()) cancelAnimationFrame(id)
       m.remove()
       map.current = null
       ready.current = false
@@ -130,24 +171,67 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
     }
   }, [theme])
 
-  // vans: DOM markers, rotated arrow, smooth position updates
+  const switchBase = (b: Basemap) => {
+    const m = map.current
+    if (!m || b === basemap) return
+    base.current = b
+    setBasemap(b)
+    ready.current = false
+    m.setStyle(styleFor(b) as any)
+  }
+  const toggle3d = () => {
+    const m = map.current
+    if (!m) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    m.easeTo({ pitch: is3d ? 0 : 60, bearing: is3d ? 0 : m.getBearing() - 20, duration: reduce ? 0 : 900 })
+    setIs3d(!is3d)
+  }
+
+  // vans: DOM markers with a top-down van glyph that glide between fixes instead of jumping
   useEffect(() => {
     const m = map.current
     if (!m) return
     const seen = new Set<string>()
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     for (const v of vans) {
       seen.add(v.vehicle_id)
+      info.current.set(v.vehicle_id, v)
       let mk = markers.current.get(v.vehicle_id)
       if (!mk) {
         // MapLibre positions markers with a transform on the OUTER element; all visual scaling lives on the inner .van
         const wrap = document.createElement('div')
         wrap.className = 'van-anchor'
-        wrap.innerHTML = `<div class="van">${ARROW}<span class="van-label">${v.vehicle_id}</span></div>`
+        wrap.innerHTML = `<div class="van">${VAN_SVG}<span class="van-label">${v.vehicle_id}</span></div>`
         wrap.addEventListener('click', () => onSelect?.(v.vehicle_id))
+        const id = v.vehicle_id
+        wrap.addEventListener('mouseenter', () => {
+          const x = info.current.get(id), cur = markers.current.get(id)
+          if (!x || !cur || !map.current) return
+          const state = x.tone === 'urgent' ? 'urgent review' : x.tone === 'high' ? 'high risk' : x.tone === 'monitor' ? 'monitor' : 'routine'
+          hoverPop.current?.remove()
+          hoverPop.current = new maplibregl.Popup({ offset: 20, closeButton: false, closeOnClick: false, className: 'fp-pop' })
+            .setLngLat(cur.getLngLat())
+            .setHTML(`<b>${x.vehicle_id}</b><span>${x.trip_id ? `on ${x.trip_id}` : 'idle'}</span><dl><div><dt>Speed</dt><dd>${x.speed_kph != null ? Math.round(x.speed_kph) : '--'} km/h</dd></div><div><dt>Risk</dt><dd>${x.risk != null ? Math.round(x.risk) : '--'}</dd></div><div><dt>State</dt><dd>${state}</dd></div></dl>`)
+            .addTo(map.current)
+        })
+        wrap.addEventListener('mouseleave', () => { hoverPop.current?.remove(); hoverPop.current = null })
         mk = new maplibregl.Marker({ element: wrap }).setLngLat([v.lon, v.lat]).addTo(m)
         markers.current.set(v.vehicle_id, mk)
+      } else {
+        const from = mk.getLngLat(), to = { lng: v.lon, lat: v.lat }
+        const jump = Math.abs(from.lng - to.lng) + Math.abs(from.lat - to.lat)
+        cancelAnimationFrame(tweens.current.get(v.vehicle_id) ?? 0)
+        if (reduce || jump < 1e-7 || jump > 0.05) mk.setLngLat([v.lon, v.lat])
+        else {
+          const t0 = performance.now(), dur = 1400, mkr = mk, vid = v.vehicle_id
+          const step = (t: number) => {
+            const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3)
+            mkr.setLngLat([from.lng + (to.lng - from.lng) * e, from.lat + (to.lat - from.lat) * e])
+            if (k < 1) tweens.current.set(vid, requestAnimationFrame(step))
+          }
+          tweens.current.set(vid, requestAnimationFrame(step))
+        }
       }
-      mk.setLngLat([v.lon, v.lat])
       const d = mk.getElement().firstElementChild as HTMLElement
       d.className = `van ${v.tone || ''} ${selected === v.vehicle_id ? 'sel' : ''} ${v.trip_id === null && !v.tone && selected !== v.vehicle_id ? 'idle' : ''}`
       // fixed magnitude ramp: ring diameter follows risk (0..100), so the riskiest vans read first at any zoom
@@ -167,12 +251,12 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
   // computed sun → map light (buildings and extrusions shade by the real sun position for that clock)
   useEffect(() => {
     const m = map.current
-    if (!m || loading || theme !== 'dark') return
+    if (!m || loading || basemap === 'satellite') return
     const apply = () => { try { m.setLight(lightFor(sunAt ? new Date(sunAt) : new Date()).light) } catch { /* style not ready */ } }
     apply()
     const id = setInterval(apply, 60000)
     return () => clearInterval(id)
-  }, [loading, theme, sunAt?.slice(0, 15)])
+  }, [loading, basemap, sunAt?.slice(0, 15)])
 
   // cinematic selection flight: zoom where the 3D buildings read, keep the van between the side panels
   useEffect(() => {
@@ -201,7 +285,7 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
       if (p.onClick) d.addEventListener('click', p.onClick)
       d.title = p.label || p.id
       const mk = new maplibregl.Marker({ element: d }).setLngLat([p.lon, p.lat])
-      if (p.label) mk.setPopup(new maplibregl.Popup({ offset: 12, closeButton: false }).setText(p.label))
+      if (p.label) mk.setPopup(new maplibregl.Popup({ offset: 12, closeButton: false, className: 'fp-pop' }).setText(p.label))
       mk.addTo(m)
       pins.current.set(p.id, mk)
     }
@@ -213,7 +297,7 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
       const m = map.current
       if (!m || !ready.current) return
       const style = m.getStyle()
-      const keep = new Set(lines.map((l) => `fp-${l.id}`))
+      const keep = new Set(lines.flatMap((l) => [`fp-${l.id}`, `fp-${l.id}-case`]))
       for (const layer of style.layers || []) if (layer.id.startsWith('fp-') && !keep.has(layer.id)) m.removeLayer(layer.id)
       for (const src of Object.keys(style.sources || {})) if (src.startsWith('fp-') && !keep.has(src)) m.removeSource(src)
       for (const l of lines) {
@@ -223,6 +307,9 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
         if (src) src.setData(data)
         else {
           m.addSource(id, { type: 'geojson', data })
+          // dark casing under every route so it reads on night, satellite and day basemaps alike
+          m.addLayer({ id: `${id}-case`, type: 'line', source: id, layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: { 'line-color': '#0a0d10', 'line-width': (l.width ?? 4) + 3, 'line-opacity': 0.55, 'line-blur': 0.5 } })
           m.addLayer({ id, type: 'line', source: id, layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: { 'line-color': l.color, 'line-width': l.width ?? 4, 'line-opacity': l.opacity ?? 0.9, ...(l.dashed ? { 'line-dasharray': [1.5, 1.5] } : {}) } })
         }
@@ -244,5 +331,17 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
     else m.once('load', go)
   }, [JSON.stringify(fit?.[0]), JSON.stringify(fit?.at(-1)), fit?.length, loading])
 
-  return <div ref={el} className={`map map-${theme} ${loading ? '' : 'ready'}`}>{loading && <div className="map-loading" role="status"><span className="skel" />Loading live map…</div>}</div>
+  return (
+    <div className={`map-shell bm-${basemap}`}>
+      <div ref={el} className={`map map-${theme} ${loading ? '' : 'ready'}`}>{loading && <div className="map-loading" role="status"><span className="skel" />Loading live map…</div>}</div>
+      <div className="map-tools" role="group" aria-label="Map view">
+        <div className="seg">
+          {(['night', 'satellite', 'day'] as Basemap[]).map((b) => (
+            <button key={b} className={basemap === b ? 'on' : ''} onClick={() => switchBase(b)} aria-pressed={basemap === b}>{b === 'night' ? 'Night' : b === 'satellite' ? 'Satellite' : 'Day'}</button>
+          ))}
+        </div>
+        <button className={`map-3d ${is3d ? 'on' : ''}`} onClick={toggle3d} aria-pressed={is3d}>3D</button>
+      </div>
+    </div>
+  )
 }

@@ -78,7 +78,7 @@ export function useTwin(map: React.MutableRefObject<MLMap | null>, styleReady: b
       if (L.hex && hexFade > 0) layers.push(new HexagonLayer<TwinVan>({
         id: 'twin-hex', data: vs.filter((v) => (v.risk ?? 0) > 0), getPosition: (v) => [v.lon, v.lat],
         getElevationWeight: (v) => v.risk ?? 0, elevationAggregation: 'SUM', getColorWeight: (v) => v.risk ?? 0, colorAggregation: 'MAX',
-        radius: 650, extruded: true, elevationScale: 1.4 * hexFade, coverage: 0.62, opacity: 0.22 * hexFade, pickable: false,
+        radius: 650, extruded: false, coverage: 0.9, opacity: 0.2 * hexFade, pickable: false,
         material: { ambient: 0.55, diffuse: 0.5, shininess: 24, specularColor: [60, 64, 68] },
         colorRange: [[28, 44, 38], [38, 78, 58], [79, 209, 139], [214, 190, 90], [242, 169, 59], [240, 82, 79]],
         colorDomain: [0, 100], updateTriggers: { getElevationWeight: vs.length, elevationScale: hexFade },
