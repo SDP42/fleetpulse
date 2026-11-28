@@ -74,3 +74,4 @@ See [features/pipeline-status.md](features/pipeline-status.md).
 | GET | `/api/clones` | every clone with consumer group, lag, records received and delivery path |
 | GET | `/api/clones/{name}` | the clone's board (items from `partner.request`), recent replies |
 | POST | `/api/clones/{name}/act` | `{request_id, subject, verb, data}` → injects `partner.<party>.<verb>` into raw.ops.v1 (idempotent) |
+| GET | `/api/insights/history` | on-time % and input records per simulated minute, rebuilt from the event log (seeds BI charts) |

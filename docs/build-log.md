@@ -110,3 +110,4 @@ disclosed static frontend.
 - Fixed panels jumping under the map at 110–150 % browser zoom (drawer header moved below the map at ≤1180 px): fluid side panels on /ops, /command, /city; twin legend collapses to icons on narrow maps.
 - City Twin v2.1: extruded OSM buildings, map light from the computed sun for the run clock, cinematic flight on selecting a delivery.
 - Ecosystem Theatre (/theatre): twin + Condense node, 8 partner tiles, measured beams and latency chips; one-click cascade reached 6 partners in 0.1–2.3 s ([features/ecosystem-theatre.md](features/ecosystem-theatre.md)).
+- P0-2b: /track has no horizontal scroll at 375 px and shows a privacy circle; /driver draws the road the van is driving from its position; /insights charts are seeded from the event log (no empty cards).
