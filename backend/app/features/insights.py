@@ -70,7 +70,7 @@ def driver_fair_score(db: Session, run_id: str, vehicle_id: str) -> dict[str, An
                         "context": [w for w in why if w] or ["no mitigating context"]})
     raw, fair = max(0, round(100 - raw_pen)), max(0, round(100 - fair_pen))
     coaching = ("Most harsh braking happened in heavy congestion — coach on following distance in stop-go traffic, "
-                "not on aggressive driving." if fair - raw >= 8 else
+                "not on aggressive driving." if fair - raw >= 5 else
                 "Events persist without mitigating context — schedule a review conversation.")
     return {"vehicle_id": vehicle_id, "events": len(events), "raw_score": raw, "fair_score": fair,
             "context_credit": fair - raw, "details": details, "coaching_note": coaching,
@@ -113,18 +113,17 @@ def surge_twin(demand_multiplier: float = 1.5, vans: int = 5, bays: int = 2, cha
                runs: int = 400, seed: int = 11) -> dict[str, Any]:
     """Monte-Carlo of a 4-hour delivery wave. Returns on-time share and bottlenecks, plus a sizing sweep."""
     def simulate(m: float, n_vans: int, n_bays: int, n_chg: int, rng: np.random.Generator) -> dict:
-        base_per_hour = 9.0
-        n = rng.poisson(base_per_hour * m * 4)
+        """Multi-drop vans: each order is a drop; a van moves drop-to-drop without returning to the depot."""
+        n = rng.poisson(6.0 * m * 4)  # 6 orders/hour baseline over a 4-hour wave
         arrivals = np.sort(rng.uniform(0, 240, n))
-        van_free = np.zeros(n_vans)
-        bay_free = np.zeros(n_bays)
-        chg_free = np.zeros(n_chg)
-        energy = np.full(n_vans, 0.7)  # fraction of pack
+        legs = rng.lognormal(np.log(14), 0.35, n) * (1.0 + 0.25 * (m - 1))  # festival traffic slows legs
+        services = rng.uniform(5, 10, n)
+        van_free, energy = np.zeros(n_vans), np.full(n_vans, 0.7)
+        bay_free, chg_free = np.zeros(n_bays), np.zeros(n_chg)
         late, bay_waits, chg_waits = 0, [], []
-        for a in arrivals:
+        for i, a in enumerate(arrivals):
             v = int(np.argmin(van_free))
             start = max(a, van_free[v])
-            travel = rng.lognormal(np.log(24), 0.35) * (1.0 + 0.25 * (m - 1))  # festival traffic
             if energy[v] < 0.18:
                 c = int(np.argmin(chg_free))
                 cw = max(0.0, chg_free[c] - start)
@@ -132,26 +131,28 @@ def surge_twin(demand_multiplier: float = 1.5, vans: int = 5, bays: int = 2, cha
                 chg_free[c] = start + cw + 25
                 start += cw + 25
                 energy[v] = 0.8
-            arrive = start + travel
+            arrive = start + legs[i]
             b = int(np.argmin(bay_free))
             bw = max(0.0, bay_free[b] - arrive)
             bay_waits.append(bw)
-            service = rng.uniform(5, 10)
-            bay_free[b] = arrive + bw + service
-            done = arrive + bw + service
-            van_free[v] = done + travel * 0.6  # return leg
-            energy[v] -= travel * 1.6 * 0.35 / 50
-            if done - a > 60:  # 60-minute promise
+            done = arrive + bw + services[i]
+            bay_free[b] = done
+            van_free[v] = done
+            energy[v] -= legs[i] * 0.6 * 0.35 / 50  # ~0.6 km/min at 0.35 kWh/km on a 50 kWh pack
+            if done - a > 90:  # 90-minute delivery promise
                 late += 1
-        return {"orders": n, "on_time": 1 - late / max(1, n), "p90_bay_wait": float(np.percentile(bay_waits, 90)) if bay_waits else 0.0,
+        return {"orders": n, "on_time": 1 - late / max(1, n),
+                "p90_bay_wait": float(np.percentile(bay_waits, 90)) if bay_waits else 0.0,
                 "charge_queue_p90": float(np.percentile(chg_waits, 90)) if chg_waits else 0.0}
 
     rng = np.random.default_rng(seed)
     res = [simulate(demand_multiplier, vans, bays, chargers, rng) for _ in range(runs)]
     on_time = np.array([r["on_time"] for r in res])
     sweep = []
-    for v in range(vans, vans + 6):
-        r2 = [simulate(demand_multiplier, v, bays, chargers, np.random.default_rng(seed + v)) for _ in range(120)]
+    for v in range(max(1, vans - 2), vans + 5):
+        crn = np.random.default_rng(seed + 1000)
+        seeds = crn.integers(0, 2**31, 120)
+        r2 = [simulate(demand_multiplier, v, bays, chargers, np.random.default_rng(int(sd))) for sd in seeds]
         sweep.append({"vans": v, "on_time_mean": round(float(np.mean([x["on_time"] for x in r2])), 3)})
     need = next((s["vans"] for s in sweep if s["on_time_mean"] >= 0.95), None)
     bottleneck = "bays" if np.mean([r["p90_bay_wait"] for r in res]) > 10 else "vans"
@@ -161,5 +162,6 @@ def surge_twin(demand_multiplier: float = 1.5, vans: int = 5, bays: int = 2, cha
             "p90_bay_wait_min": round(float(np.mean([r["p90_bay_wait"] for r in res])), 1),
             "p90_charge_queue_min": round(float(np.mean([r["charge_queue_p90"] for r in res])), 1),
             "primary_bottleneck": bottleneck, "van_sweep": sweep, "vans_for_95pct_on_time": need,
-            "assumptions": "Poisson orders (9/h × multiplier), lognormal 24-min legs slowed 25% per +1.0 demand, "
-                           "5–10 min service, 60-min promise, 25-min top-up below 18% charge. Synthetic planning model."}
+            "assumptions": "Poisson orders (6/h × multiplier) over a 4-h wave, multi-drop vans, lognormal 14-min legs "
+                           "slowed 25% per +1.0 demand, 5–10 min bay service, 90-min promise, 25-min top-up below 18% "
+                           "charge. Common random numbers across the sweep. Synthetic planning model."}
