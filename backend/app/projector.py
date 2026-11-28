@@ -56,6 +56,22 @@ async def record_input(run_id: str, topic: str, ev: dict[str, Any]) -> None:
                                 "payload": ev.get("payload")})
 
 
+def _ml_emit(run_id: str, trip: dict[str, Any]) -> None:
+    """Score each new trip state with the ML models and publish the prediction to the ml topic."""
+    from .config import settings
+    if settings.mode != "kafka":
+        return
+    try:
+        from .kafka_bridge import emit
+        from .ml import models
+        from .simulator import sim
+        pred = models.predict(trip, models.context_from(sim.processor, trip))
+        emit("ml.v1", trip["trip_id"], {"event_type": "ml.trip_prediction", "run_id": run_id, "trip_id": trip["trip_id"],
+                                        "state_version": trip["state_version"], **pred})
+    except Exception:
+        pass
+
+
 async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
     kind = TOPIC_KIND.get(topic, topic)
     change = None
@@ -111,6 +127,8 @@ async def project(run_id: str, topic: str, ev: dict[str, Any]) -> None:
         ledger.append(run_id, ev["event_type"], ev.get("trip_id") or out.get("hotspot_id") or "?",
                       {k: out.get(k) for k in ("alert_id", "score", "reason_codes", "lateness_min", "hotspot_id",
                                                "confidence", "distinct_vehicles") if out.get(k) is not None})
+    if kind == "trip":
+        _ml_emit(run_id, out)
     if kind == "trip" and change:
         await hub.publish("change", change)
     from .automation import engine as automation  # local import: automation reads projections

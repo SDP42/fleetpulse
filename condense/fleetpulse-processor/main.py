@@ -27,7 +27,7 @@ from confluent_kafka import Consumer, KafkaException, Producer
 from fleetpulse_processor.engine import Processor
 
 log = logging.getLogger("fleetpulse.processor")
-INPUTS = ("raw.vehicle.v1", "raw.ops.v1", "raw.infra.v1")
+INPUTS = ("raw.vehicle.v1", "raw.ops.v1", "raw.infra.v1", "raw.context.v1")
 
 
 def env(*names: str, default: str | None = None) -> str | None:

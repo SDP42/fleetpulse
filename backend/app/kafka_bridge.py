@@ -107,3 +107,13 @@ class Bridge:
 
 
 bridge = Bridge()
+
+
+def emit(topic_suffix: str, key: str, event: dict[str, Any]) -> None:
+    """Publish an app-side event (workflow decisions, ML scores) when running against Kafka; no-op locally."""
+    if settings.mode == "kafka":
+        try:
+            bridge.produce(topic_suffix, key, event)
+        except Exception as e:  # never let telemetry publishing break the request path
+            bridge.stats["errors"] += 1
+            bridge.stats["last_error"] = f"emit {topic_suffix}: {type(e).__name__}"

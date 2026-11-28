@@ -34,6 +34,13 @@ def _dict(a: AutomationRun) -> dict[str, Any]:
             "created_at": a.created_at.isoformat(), "updated_at": a.updated_at.isoformat()}
 
 
+def _wf(item: dict[str, Any], kind: str) -> None:
+    """Every automation transition is a workflow event on Kafka (event-carried state for other consumers)."""
+    from ..kafka_bridge import emit
+    emit("workflow.v1", f"{item['rule']}:{item['target']}", {"event_type": f"workflow.{kind}", "run_id": item.get("run_id"),
+                                                             "automation": item, "at": _now().isoformat()})
+
+
 async def _fire(run_id: str, key: str, target: str, summary: str, dedupe: str, payload: dict,
                 signals: set[str] | None = None) -> None:
     rule = RULES[key]
@@ -56,6 +63,7 @@ async def _fire(run_id: str, key: str, target: str, summary: str, dedupe: str, p
     ledger.append(run_id, f"automation.{status}", key, {"id": out["id"], "tier": tier, "escalated_by": hits,
                                                          "target": target, "summary": out["summary"]})
     await hub.publish("automation", out)
+    _wf(out, status)
     if status == "executed":
         await _effect(out)
     elif status == "pending_approval":
@@ -80,6 +88,7 @@ async def _effect(item: dict[str, Any]) -> None:
         s.commit()
         out = _dict(a)
     await hub.publish("automation", out)
+    _wf(out, "partner_called")
 
 
 # ---------------------------------------------------------------------- triggers
@@ -229,6 +238,7 @@ async def decide(run_id_id: int, decision: str, actor: str) -> dict[str, Any]:
                     "payload": {"request_id": f"auto-{run_id_id}", "candidate_id": p["candidate_id"], "action": "accept",
                                 "expected_version": None, "actor_alias": actor}})
     await hub.publish("automation", out)
+    _wf(out, out["status"])
     if decision == "approve":
         await _effect(out)
     return out
