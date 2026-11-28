@@ -86,6 +86,10 @@ function render() {
         <a href="${API}/app/driver/" target="_blank"><b>📱 Driver app (PWA)</b><small>Assignment, hazards, handoffs, one-tap field reports</small></a>
         ${links.map((l) => `<a href="${API}${l.url}" target="_blank"><b>🔗 Customer tracking · ${esc(l.delivery_id)}</b><small>Signed link — honest ETA window, reschedule, safe drop</small></a>`).join('')}
         <a href="${API}/api/reports/handover.md" target="_blank"><b>📝 Shift handover report</b><small>Generated Markdown briefing</small></a>
+        <a href="${API}/api/ops/charging-plan" target="_blank"><b>🔋 Overnight charging plan</b><small>ToD tariff + grid carbon vs plug-in-on-arrival</small></a>
+        <a href="${API}/api/ops/maintenance" target="_blank"><b>🛠 Predictive maintenance</b><small>Minutes to warning / critical at current trend</small></a>
+        <a href="${API}/api/ops/promise" target="_blank"><b>🤝 Promise quote</b><small>Keepable delivery window for a new order</small></a>
+        <a href="${API}/api/ops/yard" target="_blank"><b>🅿️ Bay schedule</b><small>Atomic holds, conflicts, expiry</small></a>
         <a href="${API}/docs" target="_blank"><b>🧩 API (OpenAPI)</b><small>Every endpoint, try it live</small></a>
       </div>`;
   } else if (integ) {
