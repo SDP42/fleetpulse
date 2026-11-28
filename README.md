@@ -12,6 +12,70 @@ operator, tax authority, end customer).
 
 New here? Read the **[complete explainer](docs/EXPLAINER.md)** first.
 
+## v2: one stream, a whole city
+
+The same Condense pipeline now also drives a **sandbox city**. The transform decides which party around a delivery must
+hear about each change and fans it out on `workflow.v1`. Seven fictional partner companies (charge-point operator,
+dealer, insurer, shipper, customer chat, ward control room, e-way bill desk) each consume it through their own Kafka
+consumer group. Their replies go back through Condense and change the decision. Everything is measured and labelled:
+the header says whether the decision really came from Condense right now.
+
+| Experience | Route | What you see |
+|---|---|---|
+| City at a glance | `/hub` | three.js Condense core (stage rings lit by the transform's own metrics, one particle per real record) + live app tiles |
+| Pipeline X-Ray | `/xray` | every record through stages A–F, real topic offsets, consumer-group lag, raw-vs-derived inspector |
+| Dispatch on the City Twin | `/ops` | deck.gl trails, risk hexes, charger/bay columns, 3D OSM buildings lit by the computed sun, flight to the selected delivery |
+| Ecosystem Theatre | `/theatre` | one click → partners react in 0.1–2.3 s with measured latency chips and beams |
+| Sandbox clones | `/c/voltgrid` `/c/servicebay` `/c/shieldsure` `/c/quickkart` `/c/pulsechat` `/c/wardroom` `/c/eway` | each its own product, consumer group and reply buttons |
+| Recording mode | any route `?demo=1` | 8-beat guided tour with captions; ⌘K palette everywhere |
+
+### Coverage of the rulebook domains (§03)
+
+| Domain | Where FleetPulse covers it |
+|---|---|
+| Fleet tracking | live positions, trails, City Twin, driver app, customer tracking (privacy circle) |
+| Vehicle health | CAN health → `H` factor, anomaly model, ServiceBay job cards before a breakdown |
+| Geofencing & alerts | crowd-sensed flood cells, Ward War-Room closures, bay geofences, alert hysteresis |
+| EV charging | arrival-SoC reserve, charging options, VoltGrid slot reservations (`CPO_SLOT`), smart charging plan |
+| Driver behaviour & safety | harsh-event patterns → `S` factor, context-fair scores, ShieldSure FNOL drafts |
+| Logistics / last-mile | one risk per delivery, ranked feasible recoveries, QuickKart SLA, PulseChat safe-drop, e-way bill Part-B |
+| Traffic & congestion | multi-vehicle congestion (≥3 probes), live OSRM alternatives, road closures that re-plan trips |
+| Connected-vehicle insights | X-Ray, pipeline metrics, insights BI, ML second opinion, audit ledger |
+
+### Kafka and Condense budget (team prefix `outliers_`)
+
+| Topics: 9 of 10 (one kept spare) | Producer → consumer |
+|---|---|
+| `raw.vehicle.v1` `raw.ops.v1` `raw.infra.v1` `raw.context.v1` | generator, apps, clones, Open-Meteo → transform |
+| `state.v1` (incl. `pipeline.metrics`) `alerts.v1` `rejected.v1` | transform → app |
+| `workflow.v1` (incl. `partner.request`) | transform + automation → app and 7 clone groups |
+| `ml.v1` | ML scoring → consumers |
+
+| Connectors (cap 10, planned ≤ 5) | Kind | Status |
+|---|---|---|
+| fleetpulse-processor | custom transform (stages A–F) | code ready; deployment in the workspace pending (see below) |
+| pulse-city | custom transform (city packs) | planned |
+| Split / Alert utility | prebuilt utility | optional |
+
+New features use **new event types inside existing topics**: no new topics, by design.
+
+### Run against Condense (`FP_MODE=kafka`)
+1. Put the organiser credentials in `.env` (git-ignored): `FP_MODE=kafka`, `FP_KAFKA_BOOTSTRAP`, `FP_KAFKA_USERNAME`,
+   `FP_KAFKA_PASSWORD`, `FP_KAFKA_PREFIX=outliers_`.
+2. Deploy `condense/fleetpulse-processor` as a custom transform with `FP_RUNTIME=condense` (steps in its README).
+3. Start the API and the apps as below. The header pill turns violet **Condense · live** once the transform's
+   output arrives. If no transform is consuming, it says so and the same processor code runs in-process (rules §07 resilience).
+
+### Reproduce the demo
+Open `http://localhost:5173/hub?demo=1`. Use **→** for the next beat, and press **T** on the Theatre to trigger the cascade.
+
+### Limitations (honest)
+- All data is synthetic. Partners are fictional sandbox clones, and nothing is filed, charged or claimed anywhere.
+- OSM building heights in Mumbai are patchy, and the sun is computed rather than observed.
+- At the time of writing the transform is not yet consuming in the Condense workspace (consumer group without members),
+  so screens run on the labelled local failover.
+
+
 ## What works today
 
 | Area | Feature |
@@ -70,7 +134,8 @@ Tests: `.venv/bin/pytest -q tests`
 | `generator/` | Seeded synthetic scenario generator (S1 disruption, baseline, malformed samples) |
 | `backend/` | FastAPI API, projector, WebSocket hub, features, AI |
 | `frontend/` | Control room UI (see disclosure) + `live/` layer |
-| `landing/` | 3D landing experience (React, three.js, framer-motion, Lenis) |
+| `landing/` | 3D landing page + all persona apps, experiences (`src/apps/`) and sandbox clones (`src/clones/`) |
+| `docs/next/` | v2 plan, UI/UX spec and research |
 | `docs/` | Architecture, event contracts, ecosystem research, playbook |
 
 ## Status of the Condense deployment
