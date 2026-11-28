@@ -11,15 +11,15 @@ PLAN_SPEED_KPH = 43.2  # 18 km in 25 min free-flow
 
 VEHICLES: dict[str, dict] = {
     "EV-07": {"type": "ev", "model": "Ace EV (synthetic)", "usable_kwh": 50, "kwh_per_km": 0.35, "length_m": 4.1,
-              "profile": "ev-van-v1", "home": [19.0728, 72.8826]},
+              "profile": "ev-van-v1", "home": [19.1176, 72.9060]},
     "EV-02": {"type": "ev", "model": "Ace EV (synthetic)", "usable_kwh": 50, "kwh_per_km": 0.35, "length_m": 4.1,
-              "profile": "ev-van-v1", "home": [19.0600, 72.8900]},
+              "profile": "ev-van-v1", "home": [19.0420, 72.8640]},
     "EV-03": {"type": "ev", "model": "Ace EV (synthetic)", "usable_kwh": 50, "kwh_per_km": 0.33, "length_m": 4.1,
               "profile": "ev-van-v1", "home": [19.1136, 72.8697]},
     "EV-05": {"type": "ev", "model": "Ace EV (synthetic)", "usable_kwh": 50, "kwh_per_km": 0.34, "length_m": 4.1,
               "profile": "ev-van-v1", "home": [19.0771, 72.9986]},
     "V-03": {"type": "diesel", "model": "Diesel van 2.0 (synthetic)", "length_m": 5.3,
-             "profile": "diesel-van-v1", "home": [19.0380, 72.8540]},
+             "profile": "diesel-van-v1", "home": [19.0176, 72.8562]},
 }
 
 # Health thresholds per profile (demo assumptions, not certified limits)

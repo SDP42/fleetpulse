@@ -20,6 +20,41 @@ ROUTES = {
     "V-03": [(19.0380, 72.8540), (19.0380, 72.8540)],
 }
 
+def _load_real_routes() -> dict:
+    """Real road geometries (OSRM over OpenStreetMap, ODbL) cached by scripts/fetch_routes.py."""
+    import json
+    from pathlib import Path
+    f = Path(__file__).resolve().parents[2] / "data" / "routes" / "mumbai_routes.json"
+    if not f.exists():
+        return {}
+    routes = json.loads(f.read_text())["routes"]
+    out = {}
+    for vid, r in routes.items():
+        pts = [tuple(c) for c in r["coords"]]
+        cum = [0.0]
+        for a, b in zip(pts, pts[1:]):
+            cum.append(cum[-1] + math.dist((a[0] * 111.0, a[1] * 105.0), (b[0] * 111.0, b[1] * 105.0)))
+        out[vid] = {"pts": pts, "cum": cum}
+    return out
+
+
+REAL = _load_real_routes()
+
+
+def position_at_km(vid: str, km: float) -> tuple[float, float]:
+    """Point `km` along the van's real road route (falls back to the coarse polyline)."""
+    r = REAL.get(vid)
+    if not r:
+        return _pos(vid, km / 18.0)
+    cum, pts = r["cum"], r["pts"]
+    km = max(0.0, min(km, cum[-1]))
+    i = next((j for j in range(1, len(cum)) if cum[j] >= km), len(cum) - 1)
+    seg = cum[i] - cum[i - 1] or 1e-9
+    k = (km - cum[i - 1]) / seg
+    a, b = pts[i - 1], pts[i]
+    return a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k
+
+
 TRIP_OF = {"EV-07": ("TR-09", "DL-17"), "EV-03": ("TR-11", "DL-19"), "EV-05": ("TR-14", "DL-23")}
 
 
@@ -95,11 +130,13 @@ def build_s1(run_id: str = "R1", seed: int = 17, start: datetime | None = None, 
 
     # background telemetry every 5 s for moving vehicles; progress reduces remaining distance (never twice)
     remaining = {"EV-07": 18.0, "EV-03": 22.0, "EV-05": 26.0}
+    driven = {"EV-07": 0.0, "EV-03": 0.0, "EV-05": 0.0}
     for t in range(5, duration_s + 1, 5):
         for vid in ("EV-07", "EV-03", "EV-05"):
-            lat, lon = _pos(vid, t / 2400)
             slow = disruption and vid == "EV-07" and t >= 60
             spd = (14 if slow else 36) + b.rnd.uniform(-3, 3)
+            driven[vid] += spd * 5 / 3600
+            lat, lon = position_at_km(vid, driven[vid])
             trip, dlv = TRIP_OF[vid]
             b.add(t, "vehicle.gps", vid, {"lat": round(lat, 6), "lon": round(lon, 6), "speed_kph": round(spd, 1),
                                           "segment_id": "SEG-12" if vid == "EV-07" else "SEG-21", "position_quality": "good"},
