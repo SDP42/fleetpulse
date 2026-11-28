@@ -19,8 +19,9 @@ from pathlib import Path
 ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
              "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 BBOX = (18.89, 72.77, 19.30, 73.10)  # south, west, north, east — Mumbai + Navi Mumbai
-QUERY = (f'[out:json][timeout:60];(node["amenity"="charging_station"]{BBOX};'
-         f'way["amenity"="charging_station"]{BBOX};);out center tags;').replace(" ", "")
+_BB = "({},{},{},{})".format(*BBOX)
+QUERY = (f'[out:json][timeout:60];(node["amenity"="charging_station"]{_BB};'
+         f'way["amenity"="charging_station"]{_BB};);out center tags;')
 OUT = Path(__file__).resolve().parents[1] / "data" / "osm" / "mumbai_charging_stations.json"
 
 
