@@ -7,6 +7,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 maplibregl.setWorkerUrl(workerUrl)
 import { useEffect, useRef, useState } from 'react'
 import { useTwin, type TwinData } from './twin/useTwin'
+import { lightFor } from './twin/sun'
 
 export type Van = { vehicle_id: string; lat: number; lon: number; heading: number | null; tone?: string; speed_kph?: number; trip_id?: string | null; risk?: number }
 export type Line = { id: string; coords: [number, number][]; color: string; width?: number; dashed?: boolean; opacity?: number }
@@ -49,9 +50,27 @@ function applyDark(m: MLMap) {
   }
 }
 
+// 3D OSM buildings (OpenMapTiles `building` layer, render_height in metres) in the graphite palette; grow in from z14.
+function addBuildings(m: MLMap) {
+  if (m.getLayer('twin-buildings') || !m.getSource('openmaptiles')) return
+  const firstSymbol = m.getStyle().layers?.find((l) => l.type === 'symbol')?.id
+  if (m.getLayer('building')) m.setPaintProperty('building', 'fill-opacity', ['interpolate', ['linear'], ['zoom'], 13.5, 1, 14.5, 0])
+  m.addLayer({
+    id: 'twin-buildings', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
+    filter: ['!', ['has', 'hide_3d']],
+    paint: {
+      'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, '#121b25', 15, '#16212d', 40, '#1c2937', 90, '#233244', 180, '#2c3d52'],
+      'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.6, ['coalesce', ['get', 'render_height'], 6]],
+      'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.6, ['coalesce', ['get', 'render_min_height'], 0]],
+      'fill-extrusion-opacity': 0.88,
+      'fill-extrusion-vertical-gradient': true,
+    },
+  } as any, firstSymbol)
+}
+
 const ARROW = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 19-7-4-7 4z"/></svg>`
 
-export function MapView({ theme = 'dark', vans = [], lines = [], points = [], selected, onSelect, fit, center = [72.88, 19.08], zoom = 11.3, pitch = 0, follow, twin }: {
+export function MapView({ theme = 'dark', vans = [], lines = [], points = [], selected, onSelect, fit, center = [72.88, 19.08], zoom = 11.3, pitch = 0, follow, twin, focus, sunAt }: {
   theme?: keyof typeof STYLES
   vans?: Van[]
   lines?: Line[]
@@ -65,6 +84,10 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
   follow?: string | null
   /** City Twin overlay (deck.gl): trails, risk hexes, charger/bay columns, flood cells */
   twin?: TwinData
+  /** cinematic flight to a selected van (key changes trigger a new flight) */
+  focus?: { key: string; lon: number; lat: number } | null
+  /** clock that drives the computed sun (simulator clock when simulated) */
+  sunAt?: string | null
 }) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<MLMap | null>(null)
@@ -79,7 +102,10 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
   useEffect(() => {
     const m = new maplibregl.Map({ container: el.current!, style: STYLES[theme], center, zoom, pitch, attributionControl: { compact: true } })
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
-    m.once('style.load', () => { if (theme === 'dark') applyDark(m); setLoading(false); ready.current = true; pending.current() })
+    m.once('style.load', () => {
+      if (theme === 'dark') { applyDark(m); addBuildings(m) }
+      setLoading(false); ready.current = true; pending.current()
+    })
     // keep van arrows pointing along the true road heading when the map itself is rotated
     m.on('rotate', () => {
       const b = m.getBearing()
@@ -130,6 +156,24 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
     }
     for (const [id, mk] of markers.current) if (!seen.has(id)) (mk.remove(), markers.current.delete(id))
   }, [vans, selected, onSelect])
+
+  // computed sun → map light (buildings and extrusions shade by the real sun position for that clock)
+  useEffect(() => {
+    const m = map.current
+    if (!m || loading || theme !== 'dark') return
+    const apply = () => { try { m.setLight(lightFor(sunAt ? new Date(sunAt) : new Date()).light) } catch { /* style not ready */ } }
+    apply()
+    const id = setInterval(apply, 60000)
+    return () => clearInterval(id)
+  }, [loading, theme, sunAt?.slice(0, 15)])
+
+  // cinematic selection flight: zoom where the 3D buildings read, keep the van between the side panels
+  useEffect(() => {
+    const m = map.current
+    if (!m || loading || !focus) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    m.flyTo({ center: [focus.lon, focus.lat], zoom: 15.2, pitch: 58, bearing: (m.getBearing() - 25) % 360, duration: reduce ? 0 : 1600, curve: 1.3, essential: false })
+  }, [focus?.key, loading])
 
   useEffect(() => {
     const m = map.current

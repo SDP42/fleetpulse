@@ -19,3 +19,5 @@
 /* narrow maps (browser zoom, small laptops): icons only, never wrap over the map */
 .ops-map, .cmd-map, .ct-map, .en-map { container-type: inline-size; }
 @container (max-width: 620px) { .twin-legend { flex-wrap: nowrap; } .twin-legend button { font-size: 0; gap: 0; padding: 0 8px; } .twin-legend button svg { width: 15px; height: 15px; } .twin-title { display: none; } }
+.twin-sun { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+@container (max-width: 620px) { .twin-sun { display: none; } }
