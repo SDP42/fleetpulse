@@ -81,10 +81,16 @@ class Simulator:
 
     # ---------------------------------------------------------------- loop
     async def _feed(self, ev: dict[str, Any]) -> None:
+        import time
+        t0 = time.perf_counter()
         topic = input_topic(ev.get("event_type", ""))
         await projector.record_input(self.run_id, topic, ev)
-        for out_topic, _key, out in self.processor.handle(ev):
+        outs = self.processor.handle(ev)
+        t1 = time.perf_counter()
+        for out_topic, _key, out in outs:
             await projector.project(self.run_id, out_topic, out)
+        projector.observe(ev.get("event_type", "?"), ev.get("event_time"), (t1 - t0) * 1000,
+                          (time.perf_counter() - t0) * 1000, self.clock)
 
     async def _loop(self) -> None:
         tick = 0.25

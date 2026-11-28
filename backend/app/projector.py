@@ -5,6 +5,7 @@ Event uniqueness suppresses duplicate effects on replay.
 """
 from __future__ import annotations
 
+from collections import deque
 from typing import Any
 
 from sqlalchemy import select
@@ -18,6 +19,16 @@ from .models import Alert, EventLog, Projection, TripChange
 TOPIC_KIND = {"state.v1": "trip", "alerts.v1": "alert", "rejected.v1": "rejected"}
 
 stats: dict[str, Any] = {"by_topic": {}, "last_event_time": None, "latency_ms": []}
+quality: dict[str, Any] = {"process_ms": deque(maxlen=2000), "end_to_end_ms": deque(maxlen=2000), "feeds": {}}
+
+
+def observe(event_type: str, event_time: str | None, process_ms: float, e2e_ms: float, clock) -> None:
+    """Record per-event pipeline latency and feed freshness (scenario clock)."""
+    quality["process_ms"].append(process_ms)
+    quality["end_to_end_ms"].append(e2e_ms)
+    f = quality["feeds"].setdefault(event_type, {"count": 0, "last_event_time": None})
+    f["count"] += 1
+    f["last_event_time"] = event_time
 
 
 def _log(s, run_id: str, topic: str, ev: dict[str, Any]) -> bool:
