@@ -1,6 +1,6 @@
 # Event lineage
 
-**Problem.** Judges and auditors need to see one input travel through the pipeline to a decision.
+**Problem.** Auditors and partners need to see one input travel through the pipeline to a decision.
 
 **How.** Every derived event carries `parent_event_ids` (vehicle, road, bay and charger events that
 affected the trip, last 40). `GET /api/runs/{run}/trips/{trip}/lineage` returns those inputs grouped by
