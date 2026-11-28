@@ -1,0 +1,14 @@
+.case-stages { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.case-stages li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; font-size: 11.5px; color: var(--faint); background: var(--panel-2); border: 1px solid var(--line); }
+.case-stages li.done { color: var(--live); border-color: color-mix(in srgb, var(--live) 35%, transparent); }
+.case-evs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; position: relative; }
+.case-evs li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 6px 4px; border-radius: 8px; font-size: 13px; }
+.case-evs li.mine { background: color-mix(in srgb, var(--sel) 7%, transparent); }
+.case-evs b { display: block; font-weight: 600; line-height: 1.35; }
+.case-evs small { color: var(--muted); font-size: 11.5px; }
+.case-who { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); color: var(--muted); }
+.case-who.a-dispatcher, .case-who.a-supervisor { color: var(--sel); }
+.case-who.a-automation { color: var(--live); }
+.case-who.a-customer { color: var(--warn); }
+.case-who.a-driver { color: var(--ink); }
+.case.compact .case-evs b { font-size: 12.5px; }

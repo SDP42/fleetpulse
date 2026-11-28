@@ -5,6 +5,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 // Landing (unchanged) at "/"; persona apps are separate lazy chunks so the 3D landing bundle stays as it was.
 const Landing = lazy(() => import('./LandingRoute'))
 const Hub = lazy(() => import('./apps/pages/Hub'))
+const Command = lazy(() => import('./apps/pages/Command'))
 const Ops = lazy(() => import('./apps/pages/Ops'))
 const Driver = lazy(() => import('./apps/pages/Driver'))
 const Track = lazy(() => import('./apps/pages/Track'))
@@ -22,6 +23,7 @@ createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/hub" element={<Hub />} />
+          <Route path="/command" element={<Command />} />
           <Route path="/ops" element={<Ops />} />
           <Route path="/driver" element={<Driver />} />
           <Route path="/track" element={<Track />} />

@@ -15,7 +15,7 @@ from . import ROOT
 from .config import settings
 from .db import Base, engine
 from .integrations import sandbox
-from .routers import ai, api, automation, features, field, geo, integrations, lab, ops, quality
+from .routers import ai, api, automation, cases, command, features, field, geo, integrations, lab, ops, quality
 from .simulator import sim
 
 
@@ -50,14 +50,34 @@ app.include_router(field.router)
 app.include_router(quality.router)
 app.include_router(ops.router)
 app.include_router(geo.router)
+app.include_router(command.router)
+app.include_router(cases.router)
 app.add_api_route("/metrics", integrations.prometheus, include_in_schema=False, response_class=PlainTextResponse)  # Prometheus scrape path
 
-app.mount("/app", StaticFiles(directory=ROOT / "frontend", html=True), name="control-room")
-
+# The legacy image-based control room (frontend/) is retired: /app now points at the live persona apps.
+# Dev: the Vite server on :5173 serves them (FP_UI_URL). Prod: `npm run build` in landing/ and they are served here.
 _landing = ROOT / "landing" / "dist"
+
+
+@app.get("/app", include_in_schema=False)
+@app.get("/app/{_rest:path}", include_in_schema=False)
+def _legacy_app(_rest: str = ""):
+    return RedirectResponse(settings.ui_url if not _landing.exists() else "/command")
+
+
+class _SPA(StaticFiles):
+    """Static files with index.html fallback so deep links like /command or /driver work after a refresh."""
+
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except Exception:
+            return await super().get_response("index.html", scope)
+
+
 if _landing.exists():
-    app.mount("/", StaticFiles(directory=_landing, html=True), name="landing")
+    app.mount("/", _SPA(directory=_landing, html=True), name="apps")
 else:
     @app.get("/", include_in_schema=False)
     def _root():
-        return RedirectResponse("/app/")
+        return RedirectResponse(settings.ui_url)

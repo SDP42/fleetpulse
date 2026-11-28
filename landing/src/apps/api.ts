@@ -72,7 +72,7 @@ function connect() {
     const m: Msg = JSON.parse(e.data)
     cursor = m.cursor ?? cursor
     const counts = { ...state.counts, [m.type]: (state.counts[m.type] || 0) + 1 }
-    const feed = m.type === 'input' || m.type === 'alert' || m.type === 'automation' || m.type === 'change'
+    const feed = ['input', 'alert', 'automation', 'change', 'command', 'broadcast'].includes(m.type)
       ? [m, ...state.feed].slice(0, 60) : state.feed
     emit({ lastAt: Date.now(), counts, feed, narration: m.type === 'narration' ? m.data : state.narration })
   }

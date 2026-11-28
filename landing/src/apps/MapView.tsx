@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react'
 
 export type Van = { vehicle_id: string; lat: number; lon: number; heading: number | null; tone?: string; speed_kph?: number }
 export type Line = { id: string; coords: [number, number][]; color: string; width?: number; dashed?: boolean; opacity?: number }
-export type Point = { id: string; lat: number; lon: number; kind: 'drop' | 'flood' | 'charger' | 'bay' | 'start'; label?: string }
+export type Point = { id: string; lat: number; lon: number; kind: 'drop' | 'flood' | 'charger' | 'bay' | 'start' | 'issue'; label?: string; tone?: string; onClick?: () => void }
 
 const STYLES = { dark: 'https://tiles.openfreemap.org/styles/dark', light: 'https://tiles.openfreemap.org/styles/positron', street: 'https://tiles.openfreemap.org/styles/liberty' }
 
@@ -93,7 +93,8 @@ export function MapView({ theme = 'dark', vans = [], lines = [], points = [], se
     pins.current.clear()
     for (const p of points) {
       const d = document.createElement('div')
-      d.className = `pin ${p.kind === 'flood' ? 'flood' : p.kind === 'charger' ? 'charger' : ''}`
+      d.className = `pin ${p.kind} ${p.tone || ''}`
+      if (p.onClick) d.addEventListener('click', p.onClick)
       d.title = p.label || p.id
       const mk = new maplibregl.Marker({ element: d }).setLngLat([p.lon, p.lat])
       if (p.label) mk.setPopup(new maplibregl.Popup({ offset: 12, closeButton: false }).setText(p.label))

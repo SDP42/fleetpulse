@@ -137,6 +137,9 @@ def driver_view(vehicle_id: str):
                 "remaining_km": trip["remaining_km"], "reasons": trip["reason_codes"]},
             "battery": {"soc_pct": (st.get("ev") or {}).get("soc_pct"), "temp_c": (st.get("ev") or {}).get("battery_temp_c")},
             "hazards_on_route": hazards, "handoffs": handoffs,
+            "messages": [{"at": e["at"], "from": e["actor"], "text": e["payload"].get("message")}
+                         for e in ledger.entries(sim.run_id, 200) if e["kind"] == "command.broadcast"
+                         and e["payload"].get("audience") == "drivers"][:3],
             "safety_note": "Never use the app while driving. Reports are for when the vehicle is stopped."}
 
 

@@ -1,10 +1,11 @@
-import { Activity, BarChart3, Battery, Building2, Gauge, LayoutGrid, MapPinned, Navigation, ShieldAlert, Truck, Warehouse } from 'lucide-react'
+import { Activity, BarChart3, Crosshair, Battery, Building2, Gauge, LayoutGrid, MapPinned, Navigation, ShieldAlert, Truck, Warehouse } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useLive, usePoll } from './api'
 import './theme.css'
 
 export const PERSONAS = [
+  { to: '/command', label: 'Command', icon: Crosshair, who: 'Operations supervisor', job: 'Every open issue across every domain in one inbox, with the action that resolves it.' },
   { to: '/ops', label: 'Dispatch', icon: Activity, who: 'Dispatcher', job: 'See which delivery will miss its promise and approve a fix.' },
   { to: '/driver', label: 'Driver', icon: Navigation, who: 'Driver', job: 'Next stop, live route, navigation hand-off, handoffs and reports.' },
   { to: '/track', label: 'Customer', icon: MapPinned, who: 'End customer', job: 'Honest arrival window, live van position, reschedule.' },
