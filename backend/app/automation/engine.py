@@ -77,7 +77,7 @@ async def handle(run_id: str, kind: str, d: dict[str, Any]) -> None:
         await _fire(run_id, "quarantine_bad_events", d.get("source_event_id") or "?",
                     f"Quarantined {d.get('source_event_type')} {d.get('source_event_id')}: {d.get('error_code')}",
                     d.get("source_event_id") or "?", {"reason": d.get("reason"), "error_code": d.get("error_code")})
-    elif kind == "hazard" and d.get("status") == "open":
+    elif kind == "hazard" and d.get("event_type") == "city.hazard_opened":
         await _fire(run_id, "city_hazard_broadcast", d["hotspot_id"],
                     f"Waterlogging probable at {d['name']} ({d['distinct_vehicles']} probes, conf {d['confidence']:.0%})",
                     d["hotspot_id"], {"hotspot": d["hotspot_id"], "confidence": d["confidence"], "rain_mm_h": d["rain_mm_h"]},
