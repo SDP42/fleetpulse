@@ -25,6 +25,12 @@ class Chunk:
     source: str
     heading: str
     text: str
+    title: str = ""
+
+    @property
+    def indexed(self) -> str:
+        """Contextual chunk: document title + section heading + body."""
+        return f"{self.title} — {self.heading}. {self.text}"
 
 
 def _chunks() -> list[Chunk]:
@@ -34,7 +40,7 @@ def _chunks() -> list[Chunk]:
         for line in path.read_text().splitlines():
             if line.startswith("#"):
                 if buf:
-                    out.append(Chunk(path.name, heading or title, " ".join(buf).strip()))
+                    out.append(Chunk(path.name, heading or title, " ".join(buf).strip(), title))
                     buf = []
                 heading = line.lstrip("# ").strip()
                 if line.startswith("# "):
@@ -42,7 +48,7 @@ def _chunks() -> list[Chunk]:
             elif line.strip():
                 buf.append(line.strip("- ").strip())
         if buf:
-            out.append(Chunk(path.name, heading or title, " ".join(buf).strip()))
+            out.append(Chunk(path.name, heading or title, " ".join(buf).strip(), title))
     return out
 
 
@@ -50,7 +56,7 @@ def _chunks() -> list[Chunk]:
 def _index():
     chunks = _chunks()
     vec = TfidfVectorizer(ngram_range=(1, 2), stop_words="english", sublinear_tf=True)
-    matrix = vec.fit_transform([f"{c.heading}. {c.text}" for c in chunks])
+    matrix = vec.fit_transform([c.indexed for c in chunks])
     return chunks, vec, matrix
 
 
@@ -64,7 +70,7 @@ def _embeddings():
         from fastembed import TextEmbedding
         model = TextEmbedding(EMBED_MODEL)
         chunks, _, _ = _index()
-        docs = np.array(list(model.embed([f"{c.heading}. {c.text}" for c in chunks])))
+        docs = np.array(list(model.embed([c.indexed for c in chunks])))
         return model, docs / np.linalg.norm(docs, axis=1, keepdims=True)
     except Exception:  # model download blocked / package missing → lexical only
         return None
@@ -74,7 +80,8 @@ def search(query: str, k: int = 3) -> list[dict]:
     chunks, vec, matrix = _index()
     q = re.sub(r"[^\w\s%°.-]", " ", query)
     lex = cosine_similarity(vec.transform([q]), matrix)[0]
-    ranks = {i: 1 / (60 + r) for r, i in enumerate(lex.argsort()[::-1])}
+    # only documents that actually share terms get a lexical vote
+    ranks = {i: (1 / (60 + r) if lex[i] > 0 else 0.0) for r, i in enumerate(lex.argsort()[::-1])}
     sem = None
     emb = _embeddings()
     if emb:
