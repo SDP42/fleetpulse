@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import ROOT
@@ -38,7 +38,7 @@ app.include_router(ai.router)
 app.include_router(automation.router)
 app.include_router(integrations.router)
 app.include_router(sandbox.router)
-app.add_api_route("/metrics", integrations.prometheus, include_in_schema=False)  # Prometheus scrape path
+app.add_api_route("/metrics", integrations.prometheus, include_in_schema=False, response_class=PlainTextResponse)  # Prometheus scrape path
 
 app.mount("/app", StaticFiles(directory=ROOT / "frontend", html=True), name="control-room")
 
