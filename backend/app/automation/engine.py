@@ -228,8 +228,17 @@ async def decide(run_id_id: int, decision: str, actor: str) -> dict[str, Any]:
         out = _dict(a)
         run_of_item = a.run_id
     from .. import ledger
-    ledger.append(run_of_item, f"automation.{out['status']}", out["rule"], {"id": out["id"], "summary": out["summary"]},
-                  actor=actor)
+    outcome = None
+    if decision == "approve" and (out.get("payload") or {}).get("candidate_id"):
+        from sqlalchemy import select as _sel
+        from ..features.impact import outcome_of
+        from ..models import Projection
+        with SessionLocal() as s2:
+            pr = s2.scalar(_sel(Projection).where(Projection.run_id == run_of_item, Projection.kind == "trip",
+                                                  Projection.entity_id == out["payload"].get("trip_id")))
+        outcome = outcome_of(pr.payload, out["payload"]["candidate_id"]) if pr else None
+    ledger.append(run_of_item, f"automation.{out['status']}", out["rule"], {"id": out["id"], "summary": out["summary"],
+                                                                            "outcome": outcome}, actor=actor)
     if decision == "approve" and out["rule"] == "reassign_vehicle":
         p = out["payload"]
         sim.inject({"schema_version": "1.0", "event_id": f"AUTO-{run_id_id}", "event_type": "action.review",

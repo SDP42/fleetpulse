@@ -217,8 +217,10 @@ async def post_action(r: str, body: ActionIn, db: Session = Depends(get_db)):
                             "action": body.action_type, "expected_version": row.version,
                             "actor_alias": body.actor_alias}})
     from .. import ledger
+    from ..features.impact import outcome_of
     ledger.append(run, "dispatcher.action", body.trip_id, {"request_id": body.request_id, "candidate_id": body.candidate_id,
-                                                        "expected_version": row.version, "decision": body.action_type},
+                                                        "expected_version": row.version, "decision": body.action_type,
+                                                        "outcome": outcome_of(row.payload, body.candidate_id) if body.action_type == "accept" else None},
                   actor=body.actor_alias)
     await hub.publish("action", _action_dict(a))
     return _action_dict(a)

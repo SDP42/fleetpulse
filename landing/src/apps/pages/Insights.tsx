@@ -2,6 +2,7 @@
 // the pipeline counters; nothing is sampled or invented.
 import { Activity, Bot, Database, GitFork, Grid3x3, Target, Timer } from 'lucide-react'
 import { Shell } from '../Shell'
+import { ImpactStrip } from '../ImpactStrip'
 import { usePoll } from '../api'
 import { Columns, Line, SERIES, STATUS, useSeries } from '../charts'
 import { Readout } from '../kit'
@@ -38,6 +39,7 @@ export default function Insights() {
         <header className="page-h">
           <div><h1>Operations insights</h1><p>How well the fleet keeps its promises this run, where lateness comes from, what automation handled and what the pipeline carried. Run <span className="mono">{s?.run_id ?? '--'}</span>, {s?.clock_ist ?? '--'} IST.</p></div>
         </header>
+        <ImpactStrip />
 
         <section className="in-lead">
           <div className="in-lead-g">

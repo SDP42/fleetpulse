@@ -42,7 +42,7 @@ Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
 - [ ] **P1-7 Dashcam Vision + Drive Mode.** `vehicle.vision` / `driver.attention` labels from the generator; justified-brake
   fusion (`JUSTIFIED_BY_VISION`); a three.js Dashcam Moment reconstruction on /safety and in ShieldSure; driver Drive Mode
   (moving vs stopped, voice-first, queued items).
-- [ ] **P1-6 First-Attempt Guard.** `p_fail_attempt` + reason code in stage E; PulseChat offers reschedule or safe-drop
+- [x] **P1-6 First-Attempt Guard.** (built; counted in the Impact Scorecard) `p_fail_attempt` + reason code in stage E; PulseChat offers reschedule or safe-drop
   before arrival; Insights shows "failed attempts avoided (simulated)".
 - [ ] **P2:** Battery Passport (FleetFin clone), Tyre & Load Guard, Uptime Rescue, Claim Truth + UBI, Cold-Chain Guardian,
   Disruption Forecast slider.

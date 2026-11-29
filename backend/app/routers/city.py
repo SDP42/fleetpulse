@@ -179,3 +179,12 @@ def city_pulse(db: Session = Depends(get_db)):
     return {"run_id": run, "alerts": [{"event_id": r.event_id, "event_type": r.event_type, "event_time": r.event_time,
                                        "payload": (r.payload or {}).get("payload", {})} for r in rows],
             "tide": {k: td.get(k) for k in ("source", "now_m", "next2h_max_m", "day_min_m", "day_max_m", "series", "attribution", "error")}}
+
+
+@router.get("/impact")
+def impact(db: Session = Depends(get_db)):
+    """Impact Scorecard for this run (sum of ledger-recorded decision outcomes)."""
+    from .. import ledger
+    from ..features.impact import scorecard
+    trips = [p.payload for p in db.scalars(select(Projection).where(Projection.run_id == sim.run_id, Projection.kind == "trip"))]
+    return {"run_id": sim.run_id, **scorecard(ledger.entries(sim.run_id, 2000), trips)}
