@@ -58,7 +58,7 @@ export default function Safety() {
 
         <aside className="sf-side">
           {cur ? <>
-            <header><h2 className="mono">{cur.vehicle_id}</h2><span className={`chip ${cur.fair_score < 70 ? 'crit' : cur.fair_score < 85 ? 'warn' : 'live'}`}>fair score {cur.fair_score}</span></header>
+            <header><h2 className="mono">{cur.vehicle_id}</h2><span className={`chip ${cur.fair_score < 70 ? 'crit' : cur.fair_score < 85 ? 'warn' : 'live'}`}>fair score {cur.fair_score}</span>{(cur.justified_by_vision ?? 0) > 0 && <span className="chip live">{cur.justified_by_vision} justified by dashcam</span>}</header>
             <div className="sf-coach"><TriangleAlert size={16} /><p>{cur.coaching_note}</p></div>
             <div className="sec">Each event, with the context the stream knew</div>
             <ol className="sf-events">

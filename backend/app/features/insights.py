@@ -59,12 +59,17 @@ def driver_fair_score(db: Session, run_id: str, vehicle_id: str, rows: list[Even
                   and x.payload["payload"].get("segment_id") == p.get("segment_id")}
         cluster = min(1.0, len(others) / 2)
         ctx = min(0.8, 0.5 * congestion + 0.3 * wet + 0.2 * cluster)
+        cam = next((x.payload["payload"] for x in rows if x.event_type == "vehicle.vision" and x.vehicle_id == vehicle_id
+                    and 0 <= (when - _t(x.event_time)).total_seconds() <= 6 and (x.payload["payload"].get("confidence") or 0) >= 0.6), None)
+        if cam and p["kind"] == "harsh_brake":
+            ctx = 1.0  # JUSTIFIED_BY_VISION: the dashcam explains the brake
         pen = EVENT_WEIGHT.get(p["kind"], 1.0) * p["severity"] * 10
         raw_pen += pen
         fair_pen += pen * (1 - ctx)
         why = [f"segment at {100 * (1 - congestion):.0f}% of baseline speed" if congestion > 0.2 else None,
                f"rain {rain['rain_mm_h']:.0f} mm/h" if rain and rain.get("rain_mm_h", 0) >= 10 else None,
-               f"{len(others)} other vehicles braked here" if others else None]
+               f"{len(others)} other vehicles braked here" if others else None,
+               f"dashcam: {cam['label'].replace('_', ' ')} ({round(cam['confidence'] * 100)}%) — justified" if cam and p["kind"] == "harsh_brake" else None]
         gps = _latest_before(rows, "vehicle.gps", when, lambda x, v=vehicle_id: True) if False else None
         for g in rows:
             if g.event_type == "vehicle.gps" and g.vehicle_id == vehicle_id and _t(g.event_time) <= when:
@@ -78,7 +83,8 @@ def driver_fair_score(db: Session, run_id: str, vehicle_id: str, rows: list[Even
                 "not on aggressive driving." if fair - raw >= 5 else
                 "Events persist without mitigating context — schedule a review conversation.")
     return {"vehicle_id": vehicle_id, "events": len(events), "raw_score": raw, "fair_score": fair,
-            "context_credit": fair - raw, "details": details, "coaching_note": coaching,
+            "context_credit": fair - raw, "details": details,
+            "justified_by_vision": sum(1 for d in details if d["context_discount"] >= 1.0), "coaching_note": coaching,
             "use": "Supports a coaching conversation; not evidence of misconduct and not for insurance pricing without consent."}
 
 

@@ -262,6 +262,10 @@ def _city_fleet(b: Builder, duration_s: int, disruption: bool, dl) -> None:
                                                                   "remaining_km": round(remaining[vid], 2)},
                       vehicle_id=vid, trip_id=tid, delivery_id=trip["delivery_id"])
             if disruption and slow and t % 50 == 0 and rnd.random() < 0.35:
+                if rnd.random() < 0.5:  # dashcam saw why: a labelled hazard 2 s before the brake (synthetic edge model)
+                    b.add(t - 2, "vehicle.vision", vid, {"label": rnd.choice(("pedestrian_crossing", "cut_in", "vehicle_stopped_ahead")),
+                                                         "confidence": round(rnd.uniform(0.7, 0.95), 2), "model": "dashcam-edge-v1 (synthetic)"},
+                          vehicle_id=vid, trip_id=tid)
                 b.add(t, "driving.event", vid, {"kind": rnd.choice(("harsh_brake", "harsh_brake", "overspeed", "harsh_accel")),
                                                 "severity": round(rnd.uniform(0.35, 0.8), 2), "segment_id": seg, "synthetic_limit_kph": 40},
                       vehicle_id=vid, trip_id=tid)

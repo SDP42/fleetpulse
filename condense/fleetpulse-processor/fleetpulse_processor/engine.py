@@ -34,6 +34,8 @@ SUSTAIN_OPEN = timedelta(seconds=30)
 SUSTAIN_RESOLVE = timedelta(seconds=60)
 STATE_HEARTBEAT = timedelta(seconds=30)  # re-emit an unchanged trip state at least this often (scenario clock)
 EVENT_WEIGHTS = {"harsh_brake": 1.0, "harsh_accel": 0.8, "overspeed": 1.2}
+VISION_WINDOW_S = 6.0
+JUSTIFYING_LABELS = {"pedestrian_crossing", "cut_in", "vehicle_stopped_ahead", "animal_on_road", "signal_jump_ahead"}
 
 
 class Processor:
@@ -174,8 +176,19 @@ class Processor:
                 v["health"] = {**p, "at": now}
                 if p.get("engine_temp_c") is not None:
                     v["temp_hist"].append((now, p["engine_temp_c"]))
+            elif et == "vehicle.vision":
+                # dashcam edge model label (synthetic): what the camera saw just before a manoeuvre
+                v.setdefault("vision", deque()).append((now, p.get("label"), float(p.get("confidence") or 0)))
+                while v["vision"] and now - v["vision"][0][0] > timedelta(seconds=30):
+                    v["vision"].popleft()
             elif et == "driving.event":
-                v["driving"].append((now, p["kind"], p["severity"]))
+                seen = [(lab, c) for t0, lab, c in v.get("vision", ()) if abs((now - t0).total_seconds()) <= VISION_WINDOW_S
+                        and lab in JUSTIFYING_LABELS and c >= 0.6]
+                if p["kind"] == "harsh_brake" and seen:
+                    # JUSTIFIED_BY_VISION: the camera explains the brake, so it never counts against the driver
+                    v.setdefault("justified", deque(maxlen=50)).append((now, p["kind"], p["severity"], seen[-1][0], ev["event_id"]))
+                else:
+                    v["driving"].append((now, p["kind"], p["severity"]))
             while v["temp_hist"] and now - v["temp_hist"][0][0] > timedelta(minutes=5):
                 v["temp_hist"].popleft()
             while v["driving"] and now - v["driving"][0][0] > timedelta(minutes=5):
