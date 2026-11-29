@@ -24,3 +24,12 @@ fan-out in the transform, the seven sandbox clones, Ecosystem Theatre, the three
 Each slice was checked with the test suite (`pytest`), a production build, and screenshots at 1440×900 and 375×812 before
 its commit. Bugs found this way are fixed in separate commits (for example the OpenMP CPU starvation and the WebSocket
 replay latency).
+
+## Final day (29 Nov): Condense deployment and submission docs
+Claude Code drove the Condense console through the in-app browser to publish and deploy `open-meteo-feed` and
+`partner-gateway`, roll them to hardened versions, delete two superseded nodes and add the second Data Simulator. A team
+member pasted the Kafka password into every deploy form; the AI never typed or saw it. Each step was verified on Kafka
+(consumer groups, `pipeline.metrics` heartbeats, record counts). It also wrote `condense/connectors.json`,
+`scripts/condense_check.py`, the edge-connector tests, the architecture diagram and this round of documentation.
+Condense's built-in assistant (VAPR) was asked how the pipeline canvas draws edges; its answer is summarised in the README.
+

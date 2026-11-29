@@ -1,5 +1,9 @@
 # Condense pipeline guide: from three loose boxes to a connected, submission-ready pipeline
 
+> **Status 29 Nov 2026: done.** All steps below are complete: 8 of 10 connectors running in the Outliers workspace, 0 errors
+> ([README §4](../README.md#4-running-on-condense-proof)). Step 2 (canvas lines) is not possible for custom applications:
+> Condense only draws edges from prebuilt connectors' direction-marked topic fields. Kept as the rebuild guide.
+
 **Who this is for:** the teammate who builds the Condense pipeline by hand. You do not need to know the code. Follow
 the steps in order, tick each box, and you will end with the pipeline picture we submit.
 

@@ -1,54 +1,90 @@
-# FleetPulse — write-up (Configure 2026)
+# FleetPulse: write-up (Configure 2026, team Outliers)
+
+*Rulebook §10 item 08: problem, solution, how we used Condense, tech stack, challenges, limitations and next steps.*
+
+![FleetPulse architecture](images/architecture.png)
 
 ## Problem
-Urban delivery fleets in Mumbai lose promises they could have kept: vehicle health, GPS, traffic, flooding, loading bays,
-EV energy, chargers and driver safety are watched in separate tools, so a dispatcher sees a late delivery only after it is late.
-Failed first attempts, ghost chargers, monsoon waterlogging and crashes make it worse, and every party (driver, customer,
-insurer, charge-point operator, city) learns late and separately.
+
+Urban delivery fleets in Mumbai lose promises they could have kept. Vehicle health, GPS, traffic, flooding, loading
+bays, EV energy, chargers and driver safety are watched in separate tools, so a dispatcher sees a late delivery only
+after it is late. Failed first attempts, "ghost" chargers, monsoon waterlogging and crashes make it worse, and every
+party around the trip (driver, customer, insurer, charge-point operator, dealer, shipper, city) learns late and
+separately.
+
+**Target user:** the dispatcher or fleet operations lead of an urban last-mile fleet.
 
 ## Solution
-One Condense stream turns every signal into **one explainable risk per delivery** and **ranked recovery options that pass hard
-constraints** — then fans the decision out to everyone who needs it.
 
-- **Condense transforms** (the brain): `fleetpulse-processor` (stages A–F: validate, enrich, correlate, risk, constraints, route),
-  `pulse-city` (flood risk from tide+rain+crawling vans, Cargo Shield, heat & duty welfare, **Golden-Hour crash response**),
-  `fleetpulse-quality` (data contract and source scoring), `fleetpulse-notary` (tamper-evident ledger).
-- **Kafka (9 of 10 topics)**: `raw.vehicle|ops|infra|context` → transforms → `state`, `alerts`, `workflow`, `ml`, `rejected`.
-  New capabilities add **event types**, never topics.
-- **Persona apps** (React + MapLibre): Command, Dispatch, Driver (voice reports), Customer tracking, Fleet (3D twin), Yard, Energy
-  (Charger Truth), Safety (context-fair scores), City (live weather, AQI, news, crash corridor), Insights (BI + Impact Scorecard),
-  **Agent War Room**, **Charge Exchange** (EVs bid for ports by need inside the processor, measured against
-  first-come-first-served), **Dashcam Vision** (camera-explained brakes are never held against the driver), Pipeline X-Ray, Theatre, and seven partner clones that react through Condense.
+One Condense stream turns every signal into **one explainable risk per delivery** and **ranked recovery options that
+pass hard constraints**, lets a human approve, fans the decision out to everyone who needs it, and measures the outcome.
 
-## Impact (measured on the simulator)
-Every approved decision is compared with "continue and wait" from the same trip version and written to the ledger: late
-minutes avoided, late deliveries prevented, ₹ penalties avoided, failed first attempts avoided, extra km and CO₂
-(`/api/impact`, Insights "Impact this run"). Golden-hour clock: ambulance ETA and time-to-hospital per incident.
+- **Explainable risk:** `R = 100 × (0.35 D + 0.20 H + 0.15 E + 0.10 C + 0.10 L + 0.10 S)`, in points per cause, with
+  provisional states and hysteresis.
+- **Constraint-checked recovery:** handoff, reroute, alternate bay, charging stop or wait, each checked for energy
+  reserve, vehicle health, availability, bay fit and feed freshness, and ranked with its knock-on cost.
+- **Closed loop:** an approval is a `raw.ops.v1` event that Condense re-decides; stale approvals are refused.
+- **Ecosystem:** the transform decides which party must hear about each change (`partner.request` on `workflow.v1`);
+  seven sandbox companies reply through the stream, and `partner-gateway` delivers to real HTTPS webhooks.
+- **Impact Scorecard:** every approved decision is compared with "continue and wait" and written to a hash-chained
+  ledger (late minutes, ₹ penalties, kg CO₂, failed first attempts avoided).
 
-## Architecture
-```
-generator + live APIs ─▶ raw.vehicle/ops/infra/context ─▶ [Condense] fleetpulse-processor (A–F) ─▶ state / alerts / rejected
-   (Open-Meteo, OSRM,                                  ├▶ [Condense] pulse-city ────────────────▶ alerts / workflow (partner.request)
-    OSM, GDELT)                                         ├▶ quality · notary                      └▶ ml
-                                                         ▼
-                        FastAPI projector + WebSocket ─▶ persona apps · clones · War Room · Impact Scorecard
-                        (actions, approvals, voice reports flow back as raw.ops events → Condense again)
-```
-Details: `docs/architecture.md`, `docs/CONDENSE-PIPELINE-GUIDE.md`, `docs/condense-deploy.md`.
+## How we used Condense
 
-## Reproduce
-`make demo` (installs, runs 80+ tests and the build, then starts backend :8000 + apps :5173; `FP_MODE=local` needs no Kafka).
-`make smoke` checks the live API end to end. With `.env` Kafka credentials and `FP_MODE=kafka`, inputs go to Condense.
+The whole pipeline runs in the Condense workspace **Outliers**: **8 of 10 connectors, all running, 0 errors**
+(verified 29 Nov 2026 in the console and on Kafka: every consumer group STABLE with a Condense member, every custom
+connector reporting `runtime: condense`).
+
+| Node | Kind | Role |
+|---|---|---|
+| `probe-telematics`, `fleet-sim-2` | prebuilt Data Simulators | Telematics traffic into `raw.vehicle.v1` (stage B adapts and geofences it) |
+| `open-meteo-feed` | custom input connector | live rain, air quality and tide into `raw.context.v1` |
+| `fleetpulse-processor-v2` | custom transform | stages A to F: ingest, validate, enrich, window and correlate, risk + constraints + recovery, route and fan out |
+| `pulse-city-v2` | custom transform | flood risk from tide + rain + crawling vans, Cargo Shield, heat and duty welfare, Golden-Hour crash response |
+| `fleetpulse-quality` | custom transform | dead-letter scorecards and schema-drift alerts |
+| `fleetpulse-notary` | custom transform | SHA-256 leaves sealed into chained Merkle checkpoints |
+| `partner-gateway` | custom output connector | partner requests to HTTPS webhooks with idempotency keys and retries |
+
+**Kafka:** 9 of 10 topics (`raw.vehicle|ops|infra|context`, `state`, `alerts`, `workflow`, `rejected`, `ml`, prefix
+`outliers_`). New capabilities add event types, never topics. Clients use bounded reconnect backoff, idempotent lz4
+producers and change suppression (0.33 state outputs per input; lag 0 at 250m CPU).
+
+## Tech stack
+
+- **Stream:** Condense custom applications in Python 3.12 with `confluent-kafka` (vendored wheel), Condense Data
+  Simulators, Condense-managed Kafka (SASL/SCRAM).
+- **Backend:** FastAPI, SQLAlchemy (SQLite or PostgreSQL), WebSocket fan-out, scikit-learn (HistGradientBoosting ETA,
+  MLP late classifier, IsolationForest), fastembed (bge-small) hybrid RAG, optional Claude copilot.
+- **Frontend:** React 19, Vite, MapLibre GL, deck.gl, three.js, a custom glass-cockpit design system.
+- **Data:** seeded synthetic generator anchored to Mumbai; OSRM routing; OpenStreetMap; Open-Meteo.
 
 ## Challenges
-Condense build servers can't reach PyPI (we vendor the official wheel); the deployed transform needed the right SCRAM
-password to join its consumer group; keeping topics ≤ 10 forced an event-type design; honest failover labelling.
+
+- **No PyPI on Condense build servers:** each connector vendors the official `confluent_kafka` wheel and installs with
+  `--no-index`.
+- **Variables carry from the draft:** a published version inherits only the variables declared in its draft; a missing
+  list produced containers with no Kafka settings and empty logs. Documented as a hard rule in the runbook.
+- **Caps:** 10 topics, 10 connectors, 5 drafts. We designed around event types instead of topics, reuse one draft for
+  many apps, and enforce the connector budget in CI (`make condense-check`).
+- **Canvas edges:** Condense draws edges only from prebuilt connectors' direction-marked topic fields; custom apps cannot
+  declare direction, so our `/flow` page draws the full topology from each connector's `topology.json`.
+- **Honest failover:** the same transform code runs in Condense, as a Kafka runner, or in-process, and the UI says which.
+
+## Reproduce
+
+`make demo` installs, runs the 89 tests and the build, then starts the API (:8000) and apps (:5173) in `FP_MODE=local`
+(no Kafka needed). `make smoke` checks the live API end to end. With Kafka values in `.env` and `FP_MODE=kafka`, the app
+consumes the decisions computed in Condense. See the [README](../README.md#11-reproduce-the-demo).
 
 ## Limitations (honest)
-All fleet data is synthetic (Mumbai-anchored, real roads via OSRM, live weather/AQI/news). Money and CO₂ factors are
-illustrative. The crash response models coordination only — real emergencies go to 108/112. War Room agents are transparent
-rules with an LLM-optional copilot; a human approves every consequential action.
+
+All fleet data is synthetic (Mumbai-anchored, real roads via OSRM, live weather and air quality). Money and CO₂ factors
+are illustrative and model metrics describe the simulator. The crash response models coordination only; real
+emergencies go to 108/112. War Room agents are transparent rules with an optional LLM copilot, and a human approves every
+consequential action. The web apps run locally rather than at a hosted URL. The notary chain is not anchored outside
+Condense.
 
 ## Next steps
-Redeploy the processor and pulse-city in Condense with these features and deploy quality and notary; driver Drive Mode;
-real telematics and dashcam adapters; multi-city.
+
+Real telematics and dashcam adapters through Condense connectors (CAN, OBD-II, MQTT); the urgent-alert filter on the
+reserved topic; driver Drive Mode; external anchoring of notary roots; multi-city rollout.

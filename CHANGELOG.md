@@ -2,6 +2,23 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.0] - 29 Nov 2026 (submission)
+
+### Added
+- Condense: `open-meteo-feed` (custom input connector) and `partner-gateway` (custom output connector) deployed; second
+  Data Simulator `fleet-sim-2`; 8 of 10 connectors running, 0 errors.
+- `condense/connectors.json` and `make condense-check`: the 10-connector budget enforced in tests.
+- `pipeline.metrics` heartbeats from the edge connectors; Connectors KPI on `/flow`; `GET /api/pipeline/connectors`.
+- Architecture diagram (`docs/images/architecture.png`) and Condense console screenshots.
+
+### Changed
+- Edge connectors hardened for the shared cluster (rules §07): bounded reconnect backoff, idempotent lz4 producers,
+  safe produce on a full queue.
+- README rewritten for submission: rulebook §10 checklist, Condense proof, rules compliance, team and declarations.
+
+### Removed
+- Superseded Condense nodes `fleetpulse-processor` and `pulse-city` (replaced by the `-v2` nodes).
+
 ## [Unreleased] - 29 Nov 2026 (branches `feat/pipeline-canvas-v2`, `feat/xray-v2`, `feat/quality-v2`)
 
 ### Changed

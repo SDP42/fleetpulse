@@ -1,5 +1,12 @@
 # FleetPulse architecture
 
+![FleetPulse architecture](images/architecture.png)
+
+**Condense workspace (29 Nov 2026): 8 of 10 connectors, all running.** Inputs: `probe-telematics`, `fleet-sim-2`
+(Data Simulators), `open-meteo-feed` (custom). Transforms: `fleetpulse-processor-v2`, `pulse-city-v2`,
+`fleetpulse-quality`, `fleetpulse-notary`. Output: `partner-gateway` (custom). Budget and status:
+[`condense/connectors.json`](../condense/connectors.json). The ASCII view below shows the processor in detail.
+
 ```
  SOURCES                         CONDENSE-MANAGED KAFKA (prefix outliers_, 9 of 10 topics)     CONDENSE WORKSPACE
  ┌──────────────────────────┐    ┌─────────────────────────┐                                   ┌──────────────────────────────────────┐
