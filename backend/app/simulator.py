@@ -41,6 +41,8 @@ class Simulator:
             self.task = None  # a cancelled task is not "done" until the loop yields; start fresh
         # every run gets its own id so replays never collide with persisted history (spec: replay changes run ID)
         self.run_id = run_id or f"{'S1' if disruption else 'B1'}-{uuid.uuid4().hex[:5].upper()}"
+        if hasattr(self, "city"):  # fresh pulse-city state per run: the sim clock restarts at 10:00, so old dedupe would suppress
+            self.city = CityProcessor(runtime="in-process")
         self.disruption = disruption
         self.seed = seed
         self.start = scenario_start()

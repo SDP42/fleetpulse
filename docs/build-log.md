@@ -138,3 +138,4 @@ disclosed static frontend.
 - Fixes: route changes never rendered without a refresh (live store starved React transitions); Command inbox crashed
   on vehicles with fewer than 4 vibration samples; malformed GPS crashed pulse-city before stage B could dead-letter it.
 - Impact Scorecard: every approved decision records its outcome vs "continue and wait" in the ledger; /api/impact + Insights strip ([features/impact-scorecard.md](features/impact-scorecard.md)).
+- Golden-Hour crash response (pulse-city), Agent War Room (/warroom), Impact strip on Command, make demo + scripts/smoke.sh, docs/WRITEUP.md.

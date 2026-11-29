@@ -16,7 +16,7 @@ from .config import settings
 from .db import Base, engine
 from .integrations import sandbox
 from . import clones
-from .routers import ai, api, automation, cases, city, command, features, field, geo, integrations, lab, ops, quality, streamops
+from .routers import ai, api, automation, cases, city, command, features, field, geo, integrations, lab, ops, quality, streamops, warroom
 from .simulator import sim
 
 
@@ -60,6 +60,7 @@ app.include_router(geo.router)
 app.include_router(command.router)
 app.include_router(cases.router)
 app.include_router(city.router)
+app.include_router(warroom.router)
 app.include_router(clones.router)
 app.include_router(streamops.router)
 app.add_api_route("/metrics", integrations.prometheus, include_in_schema=False, response_class=PlainTextResponse)  # Prometheus scrape path

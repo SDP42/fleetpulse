@@ -32,10 +32,10 @@ Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
 - [ ] **P1-2 Charge Exchange `/exchange`.** Order-book matcher inside Condense (`exchange.order` on raw.ops →
   `exchange.fill` on workflow), van auto-bids from arrival SoC, reserve gap and slack, price = tariff × time-of-day ×
   queue pressure. UI: watchlist, depth, 15-min candles, order ticket. Simulated comparison against first-come-first-served.
-- [ ] **P1-3 Agent War Room `/warroom`.** Five role agents (Dispatch, Energy, Yard, Customer, Insurer) send
+- [x] **P1-3 Agent War Room `/warroom`.** (built) Five role agents (Dispatch, Energy, Yard, Customer, Insurer) send
   `agent.turn` on workflow.v1, citing evidence IDs. Read-only tools via the existing Claude tool-runner, with an offline
   scripted fallback. Ends in one proposal card → Approve goes through the action loop.
-- [ ] **P1-5 Golden-Hour Crash Response.** Impact detection in pulse-city (`emergency.incident`) → Lifeline 108 clone
+- [x] **P1-5 Golden-Hour Crash Response.** (built in pulse-city; redeploy pulse-city in Condense) Impact detection in pulse-city (`emergency.incident`) → Lifeline 108 clone
   (`/c/lifeline`, not built) → green corridor → van yield advisories → ShieldSure FNOL with the sealed window.
 - [ ] **P1-1 leftovers in pulse-city:** Emergency Green Corridor (simulated ambulance from the generator, corridor
   polygon, yield/hold advisories, seconds saved). Duty-guard constraint respected by main stage E ("exceeds duty limit").

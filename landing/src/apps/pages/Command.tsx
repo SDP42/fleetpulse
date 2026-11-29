@@ -5,6 +5,7 @@ import { MapView, type Line, type Point, type Van } from '../MapView'
 import { useTwinData } from '../twin/data'
 import { TwinLegend } from '../twin/TwinLegend'
 import { Shell } from '../Shell'
+import { ImpactStrip } from '../ImpactStrip'
 import { ist, useLive, usePoll } from '../api'
 import { runAct, Spark, useHistory, useToast, type Act } from '../ui'
 import { CaseThread } from '../CaseThread'
@@ -228,6 +229,7 @@ export default function Command() {
           </ol>
         </section>
         </> : <div className="cmd-view">
+          <ImpactStrip compact />
           {tab === 'trips' && <Trips fleet={fleet} toast={toast} />}
           {tab === 'windows' && <Windows fleet={fleet} world={world} />}
           {tab === 'dispatch' && <Dispatch toast={toast} />}
