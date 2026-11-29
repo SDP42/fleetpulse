@@ -18,6 +18,7 @@ from .hazard import HazardDetector
 from .metrics import StageMeter
 from .first_attempt import FLAG_AT as FIRST_ATTEMPT_FLAG, assess as first_attempt
 from .partners import SAFE_DROP_SERVICE_MIN, PartnerRouter, PartnerState, apply_reply
+from .exchange import ChargeExchange
 from .truth import ChargerTruth
 from .reference import (BACKUP_HANDOFF_MIN, CONFIG_VERSION, PLAN_SPEED_KPH, PROFILES, RESERVE_PCT, STATIONS,
                         TRIP_HOTSPOTS, TRIPS, VEHICLES, ZONES)
@@ -46,6 +47,7 @@ class Processor:
         self.zones: dict[str, dict[str, Any]] = {}
         self.stations: dict[str, dict[str, Any]] = {}
         self.truth = ChargerTruth()
+        self.exchange = ChargeExchange()
         self.trips: dict[str, dict[str, Any]] = {tid: {**copy.deepcopy(t), "trip_id": tid, "version": 0, "plan": None, "parents": [],
                                                        "choice": None, "status": "en_route", "alert": None}
                                                  for tid, t in TRIPS.items()}
@@ -441,6 +443,7 @@ class Processor:
                 # hysteresis: raise below reserve, clear only once 0.5 pp above it (no flapping at 9.9↔10.0)
                 low = arr_soc < RESERVE_PCT or (t.get("low_reserve") and arr_soc < RESERVE_PCT + 0.5)
                 t["low_reserve"] = low
+                t["_arr_soc"] = arr_soc
                 if low:
                     reasons.append("LOW_RESERVE")
             else:
@@ -534,6 +537,15 @@ class Processor:
             outs.append(("alerts.v1", vid, derived(alert["event_type"], tid, alert["payload"], parents=t["parents"],
                                                    run_id=trigger.get("run_id"), trace_id=trigger.get("trace_id"),
                                                    vehicle_id=vid, trip_id=tid, delivery_id=t["delivery_id"])))
+        # Charge Exchange: low-reserve EVs bid; the book clears by need (exchange.fill on workflow.v1)
+        if t.get("low_reserve") and t.get("_arr_soc") is not None and t.get("status") == "en_route":
+            self.exchange.bid(vid, tid, t["_arr_soc"], RESERVE_PCT, state.get("slack_min") or 0.0, now)
+        else:
+            self.exchange.withdraw(vid)
+        for fill in self.exchange.clear(self.stations, now):
+            outs.append(("workflow.v1", f"exchange:{fill['vehicle_id']}", derived(
+                "exchange.fill", f"exchange:{fill['vehicle_id']}", fill, parents=t["parents"][-6:], run_id=trigger.get("run_id"),
+                trace_id=trigger.get("trace_id"), vehicle_id=fill["vehicle_id"], trip_id=fill["trip_id"])))
         # stage F fan-out: which partner needs to hear about this state (workflow.v1, one consumer group per clone)
         faults = list((v.get("health") or {}).get("fault_flags") or [])
         for party, req in self.router.route({**state, "parents": t["parents"]}, ref.get("type"), faults):

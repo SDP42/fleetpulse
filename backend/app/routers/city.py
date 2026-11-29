@@ -200,3 +200,17 @@ def emergency(db: Session = Depends(get_db)):
     for i in incidents:
         i["yielding"] = [y["vehicle_id"] for y in yields if y.get("incident_id") == i["incident_id"]]
     return {"incidents": incidents}
+
+
+@router.get("/exchange")
+def exchange(db: Session = Depends(get_db)):
+    """Charge Exchange fills from the processor: need-ranked port matches and the measured saving vs first-come-first-served."""
+    rows = db.scalars(select(EventLog).where(EventLog.run_id == sim.run_id, EventLog.event_type == "exchange.fill")
+                      .order_by(EventLog.id.desc()).limit(80)).all()
+    fills = [{**r.payload["payload"], "time": r.event_time} for r in rows]
+    book: dict[str, dict] = {}
+    for f in fills:  # newest first: latest match per vehicle is the live book
+        book.setdefault(f["vehicle_id"], f)
+    live = sorted(book.values(), key=lambda f: f["rank"])
+    return {"book": live, "fills": fills[:30], "total_fills": len(rows),
+            "late_min_saved_vs_fcfs": max((f.get("late_min_saved_vs_fcfs") or 0 for f in fills[:1]), default=0)}

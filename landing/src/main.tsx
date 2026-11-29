@@ -18,6 +18,7 @@ const Safety = lazy(() => import('./apps/pages/Safety'))
 const City = lazy(() => import('./apps/pages/City'))
 const Insights = lazy(() => import('./apps/pages/Insights'))
 const WarRoom = lazy(() => import('./apps/pages/WarRoom'))
+const Exchange = lazy(() => import('./apps/pages/Exchange'))
 const Xray = lazy(() => import('./apps/pages/Xray'))
 const Clone = lazy(() => import('./clones'))
 const Theatre = lazy(() => import('./apps/pages/Theatre'))
@@ -45,6 +46,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/city" element={<City />} />
           <Route path="/insights" element={<Insights />} />
           <Route path="/warroom" element={<WarRoom />} />
+          <Route path="/exchange" element={<Exchange />} />
           <Route path="/xray" element={<Xray />} />
           <Route path="/c/:name" element={<Clone />} />
           <Route path="/theatre" element={<Theatre />} />
