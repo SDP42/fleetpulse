@@ -194,10 +194,10 @@ show the live count (a connector counts as deployed once its `pipeline.metrics` 
 | 5 | `fleetpulse-quality` | custom transform, data quality and schema drift | running 1.0.1, group `outliers_quality-v1` |
 | 6 | `fleetpulse-notary` | custom transform, Merkle-sealed checkpoints | running 1.0.1, group `outliers_notary-v1` |
 | 7 | `partner-gateway` | custom **Output Connector**: `partner.request` on `workflow.v1` → HTTPS webhooks (dry-run without URLs) | running 1.0.1, group `outliers_partner-gateway-v1` |
-| 8 | `fleet-sim-2` | prebuilt Data Simulator (Telematics, 3000 ms) → `raw.vehicle.v1` | being deployed |
+| 8 | `fleet-sim-2` | prebuilt Data Simulator (Telematics, 3000 ms) → `raw.vehicle.v1` | running (with probe-telematics ≈ 62 records/min) |
 | – | `urgent-filter` | prebuilt Filter → reserved 10th topic | optional |
 
-7 of 10 slots are used (8 with `fleet-sim-2`); the two superseded nodes were deleted. Every client follows rulebook §07 *plan for reconnects*: bounded reconnect backoff, idempotent lz4 producers with retries, and no crash on a full queue.
+**8 of 10 slots are used, all Running, 0 errors** (3 input, 4 transform, 1 output); the two superseded nodes were deleted and 2 slots stay spare. Every client follows rulebook §07 *plan for reconnects*: bounded reconnect backoff, idempotent lz4 producers with retries, and no crash on a full queue.
 
 **Why the Condense canvas shows few lines:** Condense draws edges from the direction-marked topic fields of its prebuilt connectors (e.g. the Data Simulator's *Output Topic*). Custom applications can only declare String / Integer / Password / Boolean / Float variables, so a custom node cannot mark a topic as input or output. Each transform's exact topics are in its `topology.json`, and the app's `/flow` page draws the complete, live topology from them. Deploy steps: [docs/CONDENSE-PIPELINE-GUIDE.md](docs/CONDENSE-PIPELINE-GUIDE.md).
 

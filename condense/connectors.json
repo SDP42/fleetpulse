@@ -98,8 +98,8 @@
    "outputs": [
     "raw.vehicle.v1"
    ],
-   "status": "planned",
-   "note": "form filled; deploy needs the Kafka password"
+   "status": "deployed",
+   "version": "prebuilt"
   },
   {
    "order": 9,
@@ -115,6 +115,6 @@
    "status": "optional"
   }
  ],
- "verified": "29 Nov 2026 ~18:45 IST: 7 nodes, all Running, 0 Error (old fleetpulse-processor and pulse-city deleted). 5 consumer groups STABLE with 1 Condense member; every custom connector's pipeline.metrics says runtime=condense (open-meteo-feed 1.0.3, partner-gateway 1.0.1).",
+ "verified": "29 Nov 2026 ~18:55 IST: 8 nodes (3 input, 4 transform, 1 output), all Running, 0 Error. 5 consumer groups STABLE with 1 Condense member; every custom connector reports runtime=condense; raw.vehicle.v1 carries ~62 simulator records/min from probe-telematics + fleet-sim-2.",
  "canvas_note": "Condense draws canvas edges only from prebuilt connectors' direction-marked topic fields (e.g. Data Simulator publishTopic, direction=output). Custom-app variables offer String/Integer/Password/Boolean/Float only, so custom nodes cannot declare a direction; the app's /flow page draws the full topology from each topology.json instead."
 }

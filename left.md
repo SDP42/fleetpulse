@@ -21,7 +21,7 @@ Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
 - [x] Deploy quality, notary, open-meteo-feed, partner-gateway in Condense (all running, verified on Kafka).
 - [x] Deleted the old `fleetpulse-processor` and `pulse-city` nodes.
 - [x] Canvas lines: not possible for custom apps (no direction-typed variables); documented in README.
-- [ ] fleet-sim-2 (form filled, needs password).
+- [x] fleet-sim-2 deployed (8/10, all running).
 - [x] Connector manifest + `make condense-check` (≤10); open-meteo-feed and partner-gateway code-ready with heartbeats and tests.
 - [ ] Optional prebuilt utilities (urgent Filter on alerts.v1 using the spare topic). Keep connectors ≤ 10 and update the README table.
 - [ ] Record 20–30 s of the Condense UI (pipeline canvas, transform running, topic messages) for the video (rules §10).

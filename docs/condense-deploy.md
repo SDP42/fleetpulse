@@ -4,6 +4,8 @@ Last updated: Sun 29 Nov 2026 (both transforms live; redeploys pending for the l
 
 ## Status
 
+> **29 Nov, 18:55 IST:** `fleet-sim-2` (Telematics, 3000 ms) deployed: 8 of 10 nodes, all Running, 0 errors.
+>
 > **29 Nov, 18:45 IST:** old `fleetpulse-processor` and `pulse-city` nodes deleted (7 of 10 used, 0 errors); open-meteo-feed
 > 1.0.3 and partner-gateway 1.0.1 rolled out with reconnect/idempotence hardening; `fleet-sim-2` being added.
 >
