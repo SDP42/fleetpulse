@@ -67,3 +67,15 @@ def test_notary_time_seal():
     assert [o for o in n.tick(wall=1005.0) if o[2]["event_type"] == "ledger.checkpoint"] == []
     sealed = [o for o in n.tick(wall=1016.0) if o[2]["event_type"] == "ledger.checkpoint"]
     assert sealed and sealed[0][2]["payload"]["count"] == 1
+
+
+def test_flow_rates_from_samples(monkeypatch):
+    from backend.app import clones, projector, stream_ops
+    monkeypatch.setattr(stream_ops, "flow_samples", stream_ops.deque(maxlen=91))
+    monkeypatch.setitem(projector.stats, "by_topic", {"raw.vehicle.v1": 100, "alerts.v1": 4})
+    stream_ops.sample_flow(1000.0)
+    monkeypatch.setitem(projector.stats, "by_topic", {"raw.vehicle.v1": 140, "alerts.v1": 5})
+    stream_ops.sample_flow(1002.0)
+    r = stream_ops.flow_rates()
+    assert r["topics"] == {"raw.vehicle.v1": 20.0, "alerts.v1": 0.5}
+    assert len(r["history"]) == 1 and set(r["sinks"]) == set(clones.stats)

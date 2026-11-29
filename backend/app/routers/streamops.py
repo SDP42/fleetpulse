@@ -113,4 +113,4 @@ def topology() -> dict[str, Any]:
                       "received": s.get("received", 0), "party": cfg["party"]})
     return {"mode": settings.mode, "prefix": settings.kafka_prefix or "outliers_", "sources": SOURCES, "transforms": transforms,
             "topics": [{"id": f"topic:{t}", "name": t, "count": counts.get(t, 0)} for t in topics], "sinks": sinks,
-            "budget": {"topics_used": 9, "topics_cap": 10, "connectors_cap": 10}, "at": time.time()}
+            "budget": {"topics_used": 9, "topics_cap": 10, "connectors_cap": 10}, "rates": stream_ops.flow_rates(), "at": time.time()}
