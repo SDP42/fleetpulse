@@ -12,7 +12,7 @@ from . import VERSION
 
 IST = timezone(timedelta(hours=5, minutes=30))
 CONFIG_VERSION = "city-2026-11-28.1"
-INPUTS = {"vehicle.gps", "vehicle.ev", "weather.rain", "weather.observation", "tide.observation", "driving.event"}
+INPUTS = {"vehicle.gps", "vehicle.ev", "vehicle.impact", "weather.rain", "weather.observation", "tide.observation", "driving.event"}
 # Low-lying cells (synthetic reference, same ids as the main transform)
 HOTSPOTS = {
     "HS-KURLA-LBS": {"name": "LBS Marg low point, Kurla", "lat": 19.0760, "lon": 72.8790, "radius_m": 700, "baseline_speed_kph": 35},
@@ -57,6 +57,26 @@ def exposure_factor(apparent_c: float | None, us_aqi: float | None) -> float:
     heat = clip(((apparent_c or 0) - 32) / 8)
     air = clip(((us_aqi or 0) - 150) / 150)
     return max(heat, air)
+
+
+# Public hospitals with trauma care (locality centroids; context only). Used to plan a golden-hour route.
+HOSPITALS = {
+    "KEM": ("KEM Hospital, Parel", 19.0026, 72.8414), "SION": ("LTMG (Sion) Hospital", 19.0436, 72.8616),
+    "NAIR": ("BYL Nair Hospital", 18.9711, 72.8232), "COOPER": ("Cooper Hospital, Juhu", 19.1076, 72.8361),
+    "RAJAWADI": ("Rajawadi Hospital, Ghatkopar", 19.0815, 72.9015), "BHABHA_K": ("Bhabha Hospital, Kurla", 19.0686, 72.8803),
+    "SHATABDI": ("Shatabdi Hospital, Kandivali", 19.2079, 72.8489), "VASHI": ("NMMC Hospital, Vashi", 19.0745, 72.9978),
+}
+IMPACT_G = 4.0            # crash threshold (peak deceleration), or airbag deployment
+AMBULANCE_KPH = 32.0      # urban emergency average with sirens (illustrative)
+YIELD_RADIUS_KM = 1.2
+
+
+def corridor(a: tuple[float, float], b: tuple[float, float], n: int = 12) -> list[list[float]]:
+    return [[round(a[0] + (b[0] - a[0]) * i / n, 5), round(a[1] + (b[1] - a[1]) * i / n, 5)] for i in range(n + 1)]
+
+
+def dist_to_path_km(p: tuple[float, float], path: list[list[float]]) -> float:
+    return min(km(p, (q[0], q[1])) for q in path)
 
 
 class CityProcessor:
@@ -137,6 +157,8 @@ class CityProcessor:
             outs += self._gps(vid, now, p, raw)
         elif et == "vehicle.ev":
             outs += self._energy(vid, now, p, raw)
+        elif et == "vehicle.impact":
+            outs += self._crash(vid, now, p, raw)
         outs += self._flood(now, raw)
         self.ms.append((time.perf_counter() - t0) * 1000)
         self.counters["out"] += len(outs)
@@ -217,6 +239,57 @@ class CityProcessor:
                 self._out("workflow.v1", "partner.request", f"insurer:{vid}:{code}", {"party": "insurer", "verb": "security_review",
                           "vehicle_id": vid, "trip_id": f"{vid}:{code}", "delivery_id": None, "reason_codes": [code],
                           "evidence_event_ids": [ev["event_id"]], "risk": None}, ev, [ev["event_id"]])]
+
+    # ---------------------------------------------------------------- Golden-Hour crash response
+    def _crash(self, vid: str, now: datetime, p: dict, ev: dict) -> list:
+        """Impact → incident → nearest trauma hospital → golden-hour clock → corridor → yield advisories → sealed FNOL."""
+        g = float(p.get("g_peak") or 0)
+        if g < IMPACT_G and not p.get("airbag"):
+            return []
+        if not self._once(f"crash:{vid}", now, timedelta(minutes=10)):
+            return []
+        trail = list(self.gps.get(vid, ()))
+        lat, lon = p.get("lat"), p.get("lon")
+        if lat is None and trail:
+            lat, lon = trail[-1][1], trail[-1][2]
+        if lat is None:
+            return []
+        scene = (float(lat), float(lon))
+        hid, (hname, hlat, hlon) = min(HOSPITALS.items(), key=lambda kv: km(scene, (kv[1][1], kv[1][2])))
+        to_hosp_km = km(scene, (hlat, hlon)) * 1.35  # urban detour factor
+        dispatch_min, reach_min = 2.0, to_hosp_km / AMBULANCE_KPH * 60  # ambulance starts at the hospital
+        golden_used = dispatch_min + reach_min * 2 + 8  # out + back + 8 min on scene
+        sev = "critical" if p.get("airbag") or g >= 7 else "serious"
+        path = corridor((hlat, hlon), scene)
+        incident_id = f"INC-{vid}-{now.strftime('%H%M%S')}"
+        sealed = [e for e in (ev.get("parent_event_ids") or [])] + [ev["event_id"]]
+        payload = {"incident_id": incident_id, "vehicle_id": vid, "severity": sev, "g_peak": g, "airbag": bool(p.get("airbag")),
+                   "speed_before_kph": p.get("speed_before_kph"), "lat": scene[0], "lon": scene[1],
+                   "hospital": {"id": hid, "name": hname, "lat": hlat, "lon": hlon, "km": round(to_hosp_km, 1)},
+                   "golden_hour": {"dispatch_min": dispatch_min, "ambulance_eta_min": round(dispatch_min + reach_min, 1),
+                                   "to_hospital_min": round(golden_used, 1), "within_golden_hour": golden_used <= 60,
+                                   "deadline": (now + timedelta(minutes=60)).isoformat().replace("+00:00", "Z")},
+                   "corridor": path, "kind": "emergency",
+                   "note": "Simulated incident. Real emergencies go to 108/112; this models the coordination only."}
+        outs = [self._out("alerts.v1", "emergency.incident", incident_id, payload, ev, [ev["event_id"]]),
+                self._out("workflow.v1", "partner.request", f"ambulance:{incident_id}", {"party": "ambulance", "verb": "dispatch",
+                          "hotspot_id": incident_id, "vehicle_id": vid, "trip_id": incident_id, "delivery_id": None,
+                          "lat": scene[0], "lon": scene[1], "hospital": hname, "eta_min": payload["golden_hour"]["ambulance_eta_min"],
+                          "reason_codes": ["CRASH_DETECTED"], "evidence_event_ids": [ev["event_id"]], "risk": None}, ev, [ev["event_id"]]),
+                self._out("workflow.v1", "partner.request", f"insurer:{vid}:CRASH", {"party": "insurer", "verb": "fnol",
+                          "vehicle_id": vid, "trip_id": f"{vid}:CRASH", "delivery_id": None, "reason_codes": ["CRASH_DETECTED", sev.upper()],
+                          "evidence_event_ids": sealed[-6:], "risk": None, "g_peak": g}, ev, [ev["event_id"]])]
+        # every other van near the corridor gets a yield / hold advisory (drivers keep the corridor clear)
+        for other, q in self.gps.items():
+            if other == vid or not q:
+                continue
+            _, olat, olon, _spd = q[-1]
+            d = dist_to_path_km((olat, olon), path)
+            if d <= YIELD_RADIUS_KM:
+                outs.append(self._out("alerts.v1", "emergency.yield", other, {"vehicle_id": other, "incident_id": incident_id,
+                                      "distance_km": round(d, 2), "advice": "Ambulance corridor nearby: keep left, do not block junctions, hold if stopped.",
+                                      "kind": "emergency"}, ev, [ev["event_id"]]))
+        return outs
 
     # ---------------------------------------------------------------- flood risk per hotspot (every 60 s of event time)
     def _flood(self, now: datetime, ev: dict) -> list:

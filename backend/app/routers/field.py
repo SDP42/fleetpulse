@@ -162,10 +162,20 @@ def driver_view(vehicle_id: str):
             "new_jobs": [{"at": e["at"], "place": e["payload"].get("place"), "lat": e["payload"].get("lat"),
                           "lon": e["payload"].get("lon"), "window": e["payload"].get("window"), "from": e["actor"]}
                          for e in ledger.entries(sim.run_id, 200) if e["kind"] == "dispatch.assign" and e["ref"] == vid][:3],
+            "emergency": _emergency_for(vid),
             "messages": [{"at": e["at"], "from": e["actor"], "text": e["payload"].get("message")}
                          for e in ledger.entries(sim.run_id, 200) if e["kind"] == "command.broadcast"
                          and e["payload"].get("audience") == "drivers"][:3],
             "safety_note": "Never use the app while driving. Reports are for when the vehicle is stopped."}
+
+
+def _emergency_for(vid: str) -> list[dict]:
+    """Corridor yield advisories from pulse-city (emergency.yield) for this van, newest first."""
+    from ..models import EventLog
+    with SessionLocal() as s:
+        rows = s.scalars(select(EventLog).where(EventLog.run_id == sim.run_id, EventLog.event_type == "emergency.yield",
+                                                EventLog.vehicle_id == vid).order_by(EventLog.id.desc()).limit(2)).all()
+    return [r.payload.get("payload", {}) for r in rows]
 
 
 class DriverReport(BaseModel):

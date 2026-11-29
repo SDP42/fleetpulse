@@ -188,3 +188,15 @@ def impact(db: Session = Depends(get_db)):
     from ..features.impact import scorecard
     trips = [p.payload for p in db.scalars(select(Projection).where(Projection.run_id == sim.run_id, Projection.kind == "trip"))]
     return {"run_id": sim.run_id, **scorecard(ledger.entries(sim.run_id, 2000), trips)}
+
+
+@router.get("/emergency")
+def emergency(db: Session = Depends(get_db)):
+    """Golden-Hour incidents from the pulse-city transform, with the vans asked to yield."""
+    rows = db.scalars(select(EventLog).where(EventLog.run_id == sim.run_id, EventLog.event_type.like("emergency.%"))
+                      .order_by(EventLog.id.desc()).limit(60)).all()
+    incidents = [r.payload["payload"] for r in rows if r.event_type == "emergency.incident"]
+    yields = [r.payload["payload"] for r in rows if r.event_type == "emergency.yield"]
+    for i in incidents:
+        i["yielding"] = [y["vehicle_id"] for y in yields if y.get("incident_id") == i["incident_id"]]
+    return {"incidents": incidents}

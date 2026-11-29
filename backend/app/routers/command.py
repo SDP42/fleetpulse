@@ -155,6 +155,22 @@ def collect() -> list[dict]:
                               f"missing {', '.join(t.get('missing_inputs') or []) or t.get('freshness_status')} — ETA is provisional",
                               vehicle_id=t["vehicle_id"], trip_id=t["trip_id"], why=["DATA_STALE"], source="processor freshness"))
 
+    # 7b — Golden-Hour crash incidents from the pulse-city transform (emergency.incident)
+    from ..models import EventLog
+    from sqlalchemy import select as _sel
+    with SessionLocal() as _s:
+        _inc = _s.scalars(_sel(EventLog).where(EventLog.run_id == sim.run_id, EventLog.event_type == "emergency.incident")
+                          .order_by(EventLog.id.desc()).limit(5)).all()
+    for r in _inc:
+        i = r.payload["payload"]
+        g = i["golden_hour"]
+        out.append(_issue(f"crash:{i['incident_id']}", "safety", "urgent", f"Crash: {i['vehicle_id']} ({i['severity']}, {i['g_peak']} g)",
+                          f"Ambulance from {i['hospital']['name']} in ~{g['ambulance_eta_min']} min; at hospital in ~{g['to_hospital_min']} min "
+                          f"({'within' if g['within_golden_hour'] else 'OUTSIDE'} the golden hour)",
+                          vehicle_id=i["vehicle_id"], lat=i["lat"], lon=i["lon"],
+                          why=["CRASH_DETECTED", "airbag deployed" if i.get("airbag") else f"impact {i['g_peak']} g", "FNOL sealed to insurer"],
+                          opened_at=r.event_time, source="pulse-city → alerts.v1 + workflow.v1", persona="/city"))
+
     # 8 — field reports from drivers (voice or tap) that need a person, not just evidence
     SEV = {"accident": "urgent", "customer_absent": "high", "low_battery": "high", "running_late": "monitor",
            "vehicle_issue": "high", "road_blocked": "monitor", "bay_full": "monitor", "flooding": "high"}

@@ -18,6 +18,7 @@ KINDS = {
     "bay_free": "Loading bay freed",
     "charger_offline": "Charging station goes offline",
     "charger_online": "Charging station back online",
+    "crash": "Van crash: 6.5 g impact with airbag (Golden-Hour Crash Response)",
     "charger_dead": "Ghost charger: 3 vans' sessions fail while the station still says online (Charger Truth)",
     "charger_slow": "Derated charger: 3 sessions deliver ~40% of rated power (Charger Truth)",
     "flood": "Waterlogging at a hotspot (heavy rain + crawling probes)",
@@ -44,6 +45,13 @@ def _sessions(sid: str, ok: bool, ratio: float) -> list[dict[str, Any]]:
 
 
 def build(kind: str, target: str | None = None, value: float | None = None) -> list[dict[str, Any]]:
+    if kind == "crash":
+        from ..simulator import sim
+        vid = target if target in VEHICLES else "EV-03"
+        g = (sim.processor.vehicles.get(vid, {}).get("gps") or {})
+        lat, lon = g.get("lat", VEHICLES[vid]["home"][0]), g.get("lon", VEHICLES[vid]["home"][1])
+        return [_ev("vehicle.impact", vid, {"g_peak": value or 6.5, "airbag": True, "lat": lat, "lon": lon,
+                                           "speed_before_kph": g.get("speed_kph", 32)}, vehicle_id=vid)]
     if kind in ("charger_dead", "charger_slow"):
         sid = target if target in STATIONS else "STN-B"
         return _sessions(sid, ok=kind == "charger_slow", ratio=value if value is not None else 0.4)

@@ -122,7 +122,7 @@ async def project(run_id: str, topic: str, ev: dict[str, Any], via: str = "in-pr
             from . import ledger
             ledger.append(run_id, "quality.drift", ev.get("entity_id") or "?", {k: ev["payload"].get(k) for k in ("kind", "error_code", "source_event_type")})
         return
-    if str(ev.get("event_type", "")).startswith(("flood.", "security.", "welfare.")):  # pulse-city outputs
+    if str(ev.get("event_type", "")).startswith(("flood.", "security.", "welfare.", "emergency.")):  # pulse-city outputs
         stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
         with SessionLocal() as s:
             if not _log(s, run_id, topic, ev):

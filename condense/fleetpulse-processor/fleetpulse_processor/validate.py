@@ -42,6 +42,7 @@ RULES: dict[str, list[tuple[str, float | None, float | None, bool]]] = {
     "weather.rain": [("rain_mm_h", 0, 500, True)],
     "weather.observation": [("temperature_c", -50, 65, False), ("apparent_c", -60, 75, False), ("rain_mm_h", 0, 500, False),
                             ("pm2_5", 0, 2000, False), ("us_aqi", 0, 1000, False), ("wind_kmh", 0, 300, False)],
+    "vehicle.impact": [("g_peak", 0, 50, True)],
     "charger.observed": [("kw_rated", 0, 1000, False), ("kw_delivered", 0, 1000, False), ("wait_min", 0, 600, False)],
     "charger.status": [("total_ports", 0, 100, True), ("occupied_ports", 0, 100, True),
                        ("queue_count", 0, 100, True), ("effective_kw", 0.1, 1000, True)],

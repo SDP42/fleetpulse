@@ -18,6 +18,8 @@ export default function City() {
   const { data: fleet } = usePoll<any>('/api/runs/current/fleet', 5000, ['trip'])
   const tw = useTwinData(fleet, live)
   const { data: pulse } = usePoll<any>('/api/city/pulse', 8000, ['cityalert'])
+  const { data: emg } = usePoll<any>('/api/emergency', 4000, ['cityalert'])
+  const inc = emg?.incidents?.[0]
   const tide = pulse?.tide
   const [tag, setTag] = useState<(typeof TAG)[number]>('all')
   const w = data?.weather ?? {}, air = data?.air ?? {}
@@ -32,7 +34,7 @@ export default function City() {
     <Shell theme="ops" title="City">
       <div className="ct">
         <section className="ct-map">
-          <MapView theme="dark" vans={vans} points={points} zoom={10.8} pitch={50} twin={tw.twin} />
+          <MapView theme="dark" vans={vans} points={inc ? [...points, { id: inc.incident_id, lat: inc.lat, lon: inc.lon, kind: 'issue', tone: 'urgent', label: `Crash · ${inc.vehicle_id}` }, { id: 'hosp', lat: inc.hospital.lat, lon: inc.hospital.lon, kind: 'charger', label: inc.hospital.name }] : points} lines={inc ? [{ id: 'corridor', coords: inc.corridor.map((c: number[]) => [c[1], c[0]]), color: '#ff5468', width: 5, dashed: true }] : []} zoom={10.8} pitch={50} twin={tw.twin} />
           <TwinLegend layers={tw.layers} onChange={tw.setLayers} />
           <div className="ct-legend"><span><i className="pin flood" />flooding confirmed</span><span><i className="pin bay" />watched low point</span><span><i className="van-dot high" />van crawling &lt; 8 km/h</span></div>
         </section>
@@ -46,6 +48,17 @@ export default function City() {
             <div className={`aqi ${aqiTone}`}><Waves size={16} /><b className="mono">{air.us_aqi ?? '—'}</b><small>US AQI · {aqiLabel}</small></div>
           </div>
 
+          {inc && (
+            <div className="ct-sec ct-emg">
+              <h2>Golden hour · {inc.vehicle_id} crash <span className="chip crit">{inc.severity}</span></h2>
+              <ol className="ct-list">
+                <li><span className="dot s-alert" /><div><b>Ambulance from {inc.hospital.name}</b><small>{inc.hospital.km} km · arrives in ~{inc.golden_hour.ambulance_eta_min} min · at hospital in ~{inc.golden_hour.to_hospital_min} min {inc.golden_hour.within_golden_hour ? '(within the golden hour)' : '(OUTSIDE the golden hour)'}</small></div></li>
+                <li><span className="dot s-watch" /><div><b>Corridor cleared</b><small>{inc.yielding.length ? `${inc.yielding.join(', ')} asked to yield` : 'no fleet vans on the corridor'} · red dashed line on the map</small></div></li>
+                <li><span className="dot s-ok" /><div><b>Insurer notified</b><small>first notice of loss sealed with the crash evidence → ShieldSure</small></div></li>
+              </ol>
+              <p className="muted ct-cap">Decided in the pulse-city Condense transform from the van's impact sensor. Simulated: real emergencies go to 108/112.</p>
+            </div>
+          )}
           <div className="ct-sec">
             <h2>Next 24 hours</h2>
             <Columns label="Forecast rain by hour" unit=" mm" height={110} data={outlook.map((o) => ({ x: o.t, y: o.rain_mm, tip: `${o.t} · ${o.rain_mm} mm · ${o.rain_prob}% chance` }))} />

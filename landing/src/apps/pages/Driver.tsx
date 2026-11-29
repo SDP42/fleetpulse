@@ -140,6 +140,9 @@ export default function Driver() {
             <div key={k} className="drv-card job"><PackagePlus size={18} /><div><b>New job: {j.place}{j.window ? ` · ${j.window}` : ''}</b><small>Assigned by {j.from} — accept on arrival at the hub</small></div>
               <a className="btn" href={`https://www.google.com/maps/dir/?api=1&destination=${j.lat},${j.lon}&travelmode=driving&dir_action=navigate`} target="_blank" rel="noreferrer">Go</a></div>
           ))}
+          {me?.emergency?.map((e: any, k: number) => (
+            <div key={`e${k}`} className="drv-card warn"><AlertOctagon size={18} /><div><b>Ambulance corridor nearby</b><small>{e.advice} ({e.distance_km} km)</small></div></div>
+          ))}
           {me?.messages?.map((m: any, k: number) => (
             <div key={`m${k}`} className="drv-card msg"><Megaphone size={18} /><div><b>{m.text}</b><small>from {m.from}</small></div></div>
           ))}
