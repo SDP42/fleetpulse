@@ -1,0 +1,3 @@
+{"name": "partner-gateway", "kind": "custom output connector", "inputs": ["workflow.v1"], "outputs": [],
+ "consumer_group": "outliers_partner-gateway-v1", "sink": "partner HTTPS webhooks (dry-run when none configured)",
+ "condense_topics": {"input": ["outliers_workflow.v1"]}}

@@ -1,0 +1,2 @@
+{"name": "open-meteo-feed", "kind": "custom input connector", "inputs": [], "outputs": ["raw.context.v1"],
+ "source": "Open-Meteo forecast, air quality and marine APIs (CC BY 4.0)", "condense_topics": {"output": ["outliers_raw.context.v1"]}}
