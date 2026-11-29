@@ -1,0 +1,287 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>FleetPulse · animated scenes</title>
+<style>
+@font-face{font-family:Barlow;font-weight:400;src:url(fonts/barlow-latin-400.woff2)}
+@font-face{font-family:Barlow;font-weight:600;src:url(fonts/barlow-latin-600.woff2)}
+@font-face{font-family:Barlow;font-weight:700;src:url(fonts/barlow-latin-700.woff2)}
+@font-face{font-family:B612M;font-weight:400;src:url(fonts/b612-mono-latin-400.woff2)}
+@font-face{font-family:B612M;font-weight:700;src:url(fonts/b612-mono-latin-700.woff2)}
+html,body{margin:0;background:#000;overflow:hidden}
+canvas{display:block;transform-origin:0 0}
+#ui{position:fixed;bottom:8px;left:8px;color:#ccc;font:12px monospace}
+</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="ui"></div>
+<script src="timing.js"></script>
+<script>
+/* Beat sheet (scene-local seconds; c(f) = VO start + f × VO length)
+ s01 STORY      rain, route network, van; "MUMBAI · 09:40 · MONSOON"; "41 vans. 41 promises."; FleetPulse title
+ s02 PROBLEM    6 alert cards pop; two questions with highlight; "Found late" + clock 10:52 vs 10:40
+ s03 APPROACH   risk bar builds to R 82 by cause; ranked options with constraint checks; Approve; loop + partner fan-out
+ s04 DIFFERENT  four pillars
+ s05 CONDENSE   why Condense; workspace with 8 nodes turning green; sources -> 4 input topics with particles
+ s06 CONDENSE   processor stages A-F light in order; dead-letter chute; pulse-city packs
+ s07 CONDENSE   quality gauge, notary Merkle tree, partner-gateway webhooks; stats; console screenshot reveal
+ s17b WHY WINS  alerts vs decisions comparison; Condense usage strip
+ s18 CLOSE      title, tagline, honesty line, team + repo
+ Sound: none here; music, VO and captions are mixed in the final compose (compose.py).
+*/
+const W=1920,H=1080, cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const S=window.SCENES, DUR=S.reduce((a,s)=>a+s.dur,0);
+window.VIDEO={w:W,h:H,duration:DUR};
+const C={g:'#0a0d10',bez:'#12171c',hair:'#222a32',bone:'#e6e9e4',dim:'#8b96a0',ok:'#4fd18b',sel:'#4cc9f0',route:'#e05ad6',cau:'#f2a93b',warn:'#f0524f',steel:'#9fb0bf'};
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lerp=(a,b,k)=>a+(b-a)*k;
+const ease=x=>(x=clamp(x),x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2), eo=x=>(x=clamp(x),1-Math.pow(1-x,3));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+function spring(t,w=14,z=.82){if(t<=0)return 0;const wd=w*Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(wd*t)+(z*w/wd)*Math.sin(wd*t));}
+const rng=s=>()=>(s=(s+0x6D2B79F5)|0,s=Math.imul(s^(s>>>15),1|s),s^=s+Math.imul(s^(s>>>7),61|s),((s^(s>>>14))>>>0)/4294967296);
+const F=(w,s,f='Barlow')=>`${w} ${s}px ${f}`;
+function txt(s,x,y,{size=40,w=400,f='Barlow',col=C.bone,al='left',a=1,ls=0,base='alphabetic'}={}){if(a<=0)return 0;ctx.save();ctx.globalAlpha*=a;ctx.font=F(w,size,f);ctx.fillStyle=col;ctx.textAlign=al;ctx.textBaseline=base;if(ls)ctx.letterSpacing=ls+'px';ctx.fillText(s,x,y);const m=ctx.measureText(s).width;ctx.restore();return m;}
+function measure(s,size,w=400,f='Barlow'){ctx.save();ctx.font=F(w,size,f);const m=ctx.measureText(s).width;ctx.restore();return m;}
+function rr(x,y,w,h,r,fill,stroke,lw=1.5,a=1){if(a<=0)return;ctx.save();ctx.globalAlpha*=a;ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke();}ctx.restore();}
+function glow(col,b){ctx.shadowColor=col;ctx.shadowBlur=b;}
+function line(pts,col,lw=2,a=1,dash){ctx.save();ctx.globalAlpha*=a;ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineCap='round';ctx.lineJoin='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.restore();}
+function dot(x,y,r,col,a=1,g=0){ctx.save();ctx.globalAlpha*=a;if(g)glow(col,g);ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.restore();}
+const type=(s,u,t0,cps=34)=>s.slice(0,Math.max(0,Math.floor((u-t0)*cps)));
+function hl(x,y,w,h,k,col=C.sel){if(k<=0)return;rr(x,y,w*eo(k),h,6,col+'33');}
+function check(x,y,k,col=C.ok){if(k<=0)return;line([[x-10,y],[x-3,y+8],[x+12,y-9]].map((p,i)=>i==0?p:p),col,4,eo(k));}
+function cross(x,y,k){if(k<=0)return;line([[x-9,y-9],[x+9,y+9]],C.warn,4,eo(k));line([[x+9,y-9],[x-9,y+9]],C.warn,4,eo(k));}
+
+// ---------- baked background ----------
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;{const b=bg.getContext('2d');b.fillStyle=C.g;b.fillRect(0,0,W,H);
+ let g=b.createRadialGradient(W*.75,H*.15,0,W*.75,H*.15,W*.6);g.addColorStop(0,'rgba(76,201,240,0.10)');g.addColorStop(1,'rgba(76,201,240,0)');b.fillStyle=g;b.fillRect(0,0,W,H);
+ g=b.createRadialGradient(W*.1,H*.95,0,W*.1,H*.95,W*.55);g.addColorStop(0,'rgba(224,90,214,0.07)');g.addColorStop(1,'rgba(224,90,214,0)');b.fillStyle=g;b.fillRect(0,0,W,H);
+ b.fillStyle='rgba(159,176,191,0.07)';for(let x=40;x<W;x+=48)for(let y=40;y<H;y+=48)b.fillRect(x,y,2,2);
+ g=b.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*1.05);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,0.55)');b.fillStyle=g;b.fillRect(0,0,W,H);}
+// rain + route network (seeded)
+const R=rng(7), rain=Array.from({length:220},()=>({x:R()*W,y:R()*H,l:20+R()*40,v:900+R()*700,a:.08+R()*.18}));
+const R2=rng(11), nodes=Array.from({length:46},()=>[160+R2()*1600,170+R2()*760]);
+const edges=[];nodes.forEach((p,i)=>{const d=nodes.map((q,j)=>[Math.hypot(p[0]-q[0],p[1]-q[1]),j]).sort((a,b)=>a[0]-b[0]);for(let k=1;k<=2;k++)edges.push([i,d[k][1]]);});
+const route=[[220,820],[420,760],[560,640],[760,600],[930,470],[1150,430],[1360,330],[1560,300],[1720,210]];
+function along(pts,k){const L=[];let tot=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);L.push(d);tot+=d;}let r=k*tot;for(let i=1;i<pts.length;i++){if(r<=L[i-1]){const f=r/L[i-1];return [lerp(pts[i-1][0],pts[i][0],f),lerp(pts[i-1][1],pts[i][1],f)];}r-=L[i-1];}return pts[pts.length-1];}
+function partial(pts,k){const out=[pts[0]];const L=[];let tot=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);L.push(d);tot+=d;}let r=k*tot;for(let i=1;i<pts.length;i++){if(r>=L[i-1]){out.push(pts[i]);r-=L[i-1];}else{const f=r/L[i-1];out.push([lerp(pts[i-1][0],pts[i][0],f),lerp(pts[i-1][1],pts[i][1],f)]);break;}}return out;}
+const shotImg=new Image();shotImg.src='../docs/images/condense-pipeline.webp';
+const procImg=new Image();procImg.src='../docs/images/condense-processor.webp';
+const CON=[1,2,3,4,5,6].map(i=>{const im=new Image();im.src=`console/c${i}.png`;return im;});
+
+function chrome(n,label,u,dur){ // chapter label + brand mark
+  const a=seg(u,.1,.6)*(1-seg(u,dur-.4,dur));
+  txt(n,72,84,{size:20,f:'B612M',w:700,col:C.sel,a,ls:2});
+  txt(label,72+measure(n,20,700,'B612M')+30,84,{size:20,f:'B612M',col:C.dim,a,ls:3});
+  txt('FLEETPULSE · ON CONDENSE',W-72,84,{size:18,f:'B612M',col:C.steel,al:'right',a:a*.8,ls:3});
+  rr(72,104,lerp(0,180,eo(seg(u,.2,1))),2,1,C.sel,null,1,a);
+}
+function particles(path,u,n,col,speed=.25,r=4,seed=3){const q=rng(seed);for(let i=0;i<n;i++){const off=q();const k=(u*speed+off)%1;const [x,y]=along(path,k);dot(x,y,r,col,.9*Math.sin(k*Math.PI),12);}}
+function node(x,y,w,h,title,sub,{col=C.sel,k=1,live=0,small=false}={}){if(k<=0)return;ctx.save();ctx.globalAlpha*=eo(k);const dy=(1-eo(k))*24;
+ rr(x,y+dy,w,h,14,'rgba(18,23,28,0.92)',col+'88',1.6);
+ txt(title,x+22,y+dy+(small?38:46),{size:small?24:30,w:600});
+ if(sub)txt(sub,x+22,y+dy+(small?66:82),{size:small?17:20,col:C.dim,f:'B612M'});
+ if(live>0){dot(x+w-28,y+dy+28,7,C.ok,live,14);}
+ ctx.restore();}
+function topic(x,y,name,k=1,col=C.steel){if(k<=0)return;const w=measure(name,22,400,'B612M')+40;rr(x,y,w,46,23,'rgba(159,176,191,0.10)',col,1.4,eo(k));txt(name,x+20,y+31,{size:22,f:'B612M',col:C.bone,a:eo(k)});return w;}
+
+// ---------- scenes ----------
+const SC={
+s01(u,d,c){ // story open
+  for(const r of rain){const y=(r.y+u*r.v)%(H+80)-40;line([[r.x,y],[r.x-6,y+r.l]],'#9fb0bf',1.2,r.a);}
+  const k=seg(u,.2,3);
+  edges.forEach(([i,j],n)=>line([nodes[i],nodes[j]],C.steel,1.2,.16*eo(seg(u,.1+n*.01,1.5+n*.01))));
+  line(partial(route,eo(seg(u,.8,6))),C.route,5,.9);
+  const [vx,vy]=along(route,eo(seg(u,1,d-1))*.96);dot(vx,vy,12,C.cau,1,26);dot(vx,vy,5,'#fff');
+  txt('EV-07',vx+22,vy-16,{size:20,f:'B612M',col:C.cau,a:seg(u,1.5,2.2)});
+  txt(type('MUMBAI · 09:40 · MONSOON',u,.4,26),W/2,300,{size:30,f:'B612M',col:C.sel,al:'center',ls:6});
+  const a2=seg(u,c(.28),c(.28)+.6)*(1-seg(u,c(.52),c(.52)+.5));
+  txt('41 vans. 41 promises.',W/2,560,{size:86,w:600,al:'center',a:a2});
+  const a3=seg(u,c(.56),c(.56)+.8),s=lerp(.9,1,eo(a3));
+  ctx.save();ctx.translate(W/2,540);ctx.scale(s,s);
+  ctx.save();glow(C.sel,40*a3);txt('FleetPulse',0,0,{size:150,w:700,al:'center',a:a3});ctx.restore();
+  txt('Real-time fleet decisions, inside a Condense stream.',0,80,{size:38,col:C.steel,al:'center',a:seg(u,c(.66),c(.66)+.8)});
+  ctx.restore();
+},
+s02(u,d,c){ chrome('01','THE PROBLEM',u,d);
+  const cards=[['GPS','EV-07 · 38 km/h → 6 km/h',C.cau],['ENGINE','EV-07 motor 104 °C',C.warn],['TRAFFIC','SEG-12 crawling',C.cau],['LOADING BAY','Andheri B2 full',C.cau],['BATTERY','EV-07 · 9 % SoC',C.warn],['RAIN','42 mm/h · high tide',C.warn]];
+  const shrink=eo(seg(u,c(.4),c(.4)+1));
+  cards.forEach(([h,s,col],i)=>{const k=spring(u-(c(0)+i*.55),12,.7);if(k<=0)return;const cx=i%3,cy=Math.floor(i/3);
+    let x=lerp(260+cx*480,120+cx*250,shrink),y=lerp(330+cy*250,300+cy*170,shrink),w=lerp(420,230,shrink),hh=lerp(200,140,shrink);
+    const jit=Math.sin(u*9+i)*2*(1-shrink);ctx.save();ctx.globalAlpha=clamp(k)*(1-.45*shrink);
+    rr(x+jit,y,w,hh,16,'rgba(18,23,28,0.95)',col,2);dot(x+w-30+jit,y+30,8,col,.6+.4*Math.sin(u*6+i),16);
+    txt(h,x+24+jit,y+46,{size:lerp(22,16,shrink),f:'B612M',w:700,col,ls:2});txt(s,x+24+jit,y+lerp(110,90,shrink),{size:lerp(30,19,shrink),w:600});
+    ctx.restore();});
+  const q1='Which delivery will miss its promise?',q2='What can still be done?';
+  const a=seg(u,c(.44),c(.44)+.6);txt(q1,900,440,{size:58,w:600,a});hl(892,398,measure(q1,58,600)+16,60,seg(u,c(.5),c(.5)+.8),C.sel);
+  const b=seg(u,c(.56),c(.56)+.6);txt(q2,900,540,{size:58,w:600,a:b});hl(892,498,measure(q2,58,600)+16,60,seg(u,c(.62),c(.62)+.8),C.route);
+  const e=seg(u,c(.74),c(.74)+.7);
+  txt('Found late.',900,700,{size:72,w:700,col:C.warn,a:e});txt('Every partner finds out last.',900,770,{size:40,col:C.dim,a:e});
+  rr(1500,640,260,140,14,'rgba(240,82,79,0.12)',C.warn,2,e);txt('PROMISED 10:40',1630,680,{size:18,f:'B612M',col:C.dim,al:'center',a:e});txt('10:52',1630,750,{size:64,f:'B612M',w:700,col:C.warn,al:'center',a:e});
+},
+s03(u,d,c){ chrome('02','OUR APPROACH',u,d);
+  const fac=[['D','Delay',29,C.cau],['H','Health',14,C.warn],['E','Energy',15,C.warn],['C','Congestion',10,C.cau],['L','Loading bay',6,C.steel],['S','Safety',8,C.steel]];
+  const a=seg(u,c(0),c(0)+.6);txt('One explainable risk per delivery',120,200,{size:44,w:600,a});
+  txt('DL-17 · EV-07 · promised 10:40',120,246,{size:22,f:'B612M',col:C.dim,a});
+  let x=120,tot=0;const k0=c(.05);
+  fac.forEach(([s,n,p,col],i)=>{const k=eo(seg(u,k0+i*.45,k0+i*.45+.6));const w=p*9.4*k;rr(x,300,Math.max(0,w-4),64,8,col+'cc',null,1,k>0?1:0);
+    if(k>.6)txt(s,x+12,343,{size:26,f:'B612M',w:700,col:'#0a0d10'});x+=w;tot+=p*k;});
+  txt(fac.map(([s,n,p])=>`${s} ${n} +${p}`).join('   ·   '),120,408,{size:19,f:'B612M',col:C.dim,a:seg(u,k0+2.7,k0+3.2)});
+  txt(`R ${Math.round(tot)}`,x+30,350,{size:56,f:'B612M',w:700,col:C.warn,a:seg(u,k0,k0+.5)});
+  const opts=[['Handoff to EV-02','reserve ✓  health ✓  bay ✓','+0 min',true],['Reroute via SEG-9','reserve ✓  health ✓  bay ✓','+4 min',true],['Charging stop','arrives 10:58 · misses window','+18 min',false],['Wait and continue','energy reserve breached','—',false]];
+  txt('Ranked recovery · hard constraints',120,520,{size:30,w:600,col:C.steel,a:seg(u,c(.3),c(.3)+.5)});
+  opts.forEach(([n,s,m,ok],i)=>{const k=spring(u-(c(.33)+i*.4),13,.8);if(k<=0)return;const y=550+i*92;ctx.save();ctx.globalAlpha=clamp(k);
+    rr(120,y,920,78,12,ok?'rgba(79,209,139,0.07)':'rgba(240,82,79,0.05)',ok?C.ok+'99':C.warn+'66',1.5);
+    txt(`${i+1}`,150,y+50,{size:28,f:'B612M',w:700,col:ok?C.ok:C.warn});txt(n,200,y+38,{size:28,w:600});txt(s,200,y+64,{size:17,f:'B612M',col:C.dim});txt(m,1010,y+48,{size:22,f:'B612M',col:C.dim,al:'right'});
+    ok?check(1080,y+40,seg(u,c(.36)+i*.4,c(.36)+i*.4+.4)):cross(1080,y+40,seg(u,c(.36)+i*.4,c(.36)+i*.4+.4));ctx.restore();});
+  // approve
+  const ap=seg(u,c(.6),c(.6)+.4),press=Math.exp(-Math.pow((u-c(.64))*8,2));
+  ctx.save();glow(C.sel,30*ap);rr(1240,560-press*3,300,84,42,C.sel,null,1,ap);ctx.restore();
+  txt('Approve handoff',1390,612-press*3,{size:30,w:700,col:'#0a0d10',al:'center',a:ap});
+  const cx=lerp(1700,1420,eo(seg(u,c(.56),c(.63)))),cy=lerp(800,610,eo(seg(u,c(.56),c(.63))));
+  if(ap>0){ctx.save();ctx.globalAlpha=ap;ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx,cy+30);ctx.lineTo(cx+8,cy+23);ctx.lineTo(cx+14,cy+36);ctx.lineTo(cx+19,cy+34);ctx.lineTo(cx+13,cy+21);ctx.lineTo(cx+23,cy+21);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    const rp=seg(u,c(.64),c(.64)+.6);if(rp>0&&rp<1)dot(1390,602,20+rp*80,C.sel,.4*(1-rp));}
+  // loop + partner fan-out
+  const lp=seg(u,c(.72),c(.72)+1);
+  if(lp>0){const arc=[[1540,600],[1680,600],[1740,520],[1680,440],[1240,440]];line(partial(arc,eo(lp)),C.sel,3,.8,[8,8]);txt('re-decided in the stream',1500,420,{size:20,f:'B612M',col:C.sel,a:lp});}
+  const parts=['VoltGrid · CPO','ServiceBay · dealer','ShieldSure · insurer','QuickKart · shipper','PulseChat · customer','WardRoom · city','e-Way desk'];
+  parts.forEach((p,i)=>{const k=spring(u-(c(.82)+i*.16),12,.75);if(k<=0)return;const y=690+i*48;ctx.save();ctx.globalAlpha=clamp(k);line([[1540,602],[1260+(1-clamp(k))*200,y-8]],C.route,1.4,.35);
+    rr(1260,y-30,420,40,20,'rgba(224,90,214,0.10)',C.route+'99',1.2);txt(p,1282,y-3,{size:19,f:'B612M'});ctx.restore();});
+},
+s04(u,d,c){ chrome('03','WHY IT IS DIFFERENT',u,d);
+  const P=[['Decided in the stream','Not in a dashboard. The Condense transform computes every decision.',C.sel,.1],
+           ['Explainable, traceable','Points per cause, lineage back to the input events.',C.ok,.32],
+           ['Measured vs doing nothing','Late minutes, ₹ and CO₂ avoided, per decision.',C.cau,.55],
+           ['Tamper-evident','Every decision sealed in a Merkle hash chain.',C.route,.76]];
+  P.forEach(([h,s,col,f],i)=>{const k=spring(u-c(f),11,.8);if(k<=0)return;const x=120+i*430,y=330+(1-clamp(k))*40;ctx.save();ctx.globalAlpha=clamp(k);
+    rr(x,y,400,420,20,'rgba(18,23,28,0.92)',col+'aa',2);rr(x,y,400,8,4,col);
+    txt(String(i+1).padStart(2,'0'),x+32,y+90,{size:52,f:'B612M',w:700,col});
+    const words=h.split(' ');let line1='',l2='';words.forEach(w=>{(measure(line1+w,38,700)<340&&!l2)?line1+=w+' ':l2+=w+' ';});
+    txt(line1.trim(),x+32,y+170,{size:38,w:700});txt(l2.trim(),x+32,y+214,{size:38,w:700});
+    const sw=s.split(' ');let ls=[''];sw.forEach(w=>{measure(ls[ls.length-1]+w,23)<340?ls[ls.length-1]+=w+' ':ls.push(w+' ');});
+    ls.forEach((l,j)=>txt(l.trim(),x+32,y+290+j*34,{size:23,col:C.dim}));ctx.restore();});
+},
+s05(u,d,c){ chrome('04','CONDENSE · WHY AND WHAT',u,d);
+  const a=seg(u,c(0),c(0)+.5)*(1-seg(u,c(.3),c(.3)+.6));
+  txt('Why Condense?',W/2,420,{size:96,w:700,al:'center',a});
+  const reasons=['Our own stream apps','next to managed Kafka','versioned','observable'];
+  reasons.forEach((r,i)=>txt(r,W/2+(i-1.5)*380,560,{size:34,col:[C.sel,C.ok,C.cau,C.route][i],al:'center',a:a*seg(u,c(.05)+i*.35,c(.05)+i*.35+.4)}));
+  const b=seg(u,c(.32),c(.32)+.6);if(b<=0)return;
+  rr(110,170,1700,500,22,'rgba(76,201,240,0.04)',C.sel+'66',1.5,b);
+  txt('CONDENSE · WORKSPACE OUTLIERS',140,214,{size:20,f:'B612M',col:C.sel,a:b,ls:3});
+  const N=[['probe-telematics','Data Simulator','in'],['fleet-sim-2','Data Simulator','in'],['open-meteo-feed','custom input','in'],['fleetpulse-processor-v2','transform A→F','tf'],['pulse-city-v2','transform','tf'],['fleetpulse-quality','transform','tf'],['fleetpulse-notary','transform','tf'],['partner-gateway','custom output','out']];
+  N.forEach(([n,s,k],i)=>{const col=k=='in'?C.cau:k=='out'?C.route:C.sel;const x=140+(i%4)*412,y=250+Math.floor(i/4)*150;const lk=seg(u,c(.38)+i*.28,c(.38)+i*.28+.4);
+    node(x,y,392,120,n,s,{col,k:seg(u,c(.33)+i*.08,c(.33)+i*.08+.5),live:lk,small:true});if(lk>0)txt('RUNNING',x+392-48,y+34,{size:14,f:'B612M',col:C.ok,al:'right',a:lk});});
+  const st=seg(u,c(.62),c(.62)+.5);
+  txt(`${Math.round(lerp(0,8,st))}/10 connectors`,140,640,{size:30,f:'B612M',w:700,col:C.ok,a:st});txt('0 errors',520,640,{size:30,f:'B612M',w:700,col:C.ok,a:st});
+  // sources -> topics
+  const t=seg(u,c(.7),c(.7)+.6);if(t<=0)return;
+  const src=[['Simulators ×2',740],['open-meteo-feed',820],['Generator · apps · partners',900]];
+  src.forEach(([s,y],i)=>{rr(140,y-38,460,60,12,'rgba(18,23,28,0.95)',C.cau+'99',1.4,t);txt(s,164,y,{size:24,a:t});});
+  const tp=['raw.vehicle.v1','raw.ops.v1','raw.infra.v1','raw.context.v1'];
+  tp.forEach((n,i)=>{topic(1100,722+i*62,'outliers_'+n,t);particles([[600,[740,820,900][Math.min(2,i)]-8],[1100,745+i*62]],u,6,[C.sel,C.cau,C.ok,C.route][i],.35,4,i+5);});
+},
+s06(u,d,c){ chrome('05','CONDENSE · TRANSFORMS',u,d);
+  const a=seg(u,c(0),c(0)+.6);
+  txt('fleetpulse-processor',120,210,{size:56,w:700,a});txt('custom Condense transform · Python · confluent-kafka · group outliers_processor-v1',120,256,{size:20,f:'B612M',col:C.dim,a});
+  const st=[['A','Ingest'],['B','Validate + geofence'],['C','Enrich'],['D','Window + correlate'],['E','Risk + constraints'],['F','Route + fan-out']];
+  st.forEach(([l,n],i)=>{const x=120+i*285,on=seg(u,c(.12)+i*.07*d/ (d>0?1:1)*0+i*1.05,c(.12)+i*1.05+.4);const k=seg(u,c(.02)+i*.1,c(.02)+i*.1+.5);
+    rr(x,320,265,170,14,on>0?'rgba(76,201,240,0.12)':'rgba(18,23,28,0.9)',on>0?C.sel:C.hair,2,k);
+    if(on>0){ctx.save();glow(C.sel,24*on);rr(x,320,265,6,3,C.sel,null,1,on);ctx.restore();}
+    txt(l,x+24,390,{size:52,f:'B612M',w:700,col:on>0?C.sel:C.steel,a:k});
+    const ws=n.split(' + ');txt(ws[0]+(ws[1]?' +':''),x+24,440,{size:26,w:600,a:k});if(ws[1])txt(ws[1],x+24,472,{size:26,w:600,a:k});});
+  const flow=[[60,405],[1850,405]];particles(flow,u,14,C.sel,.18,5,21);
+  // dead letter chute from B
+  const dl=seg(u,c(.55),c(.55)+.6);
+  if(dl>0){line([[530,490],[530,600]],C.warn,2,dl,[6,6]);topic(420,600,'outliers_rejected.v1',dl,C.warn);
+    const q=rng(9);for(let i=0;i<6;i++){const k=(u*.6+q())%1;dot(530,490+k*110,5,C.warn,dl*Math.sin(k*Math.PI),12);}
+    txt('dead-lettered, never silently dropped',760,640,{size:24,f:'B612M',col:C.warn,a:dl});}
+  const pc=seg(u,c(.72),c(.72)+.6);if(pc<=0)return;
+  rr(120,720,1680,240,18,'rgba(18,23,28,0.92)',C.ok+'88',1.6,pc);
+  txt('pulse-city',150,790,{size:44,w:700,a:pc});txt('custom Condense transform · group outliers_pulse-city-v1',150,830,{size:20,f:'B612M',col:C.dim,a:pc});
+  [['Flood detection','tide + rain + crawling vans',C.sel],['Cargo Shield','GPS spoof · energy drain',C.cau],['Golden-Hour','crash → hospital → corridor',C.warn]].forEach(([h,s,col],i)=>{const k=spring(u-(c(.76)+i*.5),12,.8);if(k<=0)return;const x=860+i*320;
+    ctx.save();ctx.globalAlpha=clamp(k)*pc;rr(x,750,300,180,14,col+'14',col,1.6);txt(h,x+20,810,{size:28,w:700,col});txt(s,x+20,850,{size:18,f:'B612M',col:C.dim});ctx.restore();});
+},
+s07(u,d,c){ chrome('06','CONDENSE · OUTPUTS',u,d);
+  const fade=1;
+  ctx.save();ctx.globalAlpha=fade;
+  // quality
+  const q=spring(u-c(.02),11,.85);if(q>0){ctx.save();ctx.globalAlpha*=clamp(q);rr(120,200,540,460,18,'rgba(18,23,28,0.92)',C.ok+'99',1.6);
+    txt('fleetpulse-quality',150,260,{size:34,w:700});txt('dead letters → health + schema drift',150,296,{size:18,f:'B612M',col:C.dim});
+    const g=eo(seg(u,c(.05),c(.2)));ctx.lineWidth=22;ctx.lineCap='round';ctx.strokeStyle=C.hair;ctx.beginPath();ctx.arc(390,500,120,Math.PI,2*Math.PI);ctx.stroke();ctx.strokeStyle=C.ok;ctx.beginPath();ctx.arc(390,500,120,Math.PI,Math.PI+Math.PI*.94*g);ctx.stroke();
+    txt(`${Math.round(94*g)}`,390,500,{size:64,f:'B612M',w:700,al:'center'});txt('source health',390,540,{size:18,f:'B612M',col:C.dim,al:'center'});
+    rr(170,580,440,48,10,'rgba(242,169,59,0.12)',C.cau,1.4,seg(u,c(.18),c(.18)+.4));txt('⚠ schema drift · probe source',190,612,{size:20,f:'B612M',col:C.cau,a:seg(u,c(.18),c(.18)+.4)});ctx.restore();}
+  // notary
+  const n=spring(u-c(.25),11,.85);if(n>0){ctx.save();ctx.globalAlpha*=clamp(n);rr(690,200,540,460,18,'rgba(18,23,28,0.92)',C.route+'99',1.6);
+    txt('fleetpulse-notary',720,260,{size:34,w:700});txt('SHA-256 leaves → Merkle checkpoints',720,296,{size:18,f:'B612M',col:C.dim});
+    const lv=[[730,600],[790,600],[850,600],[910,600],[1010,600],[1070,600],[1130,600],[1190,600]];const l2=[[760,520],[880,520],[1040,520],[1160,520]],l3=[[820,440],[1100,440]],root=[960,370];
+    const gk=seg(u,c(.28),c(.45));const draw=(A,B,i,off)=>{const k=seg(gk,off,off+.3);if(k>0)line([A,[lerp(A[0],B[0],k),lerp(A[1],B[1],k)]],C.route,2,.8);};
+    lv.forEach((p,i)=>{dot(p[0],p[1],9,C.steel,seg(gk,0,.15));draw(p,l2[i>>1],i,.1);});l2.forEach((p,i)=>{dot(p[0],p[1],10,C.route,seg(gk,.35,.45));draw(p,l3[i>>1],i,.4);});
+    l3.forEach(p=>{dot(p[0],p[1],11,C.route,seg(gk,.65,.75));draw(p,root,0,.7);});dot(root[0],root[1],16,C.route,seg(gk,.95,1),20);
+    txt('root #7c1e…',root[0]+28,root[1]+8,{size:20,f:'B612M',col:C.route,a:seg(gk,.95,1)});ctx.restore();}
+  // gateway
+  const p=spring(u-c(.48),11,.85);if(p>0){ctx.save();ctx.globalAlpha*=clamp(p);rr(1260,200,540,460,18,'rgba(18,23,28,0.92)',C.route+'99',1.6);
+    txt('partner-gateway',1290,260,{size:34,w:700});txt('custom output connector',1290,296,{size:18,f:'B612M',col:C.dim});
+    topic(1290,340,'outliers_workflow.v1',1);['insurer · HTTPS','charge operator · HTTPS','shipper · HTTPS'].forEach((s,i)=>{const y=450+i*70;rr(1520,y,250,50,10,'rgba(224,90,214,0.08)',C.route+'88',1.2);txt(s,1536,y+32,{size:17,f:'B612M'});
+      particles([[1440,386],[1520,y+25]],u,3,C.route,.5,4,30+i);});ctx.restore();}
+  const s=seg(u,c(.8),c(.8)+.6);
+  [['9/10','Kafka topics'],['8/10','connectors'],['5/5','groups STABLE']].forEach(([v,l],i)=>{txt(v,300+i*560,800,{size:84,f:'B612M',w:700,col:C.ok,al:'center',a:s});txt(l,300+i*560,850,{size:24,col:C.dim,al:'center',a:s});});
+  ctx.restore();
+},
+s07c(u,d,c){ chrome('07','LIVE IN CONDENSE',u,d);
+  // camera over real console stills: [image, start, end, focus from, focus to, highlight rect, label]
+  const shots=[[0,c(0),c(.27),[0,0,1920,1080],[180,140,1700,560],[405,228,580,58],'8 RUNNING · 0 ERROR'],
+               [5,c(.27),c(.46),[0,0,1920,1080],[440,340,1480,520],[1185,488,716,84],'OUTPUT TOPIC → outliers_raw.vehicle.v1'],
+               [1,c(.46),c(.63),[0,0,1920,1080],[440,140,1460,780],[465,600,1400,300],'fleetpulse-processor-v2 · 1.0.6 · ≈250m CPU']];
+  const FX=140,FY=150,FW=1640,FH=FW*1080/1920;
+  for(const [i,a,b,f0,f1,hlr,lab] of shots){const k=seg(u,a-.35,a+.35)*(1-seg(u,b-.35,b+.35));if(k<=0)continue;
+    const z=eo(seg(u,a+.3,b-.4)),fx=lerp(f0[0],f1[0],z),fy=lerp(f0[1],f1[1],z),fw=lerp(f0[2],f1[2],z),fh=fw*1080/1920;
+    ctx.save();ctx.globalAlpha=k;glow('rgba(0,0,0,.7)',50);rr(FX-2,FY-2,FW+4,FH+4,18,'#fff');ctx.shadowBlur=0;
+    ctx.beginPath();ctx.roundRect(FX,FY,FW,FH,16);ctx.clip();ctx.drawImage(CON[i],fx,fy,fw,fh,FX,FY,FW,FH);
+    const sx=FW/fw,hx=FX+(hlr[0]-fx)*sx,hy=FY+(hlr[1]-fy)*sx,hw=hlr[2]*sx,hh=hlr[3]*sx,hk=seg(u,a+.9,a+1.3);
+    if(hk>0){ctx.lineWidth=4;ctx.strokeStyle=C.ok;ctx.globalAlpha=k*hk;glow(C.ok,20);ctx.beginPath();ctx.roundRect(hx-6,hy-6,hw+12,hh+12,12);ctx.stroke();}
+    ctx.restore();
+    const lk=k*seg(u,a+1.1,a+1.5);if(lk>0){const w=measure(lab,22,700,'B612M')+48;rr(W/2-w/2,FY+FH+22,w,50,25,'rgba(79,209,139,0.15)',C.ok,1.6,lk);txt(lab,W/2,FY+FH+55,{size:22,f:'B612M',w:700,col:C.ok,al:'center',a:lk});}}
+  // Kafka proof terminal
+  const tk=seg(u,c(.63),c(.63)+.5);if(tk<=0)return;
+  rr(300,190,1320,720,18,'rgba(8,11,14,0.97)',C.steel+'88',1.6,tk);
+  [C.warn,C.cau,C.ok].forEach((col,i)=>dot(340+i*26,224,7,col,tk));
+  txt('kafka · Condense-managed cluster · prefix outliers_',420,232,{size:18,f:'B612M',col:C.dim,a:tk});
+  const L=[['$ describe consumer groups',C.sel],['outliers_processor-v1          STABLE   members 1',C.bone],['outliers_pulse-city-v1         STABLE   members 1',C.bone],['outliers_quality-v1            STABLE   members 1',C.bone],
+   ['outliers_notary-v1             STABLE   members 1',C.bone],['outliers_partner-gateway-v1    STABLE   members 1',C.bone],['$ read pipeline.metrics on state.v1',C.sel],['6 custom connectors   runtime = condense',C.ok],['topics 9/10   ·   connectors 8/10   ·   errors 0',C.ok]];
+  L.forEach(([l,col],i)=>{const t0=c(.66)+i*.22;const shown=type(l,u,t0,90);if(!shown)return;txt(shown,350,320+i*62,{size:28,f:'B612M',col});
+    if(col===C.bone&&shown.length===l.length)txt('●',1560,320+i*62,{size:22,f:'B612M',col:C.ok,al:'right'});});
+},
+s17b(u,d,c){ chrome('09','WHY FLEETPULSE WINS',u,d);
+  const a=seg(u,c(.02),c(.02)+.5);
+  rr(120,200,620,560,20,'rgba(18,23,28,0.85)',C.hair,1.5,a);txt('Typical fleet tools',160,270,{size:36,w:600,col:C.dim,a});
+  ['Alerts on separate screens','Dashboards after the fact','Phone calls to partners','No proof of what was decided'].forEach((s,i)=>txt('—  '+s,160,350+i*80,{size:28,col:C.dim,a:a*seg(u,c(.05)+i*.3,c(.05)+i*.3+.4)}));
+  const b=seg(u,c(.15),c(.15)+.5);
+  ctx.save();glow(C.sel,30*b);rr(800,200,1000,560,20,'rgba(76,201,240,0.06)',C.sel,2,b);ctx.restore();txt('FleetPulse',840,270,{size:40,w:700,col:C.sel,a:b});
+  ['Makes the decision','Explains it, point by point','Checks every hard constraint','Measures the impact','Proves it was not tampered with'].forEach((s,i)=>{const k=seg(u,c(.18)+i*.55,c(.18)+i*.55+.4);check(860,343+i*80,k);txt(s,900,352+i*80,{size:32,w:600,a:k});});
+  const st=seg(u,c(.62),c(.62)+.6);if(st<=0)return;
+  txt('ALL IN THE STREAM, ON CONDENSE',W/2,830,{size:22,f:'B612M',col:C.steel,al:'center',a:st,ls:4});
+  const chips=[['2 Data Simulators',C.cau],['2 custom connectors',C.route],['4 custom transforms',C.sel],['closed loop via Kafka',C.ok]];
+  let x=W/2-((chips.reduce((s,[t])=>s+measure(t,26,600)+70,0)-20)/2);
+  chips.forEach(([t,col],i)=>{const k=spring(u-(c(.66)+i*.35),12,.8);const w=measure(t,26,600)+50;if(k>0){rr(x,860,w,60,30,col+'1f',col,1.6,clamp(k));txt(t,x+25,900,{size:26,w:600,a:clamp(k)});}x+=w+20;});
+},
+s18(u,d,c){
+  for(const r of rain){const y=(r.y+u*r.v*.6)%(H+80)-40;line([[r.x,y],[r.x-4,y+r.l]],'#9fb0bf',1,r.a*.5);}
+  const a=seg(u,c(0),c(0)+.8),s=lerp(.94,1,eo(a));
+  ctx.save();ctx.translate(W/2,430);ctx.scale(s,s);glow(C.sel,40*a);txt('FleetPulse',0,0,{size:160,w:700,al:'center',a});ctx.restore();
+  const tg='Every signal. One decision. Decided in the stream.';txt(type(tg,u,c(.12),30),W/2,540,{size:46,w:600,col:C.sel,al:'center'});
+  txt('All data synthetic · every partner is a sandbox company',W/2,640,{size:26,f:'B612M',col:C.dim,al:'center',a:seg(u,c(.4),c(.4)+.6)});
+  const e=seg(u,c(.6),c(.6)+.6);
+  txt('Team Outliers  ·  Configure 2026  ·  Condense × Bosch MPS',W/2,780,{size:32,w:600,al:'center',a:e});
+  txt('github.com/SDP42/fleetpulse',W/2,840,{size:30,f:'B612M',col:C.ok,al:'center',a:e});
+}};
+
+function seek(t){t=clamp(t,0,DUR-1e-4);let s=S[0];for(const x of S){if(t>=x.start){s=x;}}
+  const u=t-s.start, d=s.dur, c=f=>s.lead+f*s.vo;
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bg,0,0);
+  const push=1+0.035*seg(u,0,d);ctx.setTransform(push,0,0,push,W/2*(1-push),H/2*(1-push));
+  SC[s.id](u,d,c);
+  ctx.setTransform(1,0,0,1,0,0);
+  if(!new URLSearchParams(location.search).has('render'))document.getElementById('ui').textContent=`${s.id}  u=${u.toFixed(2)}  t=${t.toFixed(2)} / ${DUR.toFixed(1)}`;
+}
+window.seek=seek;
+Promise.all([document.fonts.load('400 20px Barlow'),document.fonts.load('600 20px Barlow'),document.fonts.load('700 20px Barlow'),document.fonts.load('400 20px B612M'),document.fonts.load('700 20px B612M'),
+  new Promise(r=>shotImg.complete?r():shotImg.onload=r),...CON.map(im=>new Promise(r=>im.complete?r():im.onload=r))]).then(()=>{window.READY=true;seek(0);});
+if(!new URLSearchParams(location.search).has('render')){const fit=()=>{const k=Math.min(innerWidth/W,innerHeight/H);cv.style.transform=`scale(${k})`;};fit();addEventListener('resize',fit);
+  let t0=performance.now();(function loop(){seek(((performance.now()-t0)/1000)%DUR);requestAnimationFrame(loop);})();}
+</script></body></html>

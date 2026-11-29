@@ -163,8 +163,12 @@ def connectors_manifest() -> dict[str, Any]:
 
 def _budget(man: dict[str, Any]) -> dict[str, Any]:
     cons = man.get("connectors", [])
-    live = {c["name"] for c in cons if c.get("dir") and _transform_status(c["name"])["runtime"] == "condense"
-            and _transform_status(c["name"])["state"] == "live"}
+    def reporting(c: dict[str, Any]) -> bool:  # heartbeats carry the code folder name (dir), not the Condense node title
+        if not c.get("dir"):
+            return False
+        st = _transform_status(c["dir"])
+        return st["runtime"] == "condense" and st["state"] == "live"
+    live = {c["name"] for c in cons if reporting(c)}
     return {"topics_used": len(man.get("topics", [])) or 9, "topics_cap": man.get("caps", {}).get("topics", 10),
             "connectors_cap": man.get("caps", {}).get("connectors", 10),
             "connectors_deployed": sum(c["status"] == "deployed" or c["name"] in live for c in cons),

@@ -1,0 +1,172 @@
+[
+ {
+  "id": "s01",
+  "kind": "anim",
+  "title": "FleetPulse",
+  "say": "It is nine forty on a monsoon morning in Mumbai. Priya runs dispatch for forty one delivery vans, and every van carries a promise. This is how FleetPulse keeps those promises, deciding in real time inside a Condense stream.",
+  "vo": 12.73,
+  "dur": 13.83
+ },
+ {
+  "id": "s02",
+  "kind": "anim",
+  "title": "The problem",
+  "say": "Priya's screens are full of alerts: GPS, engine health, traffic, loading bays, E V batteries, rain. Van E V zero seven is running hot, its battery is low, and the road ahead is flooding. But no screen tells her which delivery will actually miss its promise, or what she can still do about it. So the late delivery is found after it is already late, and every partner finds out last.",
+  "vo": 22.73,
+  "dur": 23.83
+ },
+ {
+  "id": "s03",
+  "kind": "anim",
+  "title": "Our approach",
+  "say": "FleetPulse fuses every signal into one explainable risk score per delivery, broken into points per cause. It ranks recovery options, a handoff, a reroute, another bay or a charging stop, and checks each against hard constraints like battery reserve and vehicle health. A human approves with one click, the decision flows back through the stream, and every partner is told automatically.",
+  "vo": 21.36,
+  "dur": 22.46
+ },
+ {
+  "id": "s04",
+  "kind": "anim",
+  "title": "Why it is different",
+  "say": "What makes it different? The decision is made in the stream, explained point by point, measured against doing nothing, and sealed in a tamper evident chain.",
+  "vo": 8.48,
+  "dur": 9.58
+ },
+ {
+  "id": "s05",
+  "kind": "anim",
+  "title": "Condense: sources",
+  "say": "Why Condense? Because it runs our own stream applications right next to managed Kafka, so the decision logic lives where the data flows, versioned and observable. Our workspace runs eight connectors, all live, with zero errors. Two Condense data simulators and our own Open Meteo input connector feed telematics, weather and tide into four Kafka input topics.",
+  "vo": 20.9,
+  "dur": 22.0
+ },
+ {
+  "id": "s06",
+  "kind": "anim",
+  "title": "Condense: transforms",
+  "say": "The heart is fleetpulse processor, a custom Condense transform with six stages: ingest, validate and geofence, enrich, window and correlate, score risk and constraints, then route. Bad records are dead lettered, never silently dropped. Pulse city adds flood detection, cargo security and a golden hour crash response.",
+  "vo": 19.34,
+  "dur": 20.44
+ },
+ {
+  "id": "s07",
+  "kind": "anim",
+  "title": "Condense: outputs",
+  "say": "Downstream, a quality transform turns the dead letter topic into schema drift alerts. A notary transform seals every decision into Merkle checkpoints. And a custom output connector delivers partner requests to real webhooks.",
+  "vo": 12.9,
+  "dur": 14.0
+ },
+ {
+  "id": "s07c",
+  "kind": "anim",
+  "title": "Live in Condense",
+  "say": "This is our real pipeline in the Condense console. Eight services running: three inputs, four transforms and one output, zero errors. The simulators publish straight into our raw vehicle topic, and the processor holds a steady quarter of a CPU. Kafka confirms it: nine of ten topics, and every consumer group stable, with a Condense member.",
+  "vo": 20.22,
+  "dur": 21.32
+ },
+ {
+  "id": "s08",
+  "kind": "live",
+  "route": "/flow",
+  "title": "Live pipeline",
+  "say": "And you can watch it work. The pipeline canvas draws the live topology from each transform's own metrics, with records moving at their measured rate, and every node labelled Condense. Change suppression cuts output by eighty percent, and the processor holds zero lag on a quarter of a CPU.",
+  "vo": 15.97,
+  "dur": 17.07
+ },
+ {
+  "id": "s09",
+  "kind": "live",
+  "route": "/xray",
+  "title": "Inside the processor",
+  "say": "X ray opens the processor stage by stage: records passed on, records suppressed, records dead lettered, and the latency of every stage.",
+  "vo": 8.22,
+  "dur": 9.32
+ },
+ {
+  "id": "s10",
+  "kind": "live",
+  "route": "/ops",
+  "title": "Dispatch",
+  "say": "Now the live prototype, and back to Priya. Dispatch ranks every delivery by risk on a live map of Mumbai. Delivery D L seventeen on van E V zero seven jumps to the top, and FleetPulse explains why, point by point. Only options that pass every hard constraint are offered, ranked by knock on cost. Priya approves with one click, and Condense re decides.",
+  "vo": 21.15,
+  "dur": 22.25
+ },
+ {
+  "id": "s11",
+  "kind": "live",
+  "route": "/theatre",
+  "title": "Ecosystem",
+  "say": "That one decision does not stay on Priya's screen. It reaches seven partner companies through their own consumer groups. The charging operator, the dealer, the insurer, the shipper, customer chat and the city control room each react, with measured latency.",
+  "vo": 14.28,
+  "dur": 15.38
+ },
+ {
+  "id": "s12",
+  "kind": "live",
+  "route": "/city",
+  "title": "City and safety",
+  "say": "Pulse city fuses live tide and rain with crawling vans to flag waterlogging before a van drives into it, and runs the golden hour response when a crash is detected.",
+  "vo": 8.5,
+  "dur": 9.6
+ },
+ {
+  "id": "s13",
+  "kind": "live",
+  "route": "/energy",
+  "title": "Energy",
+  "say": "In Energy, the charger truth layer catches ghost chargers from the fleet's own charging sessions, and the charge exchange lets low battery vans bid for ports by need, not by who arrives first.",
+  "vo": 10.33,
+  "dur": 11.43
+ },
+ {
+  "id": "s14",
+  "kind": "live",
+  "route": "/quality",
+  "title": "Data quality",
+  "say": "Trust is built in. Inject a malformed batch, and the quality transform catches every bad record and raises a schema drift alert within seconds.",
+  "vo": 8.01,
+  "dur": 9.11
+ },
+ {
+  "id": "s15",
+  "kind": "live",
+  "route": "/notary",
+  "title": "Tamper evidence",
+  "say": "The notary checkpoint is recomputed right here in the browser. Change a single digit, and the Merkle root breaks.",
+  "vo": 5.9,
+  "dur": 7.0
+ },
+ {
+  "id": "s16",
+  "kind": "live",
+  "route": "/insights",
+  "title": "Impact",
+  "say": "By ten forty, D L seventeen is delivered on time. Insights measures what every approved decision achieved against doing nothing: late minutes, rupees and carbon avoided.",
+  "vo": 9.77,
+  "dur": 10.87
+ },
+ {
+  "id": "s17",
+  "kind": "live",
+  "route": "/warroom",
+  "title": "Agent war room",
+  "say": "And in the war room, five role agents argue one delivery from live evidence, while a human keeps the final say.",
+  "vo": 6.21,
+  "dur": 7.31
+ },
+ {
+  "id": "s17b",
+  "kind": "anim",
+  "title": "Why FleetPulse wins",
+  "say": "So why FleetPulse? Other tools show alerts. FleetPulse makes the decision, explains it, checks it against hard constraints, measures its impact and proves it was not tampered with. All in the stream, on Condense: simulators, custom connectors, four custom transforms, and a closed loop back through Kafka.",
+  "vo": 18.54,
+  "dur": 19.64
+ },
+ {
+  "id": "s18",
+  "kind": "anim",
+  "title": "Close",
+  "say": "FleetPulse. Every signal, one decision, decided in the stream on Condense. All data is synthetic and every partner is a sandbox company. Built by team Outliers for Configure twenty twenty six.",
+  "vo": 11.67,
+  "dur": 12.77
+ }
+]

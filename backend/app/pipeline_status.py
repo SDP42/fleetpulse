@@ -96,7 +96,9 @@ def status() -> dict[str, Any]:
         threading.Thread(target=kafka_snapshot, daemon=True).start()
     snap = _cache["data"] or {}
     proc = next((g for g in snap.get("groups", []) if g.get("group") == f"{settings.kafka_prefix}processor-v1"), None)
-    lag = proc.get("lag") if proc else None
+    # count only the processor's current inputs: stale commits from older versions on other topics are not lag
+    inputs = ("raw.vehicle.v1", "raw.ops.v1", "raw.infra.v1", "raw.context.v1")
+    lag = sum((proc.get("lag_by_topic") or {}).get(t, 0) for t in inputs) if proc and "lag_by_topic" in proc else None
     where = "Condense" if runtime == "condense" else "Kafka"
     base = {"age_s": None if age is None else round(age, 1), "runtime": runtime, "processor_lag": lag,
             "processor_members": proc.get("members") if proc else None, "produced": st.get("produced"),
