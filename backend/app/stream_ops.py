@@ -24,6 +24,31 @@ notary_tf = NotaryProcessor(runtime="in-process")
 
 store: dict[str, Any] = {"scorecard": None, "drifts": deque(maxlen=100), "checkpoints": deque(maxlen=300)}
 
+# Cumulative per-topic and per-partner-group counts, sampled every FLOW_STEP seconds, so /flow can show rates and a
+# throughput history the moment it opens (no warm-up while the browser diffs its own polls).
+FLOW_STEP = 2.0
+flow_samples: deque = deque(maxlen=91)
+
+
+def sample_flow(now: float | None = None) -> None:
+    from . import clones, projector
+    flow_samples.append({"t": now if now is not None else time.time(), "topics": dict(projector.stats["by_topic"]),
+                         "sinks": {n: s.get("received", 0) for n, s in clones.stats.items()}})
+
+
+def flow_rates(window: int = 3) -> dict[str, Any]:
+    """Per-second rates from consecutive samples: current (mean of the last `window` steps) and the full history."""
+    rows = list(flow_samples)
+    hist = []
+    for a, b in zip(rows, rows[1:]):
+        dt = max(0.25, b["t"] - a["t"])
+        hist.append({"t": round(b["t"], 2),
+                     "topics": {k: round(max(0, v - a["topics"].get(k, 0)) / dt, 2) for k, v in b["topics"].items()},
+                     "sinks": {k: round(max(0, v - a["sinks"].get(k, 0)) / dt, 2) for k, v in b["sinks"].items()}})
+    tail = hist[-window:]
+    cur = lambda part: {k: round(sum(h[part].get(k, 0) for h in tail) / len(tail), 2) for k in (tail[-1][part] if tail else {})}
+    return {"step_s": FLOW_STEP, "topics": cur("topics"), "sinks": cur("sinks"), "history": hist}
+
 
 def _deployed(name: str) -> bool:
     from . import projector
@@ -50,9 +75,13 @@ async def observe(run_id: str, topic: str, ev: dict[str, Any]) -> None:
 
 async def ticker(get_run_id) -> None:
     """Time-driven outputs (scorecards every 10 s, seals every 15 s, metrics every 5 s) for the in-process copies."""
+    last_sample = 0.0
     while True:
         await asyncio.sleep(1.0)
         try:
+            if time.time() - last_sample >= FLOW_STEP - 0.05:
+                last_sample = time.time()
+                sample_flow(last_sample)
             run_id = get_run_id()
             if not _deployed("fleetpulse-quality"):
                 await _emit(run_id, quality_tf.tick())

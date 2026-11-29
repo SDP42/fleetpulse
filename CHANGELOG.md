@@ -2,7 +2,20 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased] - 29 Nov 2026 (branch `feat/glass-cockpit-condense`)
+## [Unreleased] - 29 Nov 2026 (branch `feat/pipeline-canvas-v2`)
+
+### Changed
+- `/flow` pipeline canvas rebuilt: layout in real screen pixels that fills the canvas, records drawn as moving dots at
+  their measured rate, partner consumer groups grouped into one node, stage strip on the processor, live header
+  readouts (ingest, emitted, noise suppressed, dead-letter), throughput history with event lanes, compact inspector,
+  and four guided "Follow a record" traces (deep link `/flow?trace=risk|partner|quality|flood`).
+- `GET /api/pipeline/topology` now returns `rates` (current per-topic and per-partner rates plus three minutes of
+  history), sampled every 2 s by the ops ticker, so the canvas is live the moment it opens.
+
+### Fixed
+- `/flow` showed 0.0/s on every topic until the browser had diffed two polls, and fit to a stale canvas size.
+
+## [0.2.0] - 29 Nov 2026 (merged from `feat/glass-cockpit-condense`)
 
 ### Added
 - Glass-cockpit design system across the landing page and every app ([DESIGN.md](DESIGN.md)): Barlow + B612, EICAS

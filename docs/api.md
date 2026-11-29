@@ -70,7 +70,7 @@ See [features/pipeline-status.md](features/pipeline-status.md).
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/api/pipeline/topology` | sources, transforms (topics, consumer group, state, runtime, latest metrics), topics with counts, consumer groups; feeds `/flow` |
+| GET | `/api/pipeline/topology` | sources, transforms (topics, consumer group, state, runtime, latest metrics), topics with counts, consumer groups, `rates` (per-topic and per-partner rates now plus 3 min of 2 s history); feeds `/flow` |
 | GET | `/api/stream-quality` | latest `quality.scorecard`, recent `quality.drift` alerts, where fleetpulse-quality runs |
 | POST | `/api/stream-quality/inject` | queues the generator's malformed samples through the real path (raw topic → stage B → rejected.v1) |
 | GET | `/api/notary` | sealed checkpoints (newest first, without leaves), chain head, records sealed, chain linkage |
