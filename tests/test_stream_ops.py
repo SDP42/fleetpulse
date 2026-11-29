@@ -79,3 +79,27 @@ def test_flow_rates_from_samples(monkeypatch):
     r = stream_ops.flow_rates()
     assert r["topics"] == {"raw.vehicle.v1": 20.0, "alerts.v1": 0.5}
     assert len(r["history"]) == 1 and set(r["sinks"]) == set(clones.stats)
+
+
+def test_pulse_city_skips_malformed_without_crashing():
+    import inspect
+
+    import pulse_city.engine as pc
+    from generator.fleetpulse_generator.scenario import malformed_samples
+    cls = next(c for _, c in inspect.getmembers(pc, inspect.isclass) if c.__module__ == pc.__name__ and hasattr(c, "handle"))
+    city = cls()
+    for ev in malformed_samples():
+        assert isinstance(city.handle(ev), list)  # never raises; stage B of the processor dead-letters these
+    assert city.counters["invalid"] >= 1
+
+
+def test_quality_endpoint_lists_contract_and_every_source(monkeypatch):
+    from backend.app import projector
+    from backend.app.routers import streamops
+    monkeypatch.setitem(projector.stats, "by_type", {"vehicle.gps": 12, "zone.status": 3})
+    q = streamops.quality()
+    by = {s["source_event_type"]: s for s in q["sources"]}
+    assert by["vehicle.gps"]["inputs"] == 12 and by["vehicle.gps"]["health"] == 100 and by["vehicle.gps"]["topic"] == "raw.vehicle.v1"
+    gps = q["contract"]["types"]["vehicle.gps"]["fields"]
+    assert {"field": "lat", "min": -90, "max": 90, "required": True} in gps
+    assert "UNKNOWN_VERSION" in q["contract"]["codes"] and len(q["inject_preview"]) == 4

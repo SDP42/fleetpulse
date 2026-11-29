@@ -27,10 +27,69 @@ def _transform_status(name: str) -> dict[str, Any]:
     return {"name": name, "state": "live", "runtime": rt, "age_s": round(time.time() - v["at"], 1), "payload": v["event"].get("payload")}
 
 
+# What each stage-B error code means (fleetpulse_processor.validate raises these).
+ERROR_CODES = {
+    "NOT_OBJECT": "The record is not a JSON object.",
+    "MISSING_ENVELOPE": "An envelope field (schema_version, event_id, event_type, event_time, source, entity_id, payload) is empty.",
+    "UNKNOWN_VERSION": "schema_version is not 1.x; the record is quarantined, not guessed at.",
+    "UNKNOWN_TYPE": "event_type is not one the pipeline accepts.",
+    "BAD_TIME": "A timestamp is not RFC 3339 with a timezone.",
+    "BAD_PAYLOAD": "payload is not an object.",
+    "MISSING_FIELD": "A required payload field is missing.",
+    "BAD_TYPE": "A numeric field holds a non-number.",
+    "OUT_OF_RANGE": "A number is outside its physical range.",
+    "OVER_CAPACITY": "Occupied exceeds capacity (zones, charger ports).",
+    "BAD_ENUM": "A value is not one of the allowed options.",
+    "OUT_OF_REGION": "A third-party probe reported a position outside the Mumbai service area.",
+}
+_EXTRA = {
+    "zone.status": ["occupied + held ≤ capacity (OVER_CAPACITY)"],
+    "charger.status": ["occupied_ports ≤ total_ports (OVER_CAPACITY)"],
+    "charger.observed": ["outcome ∈ {session_started, failed} (BAD_ENUM)"],
+    "driving.event": ["kind ∈ {harsh_brake, harsh_accel, overspeed} (BAD_ENUM)"],
+    "customer.reschedule": ["delivery_id and new_deadline required (MISSING_FIELD)", "new_deadline is RFC 3339 (BAD_TIME)"],
+    "vehicle.gps": ["Condense telematics probes must fall inside the service area (OUT_OF_REGION)"],
+}
+INJECT_PREVIEW = [
+    {"event_type": "vehicle.ev", "what": "soc_pct = 140", "expect": "OUT_OF_RANGE"},
+    {"event_type": "vehicle.gps", "what": "lat = 123", "expect": "OUT_OF_RANGE"},
+    {"event_type": "zone.status", "what": "occupied 3 > capacity 1", "expect": "OVER_CAPACITY"},
+    {"event_type": "vehicle.gps", "what": "schema_version 9.0", "expect": "UNKNOWN_VERSION"},
+]
+
+
+def _contract() -> dict[str, Any]:
+    from fleetpulse_processor.contracts import ENVELOPE_REQUIRED, INPUT_TYPES
+    from fleetpulse_processor.partners import REPLIES
+    from fleetpulse_processor.validate import RULES
+    types = {}
+    for et in sorted(INPUT_TYPES):
+        fields = [{"field": f, "min": lo, "max": hi, "required": req} for f, lo, hi, req in RULES.get(et, [])]
+        fields += [{"field": f, "min": None, "max": None, "required": True} for f in REPLIES.get(et, ())]
+        types[et] = {"fields": fields, "extra": _EXTRA.get(et, [])}
+    return {"envelope": list(ENVELOPE_REQUIRED), "types": types, "codes": ERROR_CODES}
+
+
 @router.get("/stream-quality")
 def quality() -> dict[str, Any]:
+    from ..simulator import input_topic
+    card = stream_ops.store["scorecard"] or {}
+    seen = dict(projector.stats.get("by_type", {}))
+    scored = {s["source_event_type"]: s for s in card.get("sources", [])}
+    sources = []
+    for et in sorted(set(seen) | set(scored)):
+        sc = scored.get(et, {})
+        sources.append({"source_event_type": et, "topic": input_topic(et) if et != "unknown" else None, "inputs": seen.get(et, 0),
+                        "rejected_window": sc.get("rejected_window", 0), "rejected_total": sc.get("rejected_total", 0),
+                        "health": sc.get("health", 100), "reasons": sc.get("reasons", {}), "drifting": sc.get("drifting", False),
+                        "last_error": sc.get("last_error"), "payload_keys": sc.get("payload_keys")})
+    codes: dict[str, int] = {}
+    for s in card.get("sources", []):
+        for k, v in s.get("reasons", {}).items():
+            codes[k] = codes.get(k, 0) + v
     return {"scorecard": stream_ops.store["scorecard"], "drifts": list(stream_ops.store["drifts"])[:40],
-            "transform": _transform_status("fleetpulse-quality")}
+            "transform": _transform_status("fleetpulse-quality"), "sources": sources, "codes": codes,
+            "history": list(stream_ops.store["score_hist"]), "contract": _contract(), "inject_preview": INJECT_PREVIEW}
 
 
 @router.post("/stream-quality/inject")

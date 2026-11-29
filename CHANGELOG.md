@@ -2,9 +2,12 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased] - 29 Nov 2026 (branches `feat/pipeline-canvas-v2`, `feat/xray-v2`)
+## [Unreleased] - 29 Nov 2026 (branches `feat/pipeline-canvas-v2`, `feat/xray-v2`, `feat/quality-v2`)
 
 ### Changed
+- `/quality` rebuilt: instrument strip, health history with drift markers, a sources × error-code matrix covering every
+  input type (clean ones too), a "Prove the path" test that ticks each malformed record as it is caught, and drift /
+  data-contract tabs. The contract is read from the processor's own validation rules.
 - `/xray` rebuilt around the inside of `fleetpulse-processor`: a stage funnel whose thickness is the records each stage
   passes on (growth at D, suppression at E, dead-letter chute at B), per-stage rate, ratio and p95, a live record tape
   with outcome tags, a log-scale stage latency chart, output shares and consumer-group lag, and live header readouts.
@@ -17,6 +20,9 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
   history), sampled every 2 s by the ops ticker, so the canvas is live the moment it opens.
 
 ### Fixed
+- A malformed GPS record crashed the in-process pulse-city (missing `invalid` counter), and because pulse-city ran first
+  the record never reached the processor, so it was lost instead of dead-lettered. The counter exists now, and a
+  pulse-city failure can no longer stop the processor from seeing a record. (Found by the new `/quality` path test.)
 - `/flow` showed 0.0/s on every topic until the browser had diffed two polls, and fit to a stale canvas size.
 
 ## [0.2.0] - 29 Nov 2026 (merged from `feat/glass-cockpit-condense`)

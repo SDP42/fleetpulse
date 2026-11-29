@@ -22,7 +22,8 @@ from .models import EventLog
 quality_tf = QualityProcessor(runtime="in-process")
 notary_tf = NotaryProcessor(runtime="in-process")
 
-store: dict[str, Any] = {"scorecard": None, "drifts": deque(maxlen=100), "checkpoints": deque(maxlen=300)}
+store: dict[str, Any] = {"scorecard": None, "drifts": deque(maxlen=100), "checkpoints": deque(maxlen=300),
+                         "score_hist": deque(maxlen=120)}  # ~20 min of 10 s scorecards
 
 # Cumulative per-topic and per-partner-group counts, sampled every FLOW_STEP seconds, so /flow can show rates and a
 # throughput history the moment it opens (no warm-up while the browser diffs its own polls).
@@ -96,6 +97,9 @@ def record(ev: dict[str, Any], topic: str) -> None:
     et = ev.get("event_type")
     if et == "quality.scorecard":
         store["scorecard"] = {**ev["payload"], "event_id": ev.get("event_id"), "event_time": ev.get("event_time"), "source": ev.get("source")}
+        p = ev["payload"]
+        store["score_hist"].append({"t": time.time(), "health": p.get("overall_health"), "reject_rate": p.get("reject_rate"),
+                                    "rejected_total": p.get("rejected_total"), "inputs_total": p.get("inputs_total")})
     elif et == "quality.drift":
         store["drifts"].appendleft({**ev["payload"], "event_id": ev.get("event_id"), "source": ev.get("source")})
     elif et == "ledger.checkpoint":
