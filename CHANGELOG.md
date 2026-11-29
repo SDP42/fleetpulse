@@ -2,9 +2,13 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased] - 29 Nov 2026 (branch `feat/pipeline-canvas-v2`)
+## [Unreleased] - 29 Nov 2026 (branches `feat/pipeline-canvas-v2`, `feat/xray-v2`)
 
 ### Changed
+- `/xray` rebuilt around the inside of `fleetpulse-processor`: a stage funnel whose thickness is the records each stage
+  passes on (growth at D, suppression at E, dead-letter chute at B), per-stage rate, ratio and p95, a live record tape
+  with outcome tags, a log-scale stage latency chart, output shares and consumer-group lag, and live header readouts.
+  The page fits one screen; the tape keeps filling while the tab is in the background.
 - `/flow` pipeline canvas rebuilt: layout in real screen pixels that fills the canvas, records drawn as moving dots at
   their measured rate, partner consumer groups grouped into one node, stage strip on the processor, live header
   readouts (ingest, emitted, noise suppressed, dead-letter), throughput history with event lanes, compact inspector,

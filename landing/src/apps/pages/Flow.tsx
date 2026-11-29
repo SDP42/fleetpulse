@@ -37,7 +37,7 @@ const TRACES: Trace[] = [
     hops: [
       { node: 'src:generator', text: 'A van publishes GPS, speed and battery to raw.vehicle.v1, keyed by vehicle so its readings stay in order.' },
       { node: 'topic:raw.vehicle.v1', text: 'Kafka holds the record; fleetpulse-processor reads it in its own consumer group.' },
-      { node: 'tf:fleetpulse-processor', text: 'Stage B validates the schema, C joins the trip, D windows the last readings, E scores the risk R from 0 to 1, F picks the topic.' },
+      { node: 'tf:fleetpulse-processor', text: 'Stage B validates the schema, C joins the trip, D windows the last readings, E scores the risk R from 0 to 100, F picks the topic.' },
       { node: 'topic:alerts.v1', text: 'R crossed the threshold with a changed cause, so an explained alert is written. Unchanged scores are suppressed.' },
       { node: 'tf:fleetpulse-notary', text: 'The notary hashes the alert into the next Merkle checkpoint, chained to the one before it.' },
       { node: 'topic:state.v1', text: 'The ledger.checkpoint record lands on state.v1 so anyone can re-verify it later.' },
