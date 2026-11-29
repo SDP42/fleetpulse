@@ -25,7 +25,12 @@ from confluent_kafka import Producer
 log = logging.getLogger("open-meteo-feed")
 LAT, LON, COAST = 19.076, 72.879, (18.95, 72.82)
 UA = {"User-Agent": "fleetpulse-hackathon/0.1 (educational, low volume)"}
-NAME, VERSION, HEARTBEAT_S = "open-meteo-feed", "1.0.0", 20.0
+NAME, VERSION, HEARTBEAT_S = "open-meteo-feed", "1.0.3", 20.0
+
+# Rulebook §07 "plan for reconnects": same client hardening as the transforms (bounded reconnect backoff, idempotent
+# lz4 producer with retries), so a broker blip on the shared cluster never kills the connector.
+CLIENT = {"reconnect.backoff.ms": 500, "reconnect.backoff.max.ms": 10000, "socket.keepalive.enable": True}
+PRODUCER = {"enable.idempotence": True, "linger.ms": 50, "compression.type": "lz4", "retries": 10, "retry.backoff.ms": 300}
 
 
 def env(*names, default=None):
@@ -81,6 +86,20 @@ def heartbeat(runtime: str, counters: dict, started: float, poll_s: float) -> di
                         "uptime_s": round(now - started, 1)}}
 
 
+def send(prod, topic: str, key: str, ev: dict) -> None:
+    """Produce without ever crashing: a full local queue is drained and retried once, then the record is dropped."""
+    body = json.dumps(ev, separators=(",", ":"))
+    try:
+        prod.produce(topic, key=key, value=body)
+    except BufferError:
+        prod.flush(5)
+        try:
+            prod.produce(topic, key=key, value=body)
+        except BufferError:
+            log.warning("producer queue full, dropped %s", ev.get("event_type"))
+    prod.poll(0)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
     prefix, poll = env("TOPIC_PREFIX", "FP_KAFKA_PREFIX", default=""), float(env("POLL_S", default="300"))
@@ -92,14 +111,14 @@ def main() -> None:
     topic, state_topic = prefix + "raw.context.v1", prefix + "state.v1"
     runtime = env("FP_RUNTIME", default="condense")
     log.info("starting: bootstrap=%s topic=%s poll=%ss runtime=%s", conf["bootstrap.servers"], topic, poll, runtime)  # never logs the password
-    prod = Producer({**conf, "error_cb": lambda e: log.error("kafka error: %s", e)})
+    prod = Producer({**conf, **CLIENT, **PRODUCER, "error_cb": lambda e: log.error("kafka error: %s", e)})
     counters, started, next_poll, next_beat = {"polls": 0, "published": 0, "empty_polls": 0}, time.time(), 0.0, 0.0
     while True:
         now = time.time()
         if now >= next_poll:
             evs = observations()
             for ev in evs:
-                prod.produce(topic, key=ev["entity_id"], value=json.dumps(ev, separators=(",", ":")))
+                send(prod, topic, ev["entity_id"], ev)
             counters["polls"] += 1
             counters["published"] += len(evs)
             counters["empty_polls"] += not evs
@@ -107,7 +126,7 @@ def main() -> None:
             next_poll = now + poll
         if now >= next_beat:
             hb = heartbeat(runtime, counters, started, poll)
-            prod.produce(state_topic, key=NAME, value=json.dumps(hb, separators=(",", ":")))
+            send(prod, state_topic, NAME, hb)
             next_beat = now + HEARTBEAT_S
         prod.flush(10)
         time.sleep(max(1.0, min(next_poll, next_beat) - time.time()))

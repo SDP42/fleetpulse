@@ -23,7 +23,12 @@ from datetime import datetime, timezone
 from confluent_kafka import Consumer, Producer
 
 log = logging.getLogger("partner-gateway")
-NAME, VERSION, HEARTBEAT_S = "partner-gateway", "1.0.0", 20.0
+NAME, VERSION, HEARTBEAT_S = "partner-gateway", "1.0.1", 20.0
+
+# Rulebook §07 "plan for reconnects": same client hardening as the transforms (bounded reconnect backoff, idempotent
+# lz4 producer with retries), so a broker blip on the shared cluster never kills the connector.
+CLIENT = {"reconnect.backoff.ms": 500, "reconnect.backoff.max.ms": 10000, "socket.keepalive.enable": True}
+PRODUCER = {"enable.idempotence": True, "linger.ms": 50, "compression.type": "lz4", "retries": 10, "retry.backoff.ms": 300}
 
 
 def env(*names, default=None):
@@ -81,13 +86,16 @@ def main() -> None:
     topic, state_topic = prefix + "workflow.v1", prefix + "state.v1"
     log.info("starting: bootstrap=%s topic=%s mode=%s parties=%s runtime=%s", conf["bootstrap.servers"], topic, mode, sorted(hooks), runtime)
     on_err = {"error_cb": lambda e: log.error("kafka error: %s", e)}
-    c = Consumer({**conf, **on_err, "group.id": f"{prefix}partner-gateway-v1", "auto.offset.reset": "latest", "enable.auto.commit": True})
-    prod = Producer({**conf, **on_err})
+    c = Consumer({**conf, **CLIENT, **on_err, "group.id": f"{prefix}partner-gateway-v1", "auto.offset.reset": "latest",
+                  "enable.auto.commit": True, "session.timeout.ms": 30000})
+    prod = Producer({**conf, **CLIENT, **PRODUCER, **on_err})
     c.subscribe([topic])
     sent, totals, started, last, next_beat = Counter(), Counter(), time.time(), time.time(), 0.0
     while True:
         m = c.poll(1.0)
-        if m is not None and not m.error():
+        if m is not None and m.error():
+            log.warning("consumer error: %s", m.error())  # transient broker errors: librdkafka reconnects by itself
+        elif m is not None:
             r = route(m.value(), hooks, default)
             if r:
                 party, url, ev = r
@@ -97,7 +105,10 @@ def main() -> None:
                 log.info("deliver party=%s event=%s trip=%s status=%s", party, ev.get("event_id"), ev.get("trip_id"), status)
         now = time.time()
         if now >= next_beat:
-            prod.produce(state_topic, key=NAME, value=json.dumps(heartbeat(runtime, totals, started, mode), separators=(",", ":")))
+            try:
+                prod.produce(state_topic, key=NAME, value=json.dumps(heartbeat(runtime, totals, started, mode), separators=(",", ":")))
+            except BufferError:
+                log.warning("producer queue full, heartbeat skipped")
             prod.poll(0)
             next_beat = now + HEARTBEAT_S
         if now - last > 60:
