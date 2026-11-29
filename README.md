@@ -185,19 +185,19 @@ in Condense, as a local Kafka runner, or in-process, and the UI always says whic
 connector is missing its vendored Kafka wheel. `GET /api/pipeline/connectors` and the **Connectors** KPI on `/flow`
 show the live count (a connector counts as deployed once its `pipeline.metrics` heartbeat says `runtime: condense`).
 
-| # | Connector | Kind | Status |
+| # | Connector | Kind | Status (verified 29 Nov, 18:25 IST) |
 |---|---|---|---|
-| 1 | `probe-telematics` | prebuilt Data Simulator (Telematics) → `raw.vehicle.v1`; stage B adapts and geofences it | deployed, live |
-| 2 | `fleetpulse-processor` | custom transform, stages A to F | deployed, live (`outliers_processor-v1`); redeploy 1.0.5 adds Dashcam Vision and Charge Exchange |
-| 3 | `pulse-city` | custom transform, city packs | deployed, live (`outliers_pulse-city-v1`); redeploy 1.0.1 adds Golden-Hour |
-| 4 | `open-meteo-feed` | custom **input** connector: live Open-Meteo rain, air and tide → `raw.context.v1` | code ready with tests |
-| 5 | `fleetpulse-quality` | custom transform, data quality and schema drift | code ready with tests |
-| 6 | `fleetpulse-notary` | custom transform, Merkle-sealed checkpoints | code ready with tests |
-| 7 | `partner-gateway` | custom **output** connector: `partner.request` on `workflow.v1` → HTTPS webhooks (dry-run without URLs) | code ready with tests |
-| 8 | `fleet-sim-2` | prebuilt Data Simulator, second profile | planned |
-| 9 | `urgent-filter` | prebuilt Filter on `alerts.v1` → the reserved 10th topic | optional |
+| 1 | `probe-telematics` | prebuilt Data Simulator (Telematics) → `raw.vehicle.v1`; stage B adapts and geofences it | running |
+| 2 | `fleetpulse-processor-v2` | custom transform, stages A to F (incl. Dashcam Vision, Charge Exchange) | running 1.0.6, group `outliers_processor-v1` |
+| 3 | `pulse-city-v2` | custom transform, city packs (incl. Golden-Hour) | running 1.0.2, group `outliers_pulse-city-v1` |
+| 4 | `open-meteo-feed` | custom **Input Connector**: live Open-Meteo rain, air and tide → `raw.context.v1` | running 1.0.2 |
+| 5 | `fleetpulse-quality` | custom transform, data quality and schema drift | running 1.0.1, group `outliers_quality-v1` |
+| 6 | `fleetpulse-notary` | custom transform, Merkle-sealed checkpoints | running 1.0.1, group `outliers_notary-v1` |
+| 7 | `partner-gateway` | custom **Output Connector**: `partner.request` on `workflow.v1` → HTTPS webhooks (dry-run without URLs) | running 1.0.0, group `outliers_partner-gateway-v1` |
+| – | `fleetpulse-processor`, `pulse-city` (old nodes) | superseded by the `-v2` nodes, in Error | **to delete**: they still count against the cap |
+| – | `fleet-sim-2`, `urgent-filter` | prebuilt Data Simulator / Filter | optional, only after the two old nodes are deleted |
 
-That is 8 planned plus 1 optional, so one connector slot stays spare. Deploy steps: [docs/CONDENSE-PIPELINE-GUIDE.md](docs/CONDENSE-PIPELINE-GUIDE.md).
+Today 9 of 10 slots are used (7 live + 2 old nodes awaiting deletion). Deploy steps: [docs/CONDENSE-PIPELINE-GUIDE.md](docs/CONDENSE-PIPELINE-GUIDE.md).
 
 Every custom transform ships a `topology.json` with its exact topics and accepts `INPUT_TOPICS`, so the topics can be
 declared on the Condense node and the canvas draws the full graph. Condense build servers cannot reach PyPI, so each

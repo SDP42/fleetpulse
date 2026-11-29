@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BASE_ENV = ["KAFKA_BOOTSTRAP_SERVERS", "KAFKA_SECURITY_PROTOCOL", "KAFKA_SASL_MECHANISM", "KAFKA_USERNAME",
             "KAFKA_PASSWORD (type Password, no default)", "TOPIC_PREFIX", "FP_RUNTIME"]
-COUNTED = ("deployed", "ready", "planned")
+COUNTED = ("deployed", "ready", "planned", "retire")  # retire = still on the canvas, still counts
 
 
 def load() -> dict:
@@ -44,8 +44,8 @@ def check(m: dict) -> list[str]:
     counted = [c for c in cons if c["status"] in COUNTED]
     if len(counted) > caps["connectors"]:
         errs.append(f"{len(counted)} connectors planned, cap is {caps['connectors']}")
-    if len(cons) > caps["connectors"]:
-        errs.append(f"{len(cons)} connectors incl. optional, cap is {caps['connectors']}")
+    if sum(c["status"] != "retire" for c in cons) > caps["connectors"]:
+        errs.append(f"connectors incl. optional exceed the cap of {caps['connectors']}")
     if len(m["topics"]) + 1 > caps["topics"]:
         errs.append("topic list plus reserved topic exceeds the topic cap")
     for c in cons:
@@ -90,7 +90,9 @@ def plan(m: dict) -> str:
         t = topology(c)
         io = f"{','.join(t.get('inputs', [])) or '-'} -> {','.join(t.get('outputs', [])) or '-'}"
         line = f"{c['order']:>2}. {c['name']:<22} {c['status']:<9} {c['kind']:<17} {io}"
-        if c["status"] != "deployed" and c.get("dir"):
+        if c["status"] == "retire":
+            line += f"\n      DELETE in Condense: {c.get('note', '')}"
+        elif c["status"] != "deployed" and c.get("dir"):
             env = BASE_ENV + [f"{k}={v}" for k, v in c.get("extra_env", {}).items()]
             line += f"\n      sync: condense-sync.sh {c['dir']}   publish {c.get('next_version')} as Transform\n      env:  " + ", ".join(env)
         elif c["status"] == "deployed" and c.get("next_version"):

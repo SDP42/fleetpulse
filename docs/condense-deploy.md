@@ -4,6 +4,12 @@ Last updated: Sun 29 Nov 2026 (both transforms live; redeploys pending for the l
 
 ## Status
 
+> **29 Nov, 18:25 IST:** the full pipeline runs in Condense: probe-telematics, fleetpulse-processor-v2 (1.0.6),
+> pulse-city-v2 (1.0.2), open-meteo-feed (1.0.2, Input Connector), fleetpulse-quality, fleetpulse-notary (1.0.1) and
+> partner-gateway (1.0.0, Output Connector). Every consumer group is STABLE with one Condense member. The old
+> `fleetpulse-processor` and `pulse-city` nodes are in Error and must be deleted (9 of 10 slots used until then).
+> The table below is the earlier history.
+
 | Transform | Condense state | Consuming? |
 |---|---|---|
 | `fleetpulse-processor` | **v1.0.3 deployed and LIVE** (CPU 250m; batch coalescing + change suppression) in the Outliers workspace pipeline | **Yes.** Group `outliers_processor-v1` has 1 member (Condense), lag 0; app pill reads `Condense · live`, runtime `condense`. Root cause of the earlier 0 members: wrong `KAFKA_PASSWORD` value (fixed). |

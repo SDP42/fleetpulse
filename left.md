@@ -18,7 +18,9 @@ Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
   - Check that the header pill turns violet **Condense · live** and that `/api/pipeline/live` shows `runtime: condense`.
   - Needs the Condense MCP signed in (`/mcp`) or the portal by hand.
 - [x] Two more custom transforms, code-ready with tests: fleetpulse-quality and fleetpulse-notary (ADR 012).
-- [ ] Deploy them in Condense, declare every node's topics and add a second Data Simulator: follow `docs/CONDENSE-PIPELINE-GUIDE.md`.
+- [x] Deploy quality, notary, open-meteo-feed, partner-gateway in Condense (all running, verified on Kafka).
+- [ ] Delete the old `fleetpulse-processor` and `pulse-city` nodes (Error, superseded by -v2).
+- [ ] Declare node topics / labels so the canvas draws lines; optional fleet-sim-2 after the deletions.
 - [x] Connector manifest + `make condense-check` (≤10); open-meteo-feed and partner-gateway code-ready with heartbeats and tests.
 - [ ] Optional prebuilt utilities (urgent Filter on alerts.v1 using the spare topic). Keep connectors ≤ 10 and update the README table.
 - [ ] Record 20–30 s of the Condense UI (pipeline canvas, transform running, topic messages) for the video (rules §10).

@@ -20,7 +20,8 @@ def load(name):
 def test_connector_manifest_is_within_the_caps_and_consistent():
     m = condense_check.load()
     assert condense_check.check(m) == []
-    assert len(m["connectors"]) <= m["caps"]["connectors"] == 10
+    on_canvas = [c for c in m["connectors"] if c["status"] in condense_check.COUNTED]
+    assert len(on_canvas) <= m["caps"]["connectors"] == 10
     assert len(m["topics"]) == 9  # the 10th topic stays reserved
 
 
