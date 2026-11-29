@@ -19,6 +19,7 @@ Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
   - Needs the Condense MCP signed in (`/mcp`) or the portal by hand.
 - [x] Two more custom transforms, code-ready with tests: fleetpulse-quality and fleetpulse-notary (ADR 012).
 - [ ] Deploy them in Condense, declare every node's topics and add a second Data Simulator: follow `docs/CONDENSE-PIPELINE-GUIDE.md`.
+- [x] Connector manifest + `make condense-check` (≤10); open-meteo-feed and partner-gateway code-ready with heartbeats and tests.
 - [ ] Optional prebuilt utilities (urgent Filter on alerts.v1 using the spare topic). Keep connectors ≤ 10 and update the README table.
 - [ ] Record 20–30 s of the Condense UI (pipeline canvas, transform running, topic messages) for the video (rules §10).
 

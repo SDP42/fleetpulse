@@ -20,8 +20,9 @@ Condense the topics of every box, and (2) add more boxes so the picture shows th
       must be your own click, it opens `app.condense.io` in a new tab).
 - [ ] The private `.env` values from a teammate: `FP_KAFKA_BOOTSTRAP` (broker `host:port`), the Kafka username
       (`outliers`) and the password. Keep them in a password manager, not in a text file.
-- [ ] This repository's branch `feat/glass-cockpit-condense` is pushed to GitHub (it is). The Condense code editor
-      will copy code from it.
+- [ ] `main` is pushed to GitHub (the Condense code editor copies code from it with `scripts/condense-sync.sh`).
+- [ ] Run `make condense-check` on a laptop: it prints the deploy order, the variables each draft needs (names only)
+      and fails if the plan breaks the 10-connector cap.
 
 ## 1. The target picture
 
@@ -36,7 +37,8 @@ When you are done, the Pipelines canvas should look like this (left to right):
                        raw.context.v1 ──┴──► pulse-city ───────┴──► workflow.v1 ──► fleetpulse-notary
 ```
 
-Seven boxes, every box connected. All topic names in Condense carry our team prefix: `outliers_raw.vehicle.v1`,
+Nine boxes (with `open-meteo-feed` feeding `raw.context.v1` and `partner-gateway` reading `workflow.v1`), every box
+connected, one connector slot spare. All topic names in Condense carry our team prefix: `outliers_raw.vehicle.v1`,
 `outliers_state.v1` and so on. **Do not create new topics** except the optional one in step 7; we use 9 of the 10 allowed.
 
 Each transform's exact topics are written down in a file next to its code, so you never have to guess:
@@ -83,10 +85,9 @@ It reads the dead-letter topic and raises an alert the moment a data source star
        (keyboard shortcuts do not reach the editor, use the command bar).
 3. [ ] Paste these two lines into the terminal and press Enter after each:
        ```bash
-       rm -rf ~/fp-src && git clone -q --depth 1 -b feat/glass-cockpit-condense https://github.com/SDP42/fleetpulse.git ~/fp-src
-       cp -r ~/fp-src/condense/fleetpulse-quality/. ~/workspace/
+       rm -rf /home/condense/workspace/*
+       curl -sL https://raw.githubusercontent.com/SDP42/fleetpulse/main/scripts/condense-sync.sh | sh -s fleetpulse-quality
        ```
-       (After the branch is merged into `main`, drop `-b feat/glass-cockpit-condense`.)
 4. [ ] Check the file list on the left now shows `main.py`, `Dockerfile`, `requirements.txt`, `topology.json`, a
        `fleetpulse_quality` folder and a `vendor` folder (the `vendor` folder holds the Kafka library because Condense
        cannot download from the internet; never delete it).
@@ -118,9 +119,25 @@ It hashes every alert and partner request and seals them into a chain of checkpo
 
 Repeat step 3 exactly, with these changes:
 - [ ] Application name, image and title: `fleetpulse-notary`; description `Merkle-sealed, hash-chained checkpoints over every decision record`.
-- [ ] Copy line: `cp -r ~/fp-src/condense/fleetpulse-notary/. ~/workspace/`
+- [ ] Sync line: `... | sh -s fleetpulse-notary`
 - [ ] `INPUT_TOPICS` = `alerts.v1,workflow.v1`
 - [ ] Topics on the box: inputs `outliers_alerts.v1`, `outliers_workflow.v1`; output `outliers_state.v1`.
+
+## 4b. Deploy the two edge connectors: `open-meteo-feed` (input) and `partner-gateway` (output)
+
+Same steps as section 3; they are Python apps published as **Transform** (Condense has no separate type for custom
+sources and sinks). Both send a `pipeline.metrics` heartbeat on `state.v1` every 20 s, so `/flow` shows them as
+**CONDENSE** once they run.
+
+- [ ] `open-meteo-feed`: sync line `... | sh -s open-meteo-feed`; variables = the 7 base ones plus `POLL_S` = `300`
+      (no `INPUT_TOPICS`); topics on the box: output `outliers_raw.context.v1`. Logs: `published 2 observations`.
+- [ ] `partner-gateway`: sync line `... | sh -s partner-gateway`; the 7 base variables only (optional
+      `PARTNER_WEBHOOKS` = JSON of `party → https URL`; without it the gateway runs dry-run and logs each delivery);
+      topics on the box: input `outliers_workflow.v1`. Logs: `deliver party=insurer ... status=dry-run`.
+
+**Drafts (max 5, idle drafts deleted after 3 h).** Reuse one draft for every new app: clear the workspace, run the
+sync line for the next connector, Publish → *Create New* for a first version (or *Update Existing*). The draft's
+variable list is copied into every version published from it, so declare all variables in the draft first.
 
 ## 5. Add a second Data Simulator (more realistic input)
 
@@ -149,7 +166,7 @@ Only if Condense offers a prebuilt **Filter** / **Alert** utility connector.
 1. [ ] Create topic `outliers_alerts.urgent.v1` (Topics → Create). This is the last topic we are allowed.
 2. [ ] Add the utility: input `outliers_alerts.v1`, condition `payload.severity == "urgent"` (or the closest form the
        utility offers), output `outliers_alerts.urgent.v1`. Name it `urgent-filter`.
-3. [ ] Update the README connector table (ask a developer) so it lists 7 or 8 connectors.
+3. [ ] Set its `status` in `condense/connectors.json` and run `make condense-check` (9 of 10).
 
 ## 8. Take the submission picture
 

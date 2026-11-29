@@ -74,6 +74,10 @@ the in-process copy stands down, so new rules do not fire anywhere; `make smoke`
 | `fleetpulse-processor` | Dashcam Vision (`vehicle.vision`, JUSTIFIED_BY_VISION), Charge Exchange (`exchange.fill` on workflow.v1) | `/exchange` shows EV-07 bidding during S1; `/safety` shows "justified by dashcam" chips |
 | `pulse-city` | Golden-Hour crash response (`vehicle.impact` → `emergency.incident`, `emergency.yield`, ambulance + FNOL requests) | Scenario Lab → Crash → `/city` golden-hour panel; `make smoke` no longer warns |
 | `fleetpulse-quality`, `fleetpulse-notary` | first deployment | their `pipeline.metrics` report `runtime: condense` on `/flow` |
+| `open-meteo-feed`, `partner-gateway` | first deployment (input and output connector) | `/flow` sources/sinks read CONDENSE; Connectors KPI counts them |
+
+The order and per-draft variable names come from `make condense-check` (reads `condense/connectors.json`). After each
+deploy, set that connector's `status` to `deployed` in the manifest.
 
 Steps for an existing transform (see "Upgrading a deployed transform" below): in the code-server terminal
 `cd ~/fp-src && git pull`, copy the transform folder into the workspace, Publish → **Update Existing** with a new version,

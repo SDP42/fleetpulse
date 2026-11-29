@@ -180,16 +180,24 @@ in Condense, as a local Kafka runner, or in-process, and the UI always says whic
 | `rejected.v1` | stage B → quality | sanitised dead letters (never the payload body) |
 | `ml.v1` | ML scoring → consumers | ETA correction, P(late) |
 
-**Connectors (cap 10):**
+**Connectors (cap 10, rulebook §07).** The single source of truth is [`condense/connectors.json`](condense/connectors.json);
+`make condense-check` fails if the plan goes over 10 connectors, uses a topic outside the 9 we created, or a custom
+connector is missing its vendored Kafka wheel. `GET /api/pipeline/connectors` and the **Connectors** KPI on `/flow`
+show the live count (a connector counts as deployed once its `pipeline.metrics` heartbeat says `runtime: condense`).
 
 | # | Connector | Kind | Status |
 |---|---|---|---|
 | 1 | `probe-telematics` | prebuilt Data Simulator (Telematics) → `raw.vehicle.v1`; stage B adapts and geofences it | deployed, live |
-| 2 | `fleetpulse-processor` | custom transform, stages A to F | deployed, live (`outliers_processor-v1`, runtime `condense`); redeploy to add Dashcam Vision and Charge Exchange |
-| 3 | `pulse-city` | custom transform, city packs | deployed, live (`outliers_pulse-city-v1`); redeploy to add Golden-Hour |
-| 4 | `fleetpulse-quality` | custom transform, data quality and schema drift | code ready with tests; [deploy guide](docs/CONDENSE-PIPELINE-GUIDE.md) |
-| 5 | `fleetpulse-notary` | custom transform, Merkle-sealed checkpoints | code ready with tests; [deploy guide](docs/CONDENSE-PIPELINE-GUIDE.md) |
-| 6 | `fleet-sim-2` | prebuilt Data Simulator, second profile | planned in the guide |
+| 2 | `fleetpulse-processor` | custom transform, stages A to F | deployed, live (`outliers_processor-v1`); redeploy 1.0.5 adds Dashcam Vision and Charge Exchange |
+| 3 | `pulse-city` | custom transform, city packs | deployed, live (`outliers_pulse-city-v1`); redeploy 1.0.1 adds Golden-Hour |
+| 4 | `open-meteo-feed` | custom **input** connector: live Open-Meteo rain, air and tide → `raw.context.v1` | code ready with tests |
+| 5 | `fleetpulse-quality` | custom transform, data quality and schema drift | code ready with tests |
+| 6 | `fleetpulse-notary` | custom transform, Merkle-sealed checkpoints | code ready with tests |
+| 7 | `partner-gateway` | custom **output** connector: `partner.request` on `workflow.v1` → HTTPS webhooks (dry-run without URLs) | code ready with tests |
+| 8 | `fleet-sim-2` | prebuilt Data Simulator, second profile | planned |
+| 9 | `urgent-filter` | prebuilt Filter on `alerts.v1` → the reserved 10th topic | optional |
+
+That is 8 planned plus 1 optional, so one connector slot stays spare. Deploy steps: [docs/CONDENSE-PIPELINE-GUIDE.md](docs/CONDENSE-PIPELINE-GUIDE.md).
 
 Every custom transform ships a `topology.json` with its exact topics and accepts `INPUT_TOPICS`, so the topics can be
 declared on the Condense node and the canvas draws the full graph. Condense build servers cannot reach PyPI, so each
