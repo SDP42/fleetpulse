@@ -31,7 +31,9 @@ CHIPS = {"s08": ("Stream flow", "/flow · topology from each transform's own met
          "s16": ("Insights", "/insights · impact vs doing nothing"),
          "s17": ("War Room", "/warroom · agents advise, a human decides")}
 
-# ---------------------------------------------------------------- overlays (captions + chips)
+ACTS = {"s02": ("ACT 1", "The problem"), "s03": ("ACT 2", "The insight"), "s05": ("ACT 3", "The engine: Condense + Kafka"),
+        "s08": ("ACT 4", "Live demo"), "s17b": ("ACT 5", "The proof"), "s18": ("THE ASK", "Ready for real fleets")}
+# ---------------------------------------------------------------- overlays (captions + chips + act cards)
 overlays, plan = [], []
 for i, s in enumerate(scenes):
     vo = f"vo2/{s['id']}.mp3"; d_vo = dur(vo); slot = d_vo + 1.1
@@ -54,7 +56,11 @@ for i, s in enumerate(scenes):
     if s["id"] in CHIPS:
         chip = f"out/ov/{s['id']}_chip.png"
         overlays.append({"file": chip, "kind": "chip", "text": CHIPS[s["id"]][0], "sub": CHIPS[s["id"]][1]})
-    plan.append({"id": s["id"], "kind": s["kind"], "slot": slot, "vo": vo, "caps": caps, "chip": chip})
+    act = None
+    if s["id"] in ACTS:
+        act = f"out/ov/{s['id']}_act.png"
+        overlays.append({"file": act, "kind": "act", "text": ACTS[s["id"]][1], "sub": ACTS[s["id"]][0]})
+    plan.append({"id": s["id"], "kind": s["kind"], "slot": slot, "vo": vo, "caps": caps, "chip": chip, "act": act})
 json.dump(overlays, open("out/overlays.json", "w"))
 sh(["node", "captions.mjs", "out/overlays.json"])
 
@@ -69,15 +75,24 @@ for p in plan:
         # the recorded page fills ~993 of 1080 px (grey band below): crop a top-centred 16:9 window
         meta = json.load(open(f"clips/{p['id']}.json"))
         src = ["-ss", f"{max(0, meta['ready'] - 0.1):.3f}", "-i", f"clips/{p['id']}.webm"]
-        base = f"[0:v]fps={FPS},crop=1764:992:78:0,scale=1920:1080,tpad=stop_mode=clone:stop_duration=4,trim=duration={p['slot']:.3f},setpts=PTS-STARTPTS[b]"
+        S = p["slot"]; dirx = 0.5 + (0.28 if plan.index(p) % 2 else -0.28)
+        # slow camera: push in 8 % over the slot while panning gently left or right
+        base = (f"[0:v]fps={FPS},crop=1764:992:78:0,scale=1920:1080,tpad=stop_mode=clone:stop_duration=4,trim=duration={S:.3f},setpts=PTS-STARTPTS,"
+                f"scale=w='1920*(1+0.08*t/{S:.2f})':h=-2:eval=frame,crop=1920:1080:x='(iw-1920)*(0.5+({dirx:.2f}-0.5)*t/{S:.2f})':y='(ih-1080)*0.25',setsar=1[b]")
     ins, chain, last = [], [base], "b"
     n = 1
     for f, a, b in p["caps"]:
         ins += ["-loop", "1", "-t", f"{p['slot']:.3f}", "-i", f]
-        chain.append(f"[{last}][{n}:v]overlay=0:0:enable='between(t,{a:.2f},{b:.2f})'[v{n}]"); last = f"v{n}"; n += 1
+        chain.append(f"[{n}:v]format=rgba,fade=t=in:st={a:.2f}:d=0.22:alpha=1,fade=t=out:st={max(a + 0.3, b - 0.18):.2f}:d=0.18:alpha=1[c{n}]")
+        chain.append(f"[{last}][c{n}]overlay=0:'18*max(0,1-(t-{a:.2f})/0.3)':enable='between(t,{a:.2f},{b:.2f})'[v{n}]"); last = f"v{n}"; n += 1
     if p["chip"]:
         ins += ["-loop", "1", "-t", f"{p['slot']:.3f}", "-i", p["chip"]]
-        chain.append(f"[{last}][{n}:v]overlay=0:0:enable='between(t,0.2,{p['slot'] - 0.3:.2f})'[v{n}]"); last = f"v{n}"; n += 1
+        chain.append(f"[{n}:v]format=rgba,fade=t=out:st={p['slot'] - 0.6:.2f}:d=0.3:alpha=1[c{n}]")
+        chain.append(f"[{last}][c{n}]overlay=x='-760*pow(max(0,1-(t-0.3)/0.45),3)':y=0:enable='gte(t,0.3)'[v{n}]"); last = f"v{n}"; n += 1
+    if p.get("act"):
+        ins += ["-loop", "1", "-t", f"{p['slot']:.3f}", "-i", p["act"]]
+        chain.append(f"[{n}:v]format=rgba,fade=t=in:st=0.15:d=0.3:alpha=1,fade=t=out:st=2.1:d=0.35:alpha=1[c{n}]")
+        chain.append(f"[{last}][c{n}]overlay=x='120*pow(max(0,1-(t-0.15)/0.5),3)':y=0:enable='between(t,0.15,2.5)'[v{n}]"); last = f"v{n}"; n += 1
     sh(["ffmpeg", "-v", "error", "-y", *src, *ins, "-filter_complex", ";".join(chain), "-map", f"[{last}]",
         "-t", f"{p['slot']:.3f}", "-r", str(FPS), "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", out])
     print("segment", p["id"], f"{p['slot']:.2f}s")
@@ -93,6 +108,10 @@ for i in range(1, len(segs)):
     tr = "smoothleft" if plan[i]["kind"] != plan[i - 1]["kind"] else "fade"
     chain.append(f"[{last}][{i}:v]xfade=transition={tr}:duration={XF}:offset={off:.3f}[x{i}]"); last = f"x{i}"
 total = starts[-1] + plan[-1]["slot"]
+acts_at = [starts[i] for i, p in enumerate(plan) if p.get("act")]
+bar = [f"drawbox=x=0:y=1072:w=iw:h=8:color=0x0a0d10@0.55:t=fill", f"drawbox=x=0:y=1073:w='iw*t/{total:.2f}':h=6:color=0x4fd18b@0.95:t=fill"]
+bar += [f"drawbox=x={int(1920 * a / total)}:y=1068:w=3:h=12:color=0xe6e9e4@0.8:t=fill" for a in acts_at]
+chain.append(f"[{last}]" + ",".join(bar) + "[final]"); last = "final"
 sh(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(chain), "-map", f"[{last}]", "-c:v", "libx264",
     "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "out/video_only.mp4"])
 print("video", round(total, 2), "s")

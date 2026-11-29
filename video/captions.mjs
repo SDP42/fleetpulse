@@ -18,9 +18,14 @@ html,body{margin:0;width:1920px;height:1080px;background:transparent;font-family
 .dot{width:14px;height:14px;border-radius:50%;background:#ff5468;box-shadow:0 0 0 6px rgba(255,84,104,.22)}
 .chip b{font:700 26px Mono,monospace;letter-spacing:.06em;color:#b3a8ff}
 .chip span{font-size:26px;font-weight:600}
+.act{position:absolute;right:56px;top:150px;display:flex;align-items:center;gap:18px;padding:16px 28px 16px 20px;border-radius:14px;background:rgba(10,13,16,.86);border:1px solid rgba(79,209,139,.55);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.act span{font:700 22px Mono,monospace;letter-spacing:.14em;color:#0a0d10;background:#4fd18b;padding:6px 12px;border-radius:8px}
+.act b{font-size:36px;font-weight:700;color:#fff;letter-spacing:-.01em}
 .chip small{display:block;font:400 18px Mono,monospace;color:#9fb0c0;margin-top:2px}
 </style></head><body>${it.kind === 'chip'
   ? `<div class="chip"><div class="dot"></div><div><b>LIVE · localhost</b> <span>${it.text}</span><small>${it.sub || ''}</small></div></div>`
+  : it.kind === 'act'
+  ? `<div class="act"><span>${it.sub}</span><b>${it.text}</b></div>`
   : `<div class="cap">${it.text}</div>`}</body></html>`;
 
 const browser = await chromium.launch({ channel: 'chrome' });

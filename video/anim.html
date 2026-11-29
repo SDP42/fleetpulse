@@ -114,7 +114,12 @@ s02(u,d,c){ chrome('01','THE PROBLEM',u,d);
   txt('Found late.',900,700,{size:72,w:700,col:C.warn,a:e});txt('Every partner finds out last.',900,770,{size:40,col:C.dim,a:e});
   rr(1500,640,260,140,14,'rgba(240,82,79,0.12)',C.warn,2,e);txt('PROMISED 10:40',1630,680,{size:18,f:'B612M',col:C.dim,al:'center',a:e});txt('10:52',1630,750,{size:64,f:'B612M',w:700,col:C.warn,al:'center',a:e});
 },
-s03(u,d,c){ chrome('02','OUR APPROACH',u,d);
+s03(u,d,c0){ chrome('02','OUR INSIGHT',u,d);
+  { const a=seg(u,c0(0),c0(0)+.5)*(1-seg(u,c0(.22),c0(.22)+.5)); if(a>0){
+    txt('Not more alerts.',W/2,470,{size:84,w:600,col:C.dim,al:'center',a});
+    const sw=eo(seg(u,c0(.07),c0(.07)+.5)); rr(W/2-measure('Not more alerts.',84,600)/2,440,measure('Not more alerts.',84,600)*sw,6,3,C.warn,null,1,a);
+    const b=seg(u,c0(.1),c0(.1)+.6)*a; ctx.save(); glow(C.sel,40*b); txt('One decision.',W/2,600,{size:110,w:700,col:C.sel,al:'center',a:b}); ctx.restore(); } }
+  const c=f=>c0(.26+f*.74); if(u<c(0)-.05) return;
   const fac=[['D','Delay',29,C.cau],['H','Health',14,C.warn],['E','Energy',15,C.warn],['C','Congestion',10,C.cau],['L','Loading bay',6,C.steel],['S','Safety',8,C.steel]];
   const a=seg(u,c(0),c(0)+.6);txt('One explainable risk per delivery',120,200,{size:44,w:600,a});
   txt('DL-17 · EV-07 · promised 10:40',120,246,{size:22,f:'B612M',col:C.dim,a});
@@ -247,7 +252,19 @@ s07c(u,d,c){ chrome('07','LIVE IN CONDENSE',u,d);
   L.forEach(([l,col],i)=>{const t0=c(.66)+i*.22;const shown=type(l,u,t0,90);if(!shown)return;txt(shown,350,320+i*62,{size:28,f:'B612M',col});
     if(col===C.bone&&shown.length===l.length)txt('●',1560,320+i*62,{size:22,f:'B612M',col:C.ok,al:'right'});});
 },
-s17b(u,d,c){ chrome('09','WHY FLEETPULSE WINS',u,d);
+s17b(u,d,c0){ chrome('09','THE PROOF',u,d);
+  { const out=1-seg(u,c0(.52),c0(.52)+.5);
+    const T=[['ETA ERROR',12.4,3.4,1,' min','from GPS-only to ML'],['KAFKA TRAFFIC',0,-80,0,' %','change suppression'],['EVENT → SCREEN',0,11,0,' ms','p95 latency'],['AUTOMATED TESTS',0,89,0,'','one-command demo']];
+    if(out>0){ txt('MEASURED ON THE SIMULATOR',W/2,230,{size:22,f:'B612M',col:C.steel,al:'center',ls:5,a:out*seg(u,c0(0),c0(0)+.5)});
+    T.forEach(([lab,a0,a1,dp,unit,sub],i)=>{ const t0=c0(.03+i*.12); const k=spring(u-t0,11,.75); if(k<=0) return;
+      const x=150+i*410, y=330+(1-clamp(k))*40, al=clamp(k)*out; const v=lerp(a0,a1,eo(seg(u,t0+.2,t0+1.6)));
+      ctx.save(); glow(C.sel,18*al); rr(x,y,370,330,22,'rgba(18,23,28,0.92)',C.sel+'aa',1.8,al); ctx.restore();
+      rr(x,y,370,6,3,i===0?C.ok:i===1?C.route:i===2?C.cau:C.sel,null,1,al);
+      txt(lab,x+30,y+60,{size:20,f:'B612M',w:700,col:C.steel,ls:2,a:al});
+      txt((v>0&&i===1?'+':'')+v.toFixed(dp)+unit,x+30,y+185,{size:62,f:'B612M',w:700,col:'#fff',a:al});
+      txt(sub,x+30,y+270,{size:22,col:C.dim,a:al}); }); }
+    if(u<c0(.55)) return; }
+  const c=f=>c0(.56+f*.44);
   const a=seg(u,c(.02),c(.02)+.5);
   rr(120,200,620,560,20,'rgba(18,23,28,0.85)',C.hair,1.5,a);txt('Typical fleet tools',160,270,{size:36,w:600,col:C.dim,a});
   ['Alerts on separate screens','Dashboards after the fact','Phone calls to partners','No proof of what was decided'].forEach((s,i)=>txt('—  '+s,160,350+i*80,{size:28,col:C.dim,a:a*seg(u,c(.05)+i*.3,c(.05)+i*.3+.4)}));
@@ -265,8 +282,10 @@ s18(u,d,c){
   const a=seg(u,c(0),c(0)+.8),s=lerp(.94,1,eo(a));
   ctx.save();ctx.translate(W/2,430);ctx.scale(s,s);glow(C.sel,40*a);txt('FleetPulse',0,0,{size:160,w:700,al:'center',a});ctx.restore();
   const tg='Every signal. One decision. Decided in the stream.';txt(type(tg,u,c(.12),30),W/2,540,{size:46,w:600,col:C.sel,al:'center'});
-  txt('All data synthetic · every partner is a sandbox company',W/2,640,{size:26,f:'B612M',col:C.dim,al:'center',a:seg(u,c(.4),c(.4)+.6)});
-  const e=seg(u,c(.6),c(.6)+.6);
+  { const k=seg(u,c(.3),c(.3)+.6); ctx.save(); glow(C.ok,20*k); rr(W/2-430,585,860,64,32,'rgba(79,209,139,0.10)',C.ok,1.6,k); ctx.restore();
+    txt('Ready for real fleets, through Condense connectors',W/2,627,{size:30,w:600,col:C.ok,al:'center',a:k}); }
+  txt('All data synthetic · every partner is a sandbox company',W/2,705,{size:26,f:'B612M',col:C.dim,al:'center',a:seg(u,c(.5),c(.5)+.6)});
+  const e=seg(u,c(.68),c(.68)+.6);
   txt('Team Outliers  ·  Configure 2026  ·  Condense × Bosch MPS',W/2,780,{size:32,w:600,al:'center',a:e});
   txt('github.com/SDP42/fleetpulse',W/2,840,{size:30,f:'B612M',col:C.ok,al:'center',a:e});
 }};

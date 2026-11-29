@@ -3,32 +3,32 @@
   "id": "s01",
   "kind": "anim",
   "title": "FleetPulse",
-  "say": "It is nine forty on a monsoon morning in Mumbai. Priya runs dispatch for forty one delivery vans, and every van carries a promise. This is how FleetPulse keeps those promises, deciding in real time inside a Condense stream.",
-  "vo": 12.73,
+  "say": "Forty one vans. Forty one promises. And one monsoon morning in Mumbai that can break them all. This is FleetPulse. It decides in real time, inside a Condense stream, which delivery is about to fail, and how to save it.",
+  "vo": "Forty one vans. Forty one promises. And one monsoon morning in Mumbai that can break them all. This is FleetPulse. It decides in real time, inside a Condense stream, which delivery is about to fail, and how to save it.",
   "dur": 13.83
  },
  {
   "id": "s02",
   "kind": "anim",
   "title": "The problem",
-  "say": "Priya's screens are full of alerts: GPS, engine health, traffic, loading bays, E V batteries, rain. Van E V zero seven is running hot, its battery is low, and the road ahead is flooding. But no screen tells her which delivery will actually miss its promise, or what she can still do about it. So the late delivery is found after it is already late, and every partner finds out last.",
-  "vo": 22.73,
+  "say": "Meet Priya, the dispatcher. Van E V zero seven is running hot, its battery is low, and the road ahead is flooding. Her screens are full of alerts, but not one tells her which delivery will miss its promise, or what she can still do. So the miss is found after it happens, and every partner hears last.",
+  "vo": "Meet Priya, the dispatcher. Van E V zero seven is running hot, its battery is low, and the road ahead is flooding. Her screens are full of alerts, but not one tells her which delivery will miss its promise, or what she can still do. So the miss is found after it happens, and every partner hears last.",
   "dur": 23.83
  },
  {
   "id": "s03",
   "kind": "anim",
   "title": "Our approach",
-  "say": "FleetPulse fuses every signal into one explainable risk score per delivery, broken into points per cause. It ranks recovery options, a handoff, a reroute, another bay or a charging stop, and checks each against hard constraints like battery reserve and vehicle health. A human approves with one click, the decision flows back through the stream, and every partner is told automatically.",
-  "vo": 21.36,
+  "say": "Our insight is simple. Fleets do not need more alerts. They need one decision. FleetPulse fuses every signal into one explainable risk score per delivery, ranks only the recovery options that pass hard constraints, and lets Priya approve with one click. The decision flows back through Kafka, and every partner is told automatically.",
+  "vo": "Our insight is simple. Fleets do not need more alerts. They need one decision. FleetPulse fuses every signal into one explainable risk score per delivery, ranks only the recovery options that pass hard constraints, and lets Priya approve with one click. The decision flows back through Kafka, and every partner is told automatically.",
   "dur": 22.46
  },
  {
   "id": "s04",
   "kind": "anim",
   "title": "Why it is different",
-  "say": "What makes it different? The decision is made in the stream, explained point by point, measured against doing nothing, and sealed in a tamper evident chain.",
-  "vo": 8.48,
+  "say": "Decided in the stream. Explained point by point. Measured against doing nothing. And sealed, so it can never be quietly changed.",
+  "vo": "Decided in the stream. Explained point by point. Measured against doing nothing. And sealed, so it can never be quietly changed.",
   "dur": 9.58
  },
  {
@@ -156,17 +156,17 @@
  {
   "id": "s17b",
   "kind": "anim",
-  "title": "Why FleetPulse wins",
-  "say": "So why FleetPulse? Other tools show alerts. FleetPulse makes the decision, explains it, checks it against hard constraints, measures its impact and proves it was not tampered with. All in the stream, on Condense: simulators, custom connectors, four custom transforms, and a closed loop back through Kafka.",
-  "vo": 18.54,
+  "title": "The proof",
+  "say": "And it works. E T A error falls from twelve minutes to under three and a half. Kafka traffic drops by eighty percent. Events reach the screen in eleven milliseconds, backed by eighty nine tests. Other tools show alerts. FleetPulse makes the decision, and proves it, on Condense.",
+  "vo": "And it works. E T A error falls from twelve minutes to under three and a half. Kafka traffic drops by eighty percent. Events reach the screen in eleven milliseconds, backed by eighty nine tests. Other tools show alerts. FleetPulse makes the decision, and proves it, on Condense.",
   "dur": 19.64
  },
  {
   "id": "s18",
   "kind": "anim",
   "title": "Close",
-  "say": "FleetPulse. Every signal, one decision, decided in the stream on Condense. All data is synthetic and every partner is a sandbox company. Built by team Outliers for Configure twenty twenty six.",
-  "vo": 11.67,
+  "say": "Every signal. One decision. Decided in the stream. FleetPulse is ready to plug into real fleets through Condense connectors. All data here is synthetic, and every partner is a sandbox. We are team Outliers. Thank you.",
+  "vo": "Every signal. One decision. Decided in the stream. FleetPulse is ready to plug into real fleets through Condense connectors. All data here is synthetic, and every partner is a sandbox. We are team Outliers. Thank you.",
   "dur": 12.77
  }
 ]
