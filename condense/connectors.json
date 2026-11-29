@@ -56,7 +56,7 @@
    "extra_env": {
     "POLL_S": "300"
    },
-   "version": "1.0.2"
+   "version": "1.0.3"
   },
   {
    "order": 5,
@@ -87,19 +87,19 @@
    "dir": "partner-gateway",
    "status": "deployed",
    "extra_env": {},
-   "version": "1.0.0",
+   "version": "1.0.1",
    "published_as": "Output Connector"
   },
   {
    "order": 8,
    "name": "fleet-sim-2",
    "kind": "prebuilt input",
-   "type": "Data Simulator (second profile, 3000 ms)",
+   "type": "Data Simulator (Telematics, 3000 ms)",
    "outputs": [
     "raw.vehicle.v1"
    ],
-   "status": "optional",
-   "note": "only after both retire nodes are deleted (would be the 10th node otherwise)"
+   "status": "planned",
+   "note": "form filled; deploy needs the Kafka password"
   },
   {
    "order": 9,
@@ -113,23 +113,8 @@
     "alerts.urgent.v1"
    ],
    "status": "optional"
-  },
-  {
-   "order": 10,
-   "name": "fleetpulse-processor",
-   "kind": "custom transform",
-   "status": "retire",
-   "note": "old node in Error, superseded by fleetpulse-processor-v2; delete it (counts against the cap until then)",
-   "outputs": []
-  },
-  {
-   "order": 11,
-   "name": "pulse-city",
-   "kind": "custom transform",
-   "status": "retire",
-   "note": "old node in Error, superseded by pulse-city-v2; delete it",
-   "outputs": []
   }
  ],
- "verified": "29 Nov 2026 ~18:25 IST: 9 nodes on the canvas (7 running, 2 retire in Error). Consumer groups processor/pulse-city/quality/notary/partner-gateway STABLE with 1 member each; every custom connector's pipeline.metrics says runtime=condense."
+ "verified": "29 Nov 2026 ~18:45 IST: 7 nodes, all Running, 0 Error (old fleetpulse-processor and pulse-city deleted). 5 consumer groups STABLE with 1 Condense member; every custom connector's pipeline.metrics says runtime=condense (open-meteo-feed 1.0.3, partner-gateway 1.0.1).",
+ "canvas_note": "Condense draws canvas edges only from prebuilt connectors' direction-marked topic fields (e.g. Data Simulator publishTopic, direction=output). Custom-app variables offer String/Integer/Password/Boolean/Float only, so custom nodes cannot declare a direction; the app's /flow page draws the full topology from each topology.json instead."
 }

@@ -185,19 +185,21 @@ in Condense, as a local Kafka runner, or in-process, and the UI always says whic
 connector is missing its vendored Kafka wheel. `GET /api/pipeline/connectors` and the **Connectors** KPI on `/flow`
 show the live count (a connector counts as deployed once its `pipeline.metrics` heartbeat says `runtime: condense`).
 
-| # | Connector | Kind | Status (verified 29 Nov, 18:25 IST) |
+| # | Connector | Kind | Status (verified 29 Nov, 18:45 IST) |
 |---|---|---|---|
-| 1 | `probe-telematics` | prebuilt Data Simulator (Telematics) → `raw.vehicle.v1`; stage B adapts and geofences it | running |
+| 1 | `probe-telematics` | prebuilt Data Simulator (Telematics, 2000 ms) → `raw.vehicle.v1`; stage B adapts and geofences it | running |
 | 2 | `fleetpulse-processor-v2` | custom transform, stages A to F (incl. Dashcam Vision, Charge Exchange) | running 1.0.6, group `outliers_processor-v1` |
 | 3 | `pulse-city-v2` | custom transform, city packs (incl. Golden-Hour) | running 1.0.2, group `outliers_pulse-city-v1` |
-| 4 | `open-meteo-feed` | custom **Input Connector**: live Open-Meteo rain, air and tide → `raw.context.v1` | running 1.0.2 |
+| 4 | `open-meteo-feed` | custom **Input Connector**: live Open-Meteo rain, air and tide → `raw.context.v1` | running 1.0.3 |
 | 5 | `fleetpulse-quality` | custom transform, data quality and schema drift | running 1.0.1, group `outliers_quality-v1` |
 | 6 | `fleetpulse-notary` | custom transform, Merkle-sealed checkpoints | running 1.0.1, group `outliers_notary-v1` |
-| 7 | `partner-gateway` | custom **Output Connector**: `partner.request` on `workflow.v1` → HTTPS webhooks (dry-run without URLs) | running 1.0.0, group `outliers_partner-gateway-v1` |
-| – | `fleetpulse-processor`, `pulse-city` (old nodes) | superseded by the `-v2` nodes, in Error | **to delete**: they still count against the cap |
-| – | `fleet-sim-2`, `urgent-filter` | prebuilt Data Simulator / Filter | optional, only after the two old nodes are deleted |
+| 7 | `partner-gateway` | custom **Output Connector**: `partner.request` on `workflow.v1` → HTTPS webhooks (dry-run without URLs) | running 1.0.1, group `outliers_partner-gateway-v1` |
+| 8 | `fleet-sim-2` | prebuilt Data Simulator (Telematics, 3000 ms) → `raw.vehicle.v1` | being deployed |
+| – | `urgent-filter` | prebuilt Filter → reserved 10th topic | optional |
 
-Today 9 of 10 slots are used (7 live + 2 old nodes awaiting deletion). Deploy steps: [docs/CONDENSE-PIPELINE-GUIDE.md](docs/CONDENSE-PIPELINE-GUIDE.md).
+7 of 10 slots are used (8 with `fleet-sim-2`); the two superseded nodes were deleted. Every client follows rulebook §07 *plan for reconnects*: bounded reconnect backoff, idempotent lz4 producers with retries, and no crash on a full queue.
+
+**Why the Condense canvas shows few lines:** Condense draws edges from the direction-marked topic fields of its prebuilt connectors (e.g. the Data Simulator's *Output Topic*). Custom applications can only declare String / Integer / Password / Boolean / Float variables, so a custom node cannot mark a topic as input or output. Each transform's exact topics are in its `topology.json`, and the app's `/flow` page draws the complete, live topology from them. Deploy steps: [docs/CONDENSE-PIPELINE-GUIDE.md](docs/CONDENSE-PIPELINE-GUIDE.md).
 
 Every custom transform ships a `topology.json` with its exact topics and accepts `INPUT_TOPICS`, so the topics can be
 declared on the Condense node and the canvas draws the full graph. Condense build servers cannot reach PyPI, so each

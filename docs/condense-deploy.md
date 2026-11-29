@@ -4,6 +4,9 @@ Last updated: Sun 29 Nov 2026 (both transforms live; redeploys pending for the l
 
 ## Status
 
+> **29 Nov, 18:45 IST:** old `fleetpulse-processor` and `pulse-city` nodes deleted (7 of 10 used, 0 errors); open-meteo-feed
+> 1.0.3 and partner-gateway 1.0.1 rolled out with reconnect/idempotence hardening; `fleet-sim-2` being added.
+>
 > **29 Nov, 18:25 IST:** the full pipeline runs in Condense: probe-telematics, fleetpulse-processor-v2 (1.0.6),
 > pulse-city-v2 (1.0.2), open-meteo-feed (1.0.2, Input Connector), fleetpulse-quality, fleetpulse-notary (1.0.1) and
 > partner-gateway (1.0.0, Output Connector). Every consumer group is STABLE with one Condense member. The old
