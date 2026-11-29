@@ -1,16 +1,17 @@
 // v2 component kit (docs/next/UI-UX-SPEC.md §3): one look for every new surface.
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { ChevronDown, Cpu, Hash } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Spark } from '../ui'
+import CountUp from '../../reactbits/CountUp'
 import './kit.css'
 
 export const TOPIC_COLOR: Record<string, string> = {
-  'raw.vehicle.v1': '#6cb6ff', 'raw.ops.v1': '#ffb020', 'raw.infra.v1': '#3ee6c1', 'raw.context.v1': '#7dd3fc',
-  'state.v1': '#e8eef3', 'alerts.v1': '#ff5468', 'workflow.v1': '#8b7bff', 'ml.v1': '#f472b6', 'rejected.v1': '#ff5468',
+  'raw.vehicle.v1': '#4cc9f0', 'raw.ops.v1': '#f2a93b', 'raw.infra.v1': '#4fd18b', 'raw.context.v1': '#8fb8c9',
+  'state.v1': '#e6e9e4', 'alerts.v1': '#f0524f', 'workflow.v1': '#9fb0bf', 'ml.v1': '#d68fb4', 'rejected.v1': '#f0524f',
 }
-export const topicColor = (t?: string) => TOPIC_COLOR[t ?? ''] ?? '#8b7bff'
+export const topicColor = (t?: string) => TOPIC_COLOR[t ?? ''] ?? '#9fb0bf'
 
 /** Floating panel over a map: blur, elevation, optional collapsible header. */
 export function GlassPanel({ title, right, children, className = '', collapsible = false, defaultOpen = true }: {
@@ -45,8 +46,16 @@ export function Ticker({ value, decimals = 0, prefix = '', suffix = '' }: { valu
     const c = animate(mv, value, { duration: 0.6, ease: [0.2, 0.8, 0.2, 1] })
     return () => c.stop()
   }, [value, reduce])
-  if (value == null) return <span className="tick">—</span>
+  if (value == null) return <span className="tick" aria-label="no data">--</span>
   return <motion.span className="tick">{text}</motion.span>
+}
+
+/** Odometer readout (React Bits CountUp, roll mode): each digit column springs to its new value. B612 figures. */
+export function Readout({ value, decimals = 0, suffix = '', className = '' }: { value: number | null | undefined; decimals?: number; suffix?: string; className?: string }) {
+  const reduce = useReducedMotion()
+  if (value == null || Number.isNaN(value)) return <span className={`readout ${className}`} aria-label="no data">--</span>
+  if (reduce) return <span className={`readout ${className}`}>{value.toFixed(decimals)}{suffix}</span>
+  return <span className={`readout ${className}`}><CountUp to={value} mode="roll" easing="spring" duration={0.9} trigger="load" decimals={decimals} suffix={suffix} /></span>
 }
 
 /** KPI: label, rolling number, delta chip, 40×16 sparkline. */
@@ -72,7 +81,7 @@ const bandColor = (b: string) => (b === 'urgent' ? 'var(--crit)' : b === 'high' 
 export function RiskBadge({ R, band, prev }: { R: number; band: string; prev?: number | null }) {
   const trend = prev == null ? 0 : R - prev
   return (
-    <span className="risk-badge" style={{ ['--b' as any]: bandColor(band) }} title={`Risk ${Math.round(R)} (${band}) — a review-priority index, not a probability`}>
+    <span className="risk-badge" style={{ ['--b' as any]: bandColor(band) }} title={`Risk ${Math.round(R)} (${band}): a review-priority index, not a probability`}>
       <b><Ticker value={Math.round(R)} /></b>
       {trend !== 0 && <i aria-label={trend > 0 ? 'rising' : 'falling'}>{trend > 0 ? '↑' : '↓'}</i>}
     </span>

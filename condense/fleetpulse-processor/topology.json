@@ -1,0 +1,32 @@
+{
+  "name": "fleetpulse-processor",
+  "kind": "custom transform",
+  "inputs": [
+    "raw.vehicle.v1",
+    "raw.ops.v1",
+    "raw.infra.v1",
+    "raw.context.v1"
+  ],
+  "outputs": [
+    "state.v1",
+    "alerts.v1",
+    "rejected.v1",
+    "workflow.v1"
+  ],
+  "topic_prefix": "outliers_",
+  "consumer_group": "outliers_processor-v1",
+  "condense_topics": {
+    "input": [
+      "outliers_raw.vehicle.v1",
+      "outliers_raw.ops.v1",
+      "outliers_raw.infra.v1",
+      "outliers_raw.context.v1"
+    ],
+    "output": [
+      "outliers_state.v1",
+      "outliers_alerts.v1",
+      "outliers_rejected.v1",
+      "outliers_workflow.v1"
+    ]
+  }
+}

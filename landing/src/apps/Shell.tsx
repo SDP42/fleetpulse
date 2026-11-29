@@ -1,4 +1,4 @@
-import { ChevronDown, Activity, BarChart3, Crosshair, Battery, Building2, LayoutGrid, MapPinned, Navigation, ScanLine, Theater, ShieldAlert, Truck, Warehouse } from 'lucide-react'
+import { ChevronDown, Activity, Fingerprint, Network, ShieldCheck, BarChart3, Crosshair, Battery, Building2, LayoutGrid, MapPinned, Navigation, ScanLine, Theater, ShieldAlert, Truck, Warehouse } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Assistant } from './Assistant'
@@ -6,6 +6,7 @@ import { onLive, useLive, usePoll } from './api'
 import { pushToast, ToastStack } from './kit'
 import { CommandPalette } from './kit/CommandPalette'
 import './theme.css'
+import './cockpit-apps.css'
 
 export const PERSONAS = [
   { to: '/command', label: 'Command', icon: Crosshair, who: 'Operations supervisor', job: 'Every open issue across every domain in one inbox, with the action that resolves it.' },
@@ -20,13 +21,16 @@ export const PERSONAS = [
   { to: '/insights', label: 'Insights', icon: BarChart3, who: 'Operations lead', job: 'BI: on-time rate, causes, automation, pipeline health.' },
   { to: '/theatre', label: 'Theatre', icon: Theater, who: 'Ecosystem', job: 'One stream, a whole city: every partner reacting live.' },
   { to: '/xray', label: 'X-Ray', icon: ScanLine, who: 'Pipeline', job: 'Every record through the Condense transform, stage by stage, live.' },
+  { to: '/flow', label: 'Pipeline', icon: Network, who: 'Stream topology', job: 'Every source, topic, Condense transform and consumer group, live.' },
+  { to: '/quality', label: 'Quality', icon: ShieldCheck, who: 'Data quality', job: 'Dead-letter scorecards and schema-drift alerts from a Condense transform.' },
+  { to: '/notary', label: 'Notary', icon: Fingerprint, who: 'Tamper evidence', job: 'Merkle-sealed, chained checkpoints over every decision record.' },
 ] as const
 
 const GROUPS: [string, string[]][] = [
   ['Run the operation', ['/command', '/ops', '/yard', '/energy', '/fleet']],
   ['In the field', ['/driver', '/track']],
   ['Oversight', ['/safety', '/city', '/insights']],
-  ['Experiences', ['/theatre', '/xray']],
+  ['Stream', ['/flow', '/xray', '/quality', '/notary', '/theatre']],
 ]
 
 function Switcher({ current }: { current?: (typeof PERSONAS)[number] }) {
@@ -73,7 +77,7 @@ export function Shell({ theme, children, title }: { theme: 'ops' | 'field'; chil
   const loc = useLocation()
   const path = '/' + loc.pathname.split('/')[1]
   const current = PERSONAS.find((p) => p.to === path)
-  const role = ({ '/command': 'supervisor', '/ops': 'dispatcher', '/driver': 'driver', '/track': 'customer', '/fleet': 'fleet', '/energy': 'energy', '/safety': 'safety', '/city': 'city', '/yard': 'yard', '/insights': 'insights' } as Record<string, string>)[path]
+  const role = ({ '/hub': 'supervisor', '/command': 'supervisor', '/ops': 'dispatcher', '/driver': 'driver', '/track': 'customer', '/fleet': 'fleet', '/energy': 'energy', '/safety': 'safety', '/city': 'city', '/yard': 'yard', '/insights': 'insights', '/flow': 'pipeline', '/quality': 'pipeline', '/notary': 'pipeline', '/xray': 'pipeline', '/theatre': 'pipeline' } as Record<string, string>)[path]
   const { data: health } = usePoll<any>('/api/health', 4000)
   useEffect(() => {
     let last = 0

@@ -1,8 +1,9 @@
 // Chart kit (dataviz method): thin marks, 4px rounded data-ends from one baseline, 2px lines + 10% area wash,
 // hairline recessive grid, one y-axis, hover tooltips with generous hit targets, text in ink tokens (never series color).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { monotonePath } from './ui'
 
-// Categorical (validated on #111a24 dark surface: CVD ΔE ≥ 8.4, normal ≥ 19.3, contrast ≥ 3:1) — fixed order, never cycled.
+// Categorical (validated on #12171c dark surface: CVD ΔE ≥ 8.4, normal ≥ 19.3, contrast ≥ 3:1) — fixed order, never cycled.
 export const SERIES = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#0ca30c', '#9085e9', '#e66767']
 export const STATUS = { good: 'var(--live)', warning: 'var(--warn)', critical: 'var(--crit)', info: 'var(--sel)' }
 
@@ -84,7 +85,7 @@ export function Line({ points, height = 160, color = SERIES[0], unit = '', yMin,
     const ticks = nice(Math.max(1, ...ys) - lo).map((t) => t + lo)
     const top = ticks.at(-1)!
     const pts = points.map((p, i) => [points.length < 2 ? W : (i / (points.length - 1)) * W, H - ((p.y - lo) / (top - lo || 1)) * H] as const)
-    const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')
+    const path = monotonePath(pts.map((p) => [p[0], p[1]] as [number, number]))
     return { ticks, lo, top, path, area: pts.length ? `${path}L${W},${H}L0,${H}Z` : '', pts }
   }, [points, H, yMin])
   if (points.length < 2) return <div className="ch-empty">{points.length === 1 ? `${points[0].y.toLocaleString('en-IN')}${unit} at ${points[0].x}. The run just started; the line draws from the next minute.` : 'Waiting for the first data point of this run…'}</div>
@@ -97,8 +98,8 @@ export function Line({ points, height = 160, color = SERIES[0], unit = '', yMin,
         onMouseLeave={() => setHi(null)}>
         {ticks.map((t) => <i key={t} className="ch-grid" style={{ bottom: `${((t - lo) / (top - lo || 1)) * 100}%` }} />)}
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H} aria-hidden>
-          <path d={area} fill={color} opacity={0.1} />
-          <path d={path} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={area} fill={color} opacity={0.06} />
+          <path d={path} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
         </svg>
         <span className="ch-dot" style={{ left: `${(last[0] / W) * 100}%`, top: last[1], background: color }} />
         <b className="ch-end mono" style={{ top: last[1] }}>{fmtN(points.at(-1)!.y)}{unit}</b>

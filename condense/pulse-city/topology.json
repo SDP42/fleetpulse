@@ -1,0 +1,26 @@
+{
+  "name": "pulse-city",
+  "kind": "custom transform",
+  "inputs": [
+    "raw.vehicle.v1",
+    "raw.context.v1"
+  ],
+  "outputs": [
+    "alerts.v1",
+    "workflow.v1",
+    "state.v1"
+  ],
+  "topic_prefix": "outliers_",
+  "consumer_group": "outliers_pulse-city-v1",
+  "condense_topics": {
+    "input": [
+      "outliers_raw.vehicle.v1",
+      "outliers_raw.context.v1"
+    ],
+    "output": [
+      "outliers_alerts.v1",
+      "outliers_workflow.v1",
+      "outliers_state.v1"
+    ]
+  }
+}

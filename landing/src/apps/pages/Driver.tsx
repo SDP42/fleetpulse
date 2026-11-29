@@ -100,8 +100,8 @@ export default function Driver() {
     return [[van.lon, van.lat] as [number, number], ...plan.slice(bi + 1)]
   }, [plan, Math.round((van?.lat ?? 0) * 2000), Math.round((van?.lon ?? 0) * 2000)])
   const lines: Line[] = useMemo(() => [
-    ...(best ? [{ id: 'nav-alt', coords: best.geometry, color: '#1565c0', width: 4, opacity: 0.45, dashed: true }] : []),
-    ...(ahead.length > 1 ? [{ id: 'nav', coords: ahead, color: '#1565c0', width: 7, opacity: 0.95 }] : []),
+    ...(best ? [{ id: 'nav-alt', coords: best.geometry, color: '#0b6f99', width: 4, opacity: 0.55, dashed: true }] : []),
+    ...(ahead.length > 1 ? [{ id: 'nav', coords: ahead, color: '#a8239f', width: 7, opacity: 0.95 }] : []),
   ], [best?.id, best?.geometry?.length, ahead])
   const points: Point[] = useMemo(() => {
     const pts: Point[] = []

@@ -45,3 +45,12 @@ measurements are `null`, never silently zero; IDs are synthetic.
 * `alert.opened` / `alert.updated` / `alert.resolved` (on `P.alerts.v1`): alert_id, severity, score,
   reason_codes, lifecycle_status.
 * `rejected` (on `P.rejected.v1`): source_event_id, error_code, reason, sanitized summary.
+* `quality.scorecard` (on `P.state.v1`, from fleetpulse-quality): seq, window_s, inputs_total, rejected_total,
+  reject_rate, overall_health (0-100), sources[] {source_event_type, rejected_total, rejected_window, reasons{code: n},
+  health, drifting}, recent_drift[].
+* `quality.drift` (on `P.alerts.v1`, from fleetpulse-quality): drift_id, source_event_type, error_code,
+  kind (`first_failure` | `new_error_code` | `new_payload_shape`), severity (`high` | `monitor`), summary,
+  payload_keys[], sample_event_id.
+* `ledger.checkpoint` (on `P.state.v1`, from fleetpulse-notary): seq, count, merkle_root, prev_hash, hash
+  (SHA-256 of `seq|merkle_root|prev_hash|count`), leaves[] {event_id, topic, event_type, leaf (SHA-256 of canonical
+  JSON: sorted keys, `,` and `:` separators, UTF-8)}, sealed_by, algorithm.

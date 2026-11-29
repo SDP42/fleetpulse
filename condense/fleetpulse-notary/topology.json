@@ -1,0 +1,22 @@
+{
+  "name": "fleetpulse-notary",
+  "kind": "custom transform",
+  "inputs": [
+    "alerts.v1",
+    "workflow.v1"
+  ],
+  "outputs": [
+    "state.v1"
+  ],
+  "topic_prefix": "outliers_",
+  "consumer_group": "outliers_notary-v1",
+  "condense_topics": {
+    "input": [
+      "outliers_alerts.v1",
+      "outliers_workflow.v1"
+    ],
+    "output": [
+      "outliers_state.v1"
+    ]
+  }
+}

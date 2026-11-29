@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T01:40:00+05:30",
+  "title": "Design System: FleetPulse",
+  "extensions": {
+    "colorMeta": {
+      "normal-green": { "role": "primary", "displayName": "Normal Green", "tonalRamp": ["#0b2a19", "#13442a", "#1d6340", "#2a8556", "#3aa96f", "#4fd18b", "#8ee3b4", "#d3f5e2"] },
+      "select-cyan": { "role": "primary", "displayName": "Select Cyan", "tonalRamp": ["#08283a", "#0d405c", "#135b83", "#1b7aab", "#2fa0d1", "#4cc9f0", "#94def6", "#d6f3fc"] },
+      "route-magenta": { "role": "primary", "displayName": "Route Magenta", "tonalRamp": ["#33102f", "#521a4c", "#77266e", "#9c3392", "#c045b6", "#e05ad6", "#ed98e6", "#f9d9f6"] },
+      "caution-amber": { "role": "secondary", "displayName": "Caution Amber", "tonalRamp": ["#3a2408", "#5a380d", "#7d4f13", "#a3691b", "#cb8727", "#f2a93b", "#f7cb84", "#fcecd2"] },
+      "warning-red": { "role": "secondary", "displayName": "Warning Red", "tonalRamp": ["#3c1110", "#5e1a19", "#842524", "#ab3130", "#d03f3d", "#f0524f", "#f6938f", "#fcd8d6"] },
+      "condense-steel": { "role": "tertiary", "displayName": "Condense Steel", "tonalRamp": ["#1c2328", "#2c363e", "#3f4b55", "#55636f", "#6f7f8c", "#9fb0bf", "#c4d0da", "#e8eef3"] },
+      "ground": { "role": "neutral", "displayName": "Ground", "tonalRamp": ["#0a0d10", "#12171c", "#181e24", "#1f262d", "#2e3740", "#5f6870", "#aab2b9", "#e6e9e4"] },
+      "bone": { "role": "neutral", "displayName": "Bone" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Landing hero only." },
+      "headline": { "displayName": "Headline", "purpose": "Landing section heads." },
+      "title": { "displayName": "Title", "purpose": "App page titles." },
+      "body": { "displayName": "Body", "purpose": "All prose and controls." },
+      "label": { "displayName": "Label", "purpose": "Table heads and panel section labels inside dense consoles." },
+      "readout": { "displayName": "Readout", "purpose": "Every figure, ID, time and measurement (B612)." },
+      "annunciator": { "displayName": "Annunciator", "purpose": "Status lamps and state tags (B612 Mono caps)." }
+    },
+    "shadows": [
+      { "name": "bezel", "value": "inset 0 1px 0 rgb(255 255 255 / 0.045), 0 1px 0 rgb(0 0 0 / 0.5), 0 10px 24px -12px rgb(0 0 0 / 0.7)", "purpose": "Every panel and card." },
+      { "name": "float", "value": "inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 4px rgb(0 0 0 / 0.35), 0 24px 48px -20px rgb(0 0 0 / 0.8)", "purpose": "Overlays on maps, menus, palette, assistant, landing instruments." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Every UI transition." },
+      { "name": "t-fast", "value": "140ms", "purpose": "Hover, press, colour changes." },
+      { "name": "t-mid", "value": "220ms", "purpose": "Panel and nav state." },
+      { "name": "spring-readout", "value": "spring stiffness 80-120, damping 14-20", "purpose": "Gauge needles, factor scales and odometer digits settling to new values." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "460px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "760px" },
+      { "name": "lg", "value": "1000px" },
+      { "name": "xl", "value": "1100px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action per view.",
+      "html": "<button class=\"ds-btn-primary\">Open the control room</button>",
+      "css": ".ds-btn-primary { height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid #2f9c62; background: linear-gradient(#63da98, #4fd18b); color: #06170e; font: 600 14px Barlow, system-ui, sans-serif; box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 1px 2px rgb(0 0 0 / .45); cursor: pointer; transition: background 140ms, transform 140ms; } .ds-btn-primary:hover { background: #4fd18b; } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 1.5px solid #4cc9f0; outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action.",
+      "html": "<button class=\"ds-btn\">Watch the DL-17 case</button>",
+      "css": ".ds-btn { height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid #2e3740; background: linear-gradient(#181e24, #12171c); color: #e6e9e4; font: 600 14px Barlow, system-ui, sans-serif; box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 1px 2px rgb(0 0 0 / .4); cursor: pointer; } .ds-btn:hover { border-color: #5f6870; } .ds-btn:focus-visible { outline: 1.5px solid #4cc9f0; outline-offset: 3px; }"
+    },
+    {
+      "name": "Annunciator",
+      "kind": "chip",
+      "refersTo": "annunciator-live",
+      "description": "Pipeline and data status lamp.",
+      "html": "<span class=\"ds-annun\"><i></i>LIVE</span>",
+      "css": ".ds-annun { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border: 1px solid rgb(79 209 139 / .45); border-radius: 2px; background: #12171c; color: #4fd18b; font: 700 10.5px 'B612 Mono', monospace; letter-spacing: .08em; } .ds-annun i { width: 6px; height: 6px; border-radius: 1px; background: currentColor; }"
+    },
+    {
+      "name": "Instrument Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "The bezel every app view is built from.",
+      "html": "<div class=\"ds-panel\"><small>Dispatch</small><b>6</b><span>running late</span></div>",
+      "css": ".ds-panel { display: grid; gap: 4px; width: 200px; padding: 14px 16px; border-radius: 8px; background: #12171c; border: 1px solid #222a32; color: #e6e9e4; box-shadow: inset 0 1px 0 rgb(255 255 255 / .045), 0 1px 0 rgb(0 0 0 / .5), 0 10px 24px -12px rgb(0 0 0 / .7); font-family: Barlow, system-ui, sans-serif; } .ds-panel small { font-size: 13px; font-weight: 600; } .ds-panel b { font: 400 28px B612, monospace; color: #f2a93b; } .ds-panel span { font-size: 12px; color: #aab2b9; }"
+    },
+    {
+      "name": "Graduated Scale",
+      "kind": "custom",
+      "description": "Factor and battery bars as an instrument scale, ticks every 10 %.",
+      "html": "<div class=\"ds-scale\"><i style=\"width:62%\"></i></div>",
+      "css": ".ds-scale { width: 220px; height: 6px; border-radius: 1px; overflow: hidden; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgb(230 233 228 / .14) calc(10% - 1px) 10%), #1f262d; } .ds-scale i { display: block; height: 100%; background: #f2a93b; }"
+    },
+    {
+      "name": "Instrument Strip",
+      "kind": "nav",
+      "description": "The 48px top bar of every app.",
+      "html": "<header class=\"ds-strip\"><b>FleetPulse</b><span class=\"ds-k\">Jump to… <kbd>⌘K</kbd></span><span class=\"ds-clock\">10:04:53</span></header>",
+      "css": ".ds-strip { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; background: #0d1114; border-bottom: 1px solid #222a32; color: #e6e9e4; font: 600 14.5px Barlow, system-ui, sans-serif; } .ds-k { height: 30px; display: inline-flex; align-items: center; gap: 10px; padding: 0 8px 0 10px; border: 1px solid #222a32; border-radius: 6px; background: #12171c; color: #6b747c; font-size: 12.5px; font-weight: 500; } .ds-k kbd { padding: 1px 5px; border-radius: 2px; border: 1px solid #222a32; font: 10.5px 'B612 Mono', monospace; color: #9aa2a9; } .ds-clock { margin-left: auto; font: 400 12.5px B612, monospace; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Glass Cockpit",
+    "overview": "FleetPulse is a dispatcher's flight deck. A modern airliner's displays are calm because every mark is calibrated and every colour has exactly one meaning; the same discipline governs every FleetPulse surface, from the control-room apps to the landing page. Graphite instrument bezels sit on a near-black ground, numbers are set in Airbus's B612 cockpit face, words in Barlow (a grotesk modelled on highway signage, since the road is this product's home), and nothing glows.\n\nDensity follows the task: the Command and Dispatch consoles are packed, the hub and landing breathe. 3D exists where it carries real data (the machined Condense instrument on /hub, the lit night city on /, the vehicle twin on /fleet), rendered with physically based materials and studio light, never bloom.",
+    "keyCharacteristics": [
+      "Colour is a role, never decoration (EICAS discipline).",
+      "Every figure, ID, time and measurement is B612 with tabular digits.",
+      "Instruments, not widgets: graduated scales, gauges with ticks and a needle, monotone trend traces with a baseline.",
+      "State reads by line form as well as hue: solid live, dashed stale, hollow provisional.",
+      "One radius family (2 / 6 / 8 px) and one bezel depth everywhere."
+    ],
+    "rules": [
+      { "name": "The One Meaning Rule", "body": "A hue appears only when it carries its role. A chart series, a decorative accent or a brand flourish never borrows a role colour.", "section": "colors" },
+      { "name": "The Line Form Rule", "body": "Colour is never the only carrier of state: stale annunciators go dashed, provisional values go hollow or striped, unknown factors show a dashed track and \"n/a\".", "section": "colors" },
+      { "name": "The Instrument Face Rule", "body": "If it is a number, an ID, a time or a unit, it is B612. Prose never is.", "section": "typography" },
+      { "name": "The No Glow Rule", "body": "No outer glows, no bloom, no gradient text, no decorative blur. Light comes from the scene (PBR materials, light-formers), not from CSS halos.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use a role colour only for its role, and pair it with a line form.",
+      "Do set every figure in B612 with tabular digits.",
+      "Do keep 3D physically lit and data-driven, behind a guard that keeps the page alive without WebGL.",
+      "Do label synthetic and sample data as such (SIMULATED, SANDBOX, SAMPLE)."
+    ],
+    "donts": [
+      "Don't add glows, bloom, gradient text, glass blur, custom cursors or preloaders.",
+      "Don't put a kicker or eyebrow label above a heading, or number sections.",
+      "Don't use a coloured side stripe on cards, rows, toasts or alerts.",
+      "Don't use em-dashes in visible copy; unknown values read \"--\" or \"n/a\"."
+    ]
+  }
+}

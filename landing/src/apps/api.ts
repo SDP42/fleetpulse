@@ -56,9 +56,22 @@ export function onLive(fn: (m: Msg) => void) {
 }
 export type LiveMsg = Msg
 
-function emit(next: Partial<LiveState>) {
+// Subscribers are notified at most every 250 ms. The stream delivers dozens of records a second; notifying React on
+// each one kept a blocking update permanently in flight, which starved route transitions (a click changed the URL
+// but the new page never rendered until a refresh). State itself is always current; only notifications coalesce.
+let notifyTimer: ReturnType<typeof setTimeout> | null = null
+function emit(next: Partial<LiveState>, immediate = false) {
   state = { ...state, ...next }
-  subs.forEach((f) => f())
+  if (immediate) {
+    if (notifyTimer) { clearTimeout(notifyTimer); notifyTimer = null }
+    subs.forEach((f) => f())
+    return
+  }
+  if (notifyTimer) return
+  notifyTimer = setTimeout(() => {
+    notifyTimer = null
+    subs.forEach((f) => f())
+  }, 250)
 }
 
 function connect() {
@@ -66,10 +79,10 @@ function connect() {
   ws = new WebSocket(`${base}/api/ws/changes${cursor != null ? `?after=${cursor}` : ''}`)
   ws.onopen = () => {
     backoff = 500
-    emit({ connected: true })
+    emit({ connected: true }, true)
   }
   ws.onclose = () => {
-    emit({ connected: false })
+    emit({ connected: false }, true)
     setTimeout(connect, (backoff = Math.min(8000, backoff * 2)) + Math.random() * 300)
   }
   ws.onmessage = (e) => {
@@ -93,15 +106,23 @@ export function useLive(): LiveState {
   )
 }
 
-/** A number that bumps (throttled) whenever the stream delivers one of the given message kinds. */
+/** A number that bumps (throttled) whenever the stream delivers one of the given message kinds. Subscribes only
+ *  when kinds are given, so plain polling views never re-render on stream traffic. */
 export function useLiveTick(kinds: string[]): number {
-  const live = useLive()
   const [tick, setTick] = useState(0)
-  const key = kinds.map((k) => live.counts[k] || 0).join('|')
+  const key = kinds.join('|')
   useEffect(() => {
     if (!kinds.length) return
-    const id = setTimeout(() => setTick((t) => t + 1), 600)
-    return () => clearTimeout(id)
+    if (!ws) connect()
+    const sig = () => kinds.map((k) => state.counts[k] || 0).join('|')
+    let last = sig()
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const f = () => {
+      if (timer || sig() === last) return
+      timer = setTimeout(() => { timer = null; last = sig(); setTick((t) => t + 1) }, 600)
+    }
+    subs.add(f)
+    return () => { subs.delete(f); if (timer) clearTimeout(timer) }
   }, [key])
   return tick
 }

@@ -101,8 +101,24 @@ async def _project_metrics(run_id: str, topic: str, ev: dict[str, Any]) -> None:
 
 
 async def project(run_id: str, topic: str, ev: dict[str, Any], via: str = "in-process") -> None:
+    from . import stream_ops  # downstream transforms (quality, notary) subscribe to these outputs
+    await stream_ops.observe(run_id, topic, ev)
     if ev.get("event_type") == "pipeline.metrics":
         return await _project_metrics(run_id, topic, ev)
+    if ev.get("event_type") in ("quality.scorecard", "quality.drift", "ledger.checkpoint"):  # fleetpulse-quality / -notary
+        stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
+        with SessionLocal() as s:
+            if not _log(s, run_id, topic, ev):
+                return
+            s.commit()
+        stream_ops.record(ev, topic)
+        await hub.publish({"quality.scorecard": "quality", "quality.drift": "drift", "ledger.checkpoint": "notary"}[ev["event_type"]],
+                          {**ev["payload"], "event_id": ev.get("event_id"), "event_time": ev.get("event_time"), "topic": topic,
+                           "event_type": ev["event_type"], "source": ev.get("source")})
+        if ev["event_type"] == "quality.drift":
+            from . import ledger
+            ledger.append(run_id, "quality.drift", ev.get("entity_id") or "?", {k: ev["payload"].get(k) for k in ("kind", "error_code", "source_event_type")})
+        return
     if str(ev.get("event_type", "")).startswith(("flood.", "security.", "welfare.")):  # pulse-city outputs
         stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
         with SessionLocal() as s:

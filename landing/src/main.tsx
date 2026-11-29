@@ -1,3 +1,4 @@
+import './styles/cockpit.css'
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
@@ -19,6 +20,9 @@ const Insights = lazy(() => import('./apps/pages/Insights'))
 const Xray = lazy(() => import('./apps/pages/Xray'))
 const Clone = lazy(() => import('./clones'))
 const Theatre = lazy(() => import('./apps/pages/Theatre'))
+const Flow = lazy(() => import('./apps/pages/Flow'))
+const Quality = lazy(() => import('./apps/pages/Quality'))
+const Notary = lazy(() => import('./apps/pages/Notary'))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -42,6 +46,9 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/xray" element={<Xray />} />
           <Route path="/c/:name" element={<Clone />} />
           <Route path="/theatre" element={<Theatre />} />
+          <Route path="/flow" element={<Flow />} />
+          <Route path="/quality" element={<Quality />} />
+          <Route path="/notary" element={<Notary />} />
           <Route path="*" element={<Navigate to="/hub" replace />} />
         </Routes>
       </Suspense>

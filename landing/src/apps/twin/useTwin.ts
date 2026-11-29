@@ -26,7 +26,8 @@ export type TwinData = {
 
 const TAIL_S = 90
 type RGB = [number, number, number]
-const MINT: RGB = [62, 230, 193], AMBER: RGB = [255, 176, 32], RED: RGB = [255, 84, 104], SKY: RGB = [108, 182, 255], VIOLET: RGB = [139, 123, 255]
+// EICAS roles (styles/cockpit.css): green normal, amber caution, red warning, cyan selected/info, steel neutral
+const MINT: RGB = [79, 209, 139], AMBER: RGB = [242, 169, 59], RED: RGB = [240, 82, 79], SKY: RGB = [76, 201, 240], VIOLET: RGB = [159, 176, 191]
 export const toneRgb = (tone?: string): RGB => (tone === 'urgent' ? RED : tone === 'high' ? AMBER : tone === 'monitor' ? SKY : MINT)
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -77,13 +78,14 @@ export function useTwin(map: React.MutableRefObject<MLMap | null>, styleReady: b
       if (L.hex && hexFade > 0) layers.push(new HexagonLayer<TwinVan>({
         id: 'twin-hex', data: vs.filter((v) => (v.risk ?? 0) > 0), getPosition: (v) => [v.lon, v.lat],
         getElevationWeight: (v) => v.risk ?? 0, elevationAggregation: 'SUM', getColorWeight: (v) => v.risk ?? 0, colorAggregation: 'MAX',
-        radius: 650, extruded: true, elevationScale: 2.5 * hexFade, coverage: 0.8, opacity: 0.38 * hexFade, pickable: false,
-        colorRange: [[22, 60, 70], [36, 120, 110], [62, 230, 193], [255, 210, 90], [255, 176, 32], [255, 84, 104]],
+        radius: 650, extruded: false, coverage: 0.9, opacity: 0.2 * hexFade, pickable: false,
+        material: { ambient: 0.55, diffuse: 0.5, shininess: 24, specularColor: [60, 64, 68] },
+        colorRange: [[28, 44, 38], [38, 78, 58], [79, 209, 139], [214, 190, 90], [242, 169, 59], [240, 82, 79]],
         colorDomain: [0, 100], updateTriggers: { getElevationWeight: vs.length, elevationScale: hexFade },
       }))
       if (L.trails) layers.push(new TripsLayer<any>({
         id: 'twin-trails', data: paths, getPath: (t) => t.path, getTimestamps: (t) => t.ts, getColor: (t) => toneRgb(t.tone),
-        widthMinPixels: 3, capRounded: true, jointRounded: true, trailLength: TAIL_S, currentTime: now, fadeTrail: true, opacity: 0.85,
+        widthMinPixels: 1.5, widthMaxPixels: 2.5, capRounded: true, jointRounded: true, trailLength: TAIL_S, currentTime: now, fadeTrail: true, opacity: 0.7,
       }))
       if (d.corridor && d.corridor.length > 1) layers.push(new PathLayer({
         id: 'twin-corridor', data: [{ path: d.corridor }], getPath: (x: any) => x.path, getColor: [...RED, 90 + pulse * 120] as any,
@@ -91,18 +93,20 @@ export function useTwin(map: React.MutableRefObject<MLMap | null>, styleReady: b
       }))
       if (L.hazards && d.hazards?.length) layers.push(new ScatterplotLayer<TwinHazard>({
         id: 'twin-hazards', data: d.hazards, getPosition: (h) => [h.lon, h.lat], radiusUnits: 'meters',
-        getRadius: (h) => (h.radius_m ?? 600) * (0.85 + pulse * 0.3), getFillColor: (h) => [...SKY, 40 + h.confidence * 60 * pulse] as any,
-        getLineColor: [...SKY, 200] as any, lineWidthMinPixels: 1.5, stroked: true, updateTriggers: { getRadius: pulse, getFillColor: pulse },
+        getRadius: (h) => (h.radius_m ?? 600) * (0.95 + pulse * 0.08), getFillColor: (h) => [...SKY, 18 + h.confidence * 30 * pulse] as any,
+        getLineColor: [...SKY, 180] as any, lineWidthMinPixels: 1, stroked: true, updateTriggers: { getRadius: pulse, getFillColor: pulse },
       }))
       if (L.infra && d.stations?.length) layers.push(new ColumnLayer<TwinStation>({
-        id: 'twin-chargers', data: d.stations, getPosition: (s) => [s.lon, s.lat], diskResolution: 6, radius: 85, extruded: true,
-        getElevation: (s) => 180 + s.queue * 260, elevationScale: 1, pickable: true,
-        getFillColor: (s) => (s.status && s.status !== 'online' ? RED : (s.reliability ?? 100) < 50 ? AMBER : s.occupied >= s.ports ? AMBER : MINT).concat(225) as any,
+        id: 'twin-chargers', data: d.stations, getPosition: (s) => [s.lon, s.lat], diskResolution: 16, radius: 38, extruded: true,
+        material: { ambient: 0.4, diffuse: 0.7, shininess: 48, specularColor: [90, 96, 100] },
+        getElevation: (s) => 90 + s.queue * 140, elevationScale: 1, pickable: true,
+        getFillColor: (s) => (s.status && s.status !== 'online' ? RED : (s.reliability ?? 100) < 50 ? AMBER : s.occupied >= s.ports ? AMBER : MINT).concat(235) as any,
         updateTriggers: { getElevation: d.stations.map((s) => s.queue).join(), getFillColor: d.stations.map((s) => `${s.status}${s.occupied}${s.reliability}`).join() },
       }))
       if (L.infra && d.bays?.length) layers.push(new ColumnLayer<TwinBay>({
-        id: 'twin-bays', data: d.bays, getPosition: (b) => [b.lon, b.lat], diskResolution: 4, radius: 60, angle: 45, extruded: true,
-        getElevation: (b) => 80 + (b.wait ?? 0) * 30, getFillColor: (b) => (b.occupied >= b.capacity ? [...VIOLET, 220] : [...SKY, 180]) as any,
+        id: 'twin-bays', data: d.bays, getPosition: (b) => [b.lon, b.lat], diskResolution: 4, radius: 34, angle: 45, extruded: true,
+        material: { ambient: 0.4, diffuse: 0.7, shininess: 48, specularColor: [90, 96, 100] },
+        getElevation: (b) => 50 + (b.wait ?? 0) * 18, getFillColor: (b) => (b.occupied >= b.capacity ? [...AMBER, 230] : [...VIOLET, 210]) as any,
         updateTriggers: { getElevation: d.bays.map((b) => b.wait).join(), getFillColor: d.bays.map((b) => b.occupied).join() },
       }))
       ov.setProps({ layers })

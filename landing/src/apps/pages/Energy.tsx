@@ -39,7 +39,7 @@ export default function Energy() {
 
   const rangeKm = (v: any) => Math.max(0, (((v.soc_pct ?? 0) - 10) / 100) * PACK_KWH / KWH_PER_KM)
   const vans: Van[] = evs.map((v) => ({ ...v, tone: (v.soc_pct ?? 100) < 15 ? 'urgent' : (v.soc_pct ?? 100) < 30 ? 'high' : '' }))
-  const lines: Line[] = useMemo(() => cur ? [{ id: 'range', coords: ring(cur.lat, cur.lon, rangeKm(cur)), color: '#3ee6c1', width: 2, dashed: true, opacity: 0.8 }] : [], [cur?.vehicle_id, Math.round(cur?.soc_pct ?? 0), cur?.lat])
+  const lines: Line[] = useMemo(() => cur ? [{ id: 'range', coords: ring(cur.lat, cur.lon, rangeKm(cur)), color: '#4fd18b', width: 2, dashed: true, opacity: 0.8 }] : [], [cur?.vehicle_id, Math.round(cur?.soc_pct ?? 0), cur?.lat])
   const points: Point[] = useMemo(() => [
     ...(world?.stations ?? []).map((s: any) => ({ id: s.id, lat: s.lat, lon: s.lon, kind: 'charger' as const, label: `${s.name} · ${s.connector} (fleet partner)` })),
     ...(world?.public_chargers ?? []).map((c: any) => ({ id: c.osm_id, lat: c.lat, lon: c.lon, kind: 'bay' as const, label: `${c.name}${c.operator ? ` · ${c.operator}` : ''} (OpenStreetMap)` })),
@@ -79,7 +79,7 @@ export default function Energy() {
           </div>
           <div className="mapbox en-map">
             <MapView theme="dark" vans={vans} lines={lines} points={points} selected={cur?.vehicle_id} onSelect={setSel} pitch={45} twin={energyTwin} />
-            <div className="cmd-legend"><span><i className="pin charger" />fleet partner charger</span><span><i className="pin bay" />public charger (OSM)</span><span><i style={{ width: 14, borderTop: '2px dashed #3ee6c1', display: 'inline-block' }} />range to 10 %</span></div>
+            <div className="cmd-legend"><span><i className="pin charger" />fleet partner charger</span><span><i className="pin bay" />public charger (OSM)</span><span><i style={{ width: 14, borderTop: '2px dashed #4fd18b', display: 'inline-block' }} />range to 10 %</span></div>
           </div>
           <div className="card en-side">
             <h3>{cur?.vehicle_id ?? '—'} · top up on the way</h3>

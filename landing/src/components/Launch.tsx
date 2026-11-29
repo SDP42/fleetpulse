@@ -1,34 +1,30 @@
-import { motion } from 'framer-motion'
+import { ArrowUpRight } from 'lucide-react'
+import { motion } from 'motion/react'
+import { Mark } from './Mark'
 
-const STATS = [
-  ['6', 'signal families fused'],
-  ['≤ 3 s', 'event-to-screen target'],
-  ['10', 'dispatcher workspaces'],
-  ['100%', 'synthetic, sandboxed'],
+const SPEC: [string, string][] = [
+  ['Signal families fused', '6'],
+  ['Ingest to projection, p95', '≈ 11 ms'],
+  ['ETA error on the simulator, rules to ML', '4.4 → 3.4 min'],
+  ['Data', 'synthetic, sandboxed'],
 ]
 
 export function Launch({ onLaunch }: { onLaunch: () => void }) {
   return (
     <section id="launch" className="section launch">
-      <div className="stats">
-        {STATS.map(([v, l], i) => (
-          <motion.div key={l} className="stat" initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.6 }} transition={{ delay: i * 0.1 }}>
-            <b className="h-display">{v}</b>
-            <span>{l}</span>
-          </motion.div>
-        ))}
-      </div>
-      <motion.div className="launch-box" initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true, amount: 0.5 }}>
-        <h2 className="h-display h-launch">
-          Step into the
-          <br />
-          <span className="grad-text">control room.</span>
-        </h2>
-        <button className="btn solid big" onClick={onLaunch}>
-          Launch FleetPulse <span aria-hidden>→</span>
+      <motion.div className="launch-box" initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.5 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
+        <h2 className="h-launch">Step into the<br />control room.</h2>
+        <button className="btn primary big" onClick={onLaunch}>
+          Open the control room <ArrowUpRight size={17} strokeWidth={2} aria-hidden />
         </button>
-        <p className="mono foot">Configure 2026 · Condense × Bosch MPS · synthetic data only · MIT</p>
+        <dl className="spec">
+          {SPEC.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        </dl>
       </motion.div>
+      <footer className="foot">
+        <span><Mark size={16} /> FleetPulse</span>
+        <span>Configure 2026, Condense × Bosch MPS. Synthetic data only. MIT licence.</span>
+      </footer>
     </section>
   )
 }

@@ -1,38 +1,37 @@
-import { motion } from 'framer-motion'
+import { ArrowUpRight } from 'lucide-react'
+import { useMotionValueEvent, useScroll } from 'motion/react'
+import { useState } from 'react'
 import { scrollToId } from '../lib/scroll'
+import { Mark } from './Mark'
 
 const LINKS = [
   ['problem', 'Problem'],
   ['pipeline', 'Pipeline'],
-  ['risk', 'Risk lab'],
+  ['risk', 'Risk model'],
   ['scenario', 'Live case'],
   ['ecosystem', 'Ecosystem'],
 ] as const
 
 export function Nav({ onLaunch }: { onLaunch: () => void }) {
+  const { scrollY } = useScroll()
+  const [solid, setSolid] = useState(false)
+  useMotionValueEvent(scrollY, 'change', (y) => setSolid(y > 24))
   return (
-    <motion.header
-      className="nav"
-      initial={{ y: -80, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ delay: 0.4, duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
-    >
+    <header className={`nav ${solid ? 'solid' : ''}`}>
       <a className="nav-logo" href="#top" onClick={(e) => (e.preventDefault(), scrollTo({ top: 0 }))}>
-        <svg viewBox="0 0 40 40" width="26" height="26">
-          <path d="M5 29l12-18h7L12 29zm13 0l12-18h7L25 29z" fill="#65e8cb" />
-        </svg>
+        <Mark size={22} />
         FleetPulse
       </a>
-      <nav>
+      <nav aria-label="Sections">
         {LINKS.map(([id, label]) => (
           <button key={id} className="nav-link" onClick={() => scrollToId(id)}>
             {label}
           </button>
         ))}
       </nav>
-      <button className="btn solid nav-cta" onClick={onLaunch}>
-        Control room <span aria-hidden>↗</span>
+      <button className="btn primary nav-cta" onClick={onLaunch}>
+        Open the control room <ArrowUpRight size={16} strokeWidth={2} aria-hidden />
       </button>
-    </motion.header>
+    </header>
   )
 }

@@ -1,0 +1,101 @@
+"""Downstream Condense transforms (fleetpulse-quality, fleetpulse-notary): in-process hosting + their read models.
+
+Same rule as pulse-city: the identical engine code runs inside the API process until a deployed copy (runtime other
+than in-process) has published `pipeline.metrics` in the last 30 s; then the in-process copy steps aside and the
+deployed transform's outputs arrive through Kafka like every other output.
+"""
+from __future__ import annotations
+
+import asyncio
+import time
+from collections import deque
+from typing import Any
+
+from sqlalchemy import select
+
+from fleetpulse_notary.engine import canonical, checkpoint_hash, merkle_root, sha, NotaryProcessor
+from fleetpulse_quality.engine import QualityProcessor
+
+from .db import SessionLocal
+from .models import EventLog
+
+quality_tf = QualityProcessor(runtime="in-process")
+notary_tf = NotaryProcessor(runtime="in-process")
+
+store: dict[str, Any] = {"scorecard": None, "drifts": deque(maxlen=100), "checkpoints": deque(maxlen=300)}
+
+
+def _deployed(name: str) -> bool:
+    from . import projector
+    return any(k.startswith(f"{name}@") and not k.endswith("@in-process") and time.time() - v["at"] < 30
+               for k, v in projector.pipeline.get("transforms", {}).items())
+
+
+async def _emit(run_id: str, outs: list[tuple[str, str, dict]]) -> None:
+    from . import projector
+    for topic, _key, ev in outs:
+        ev.setdefault("run_id", run_id)
+        await projector.project(run_id, topic, ev)
+
+
+async def observe(run_id: str, topic: str, ev: dict[str, Any]) -> None:
+    """Called by the projector for every output record: feed the downstream transforms their subscribed topics."""
+    et = ev.get("event_type")
+    if topic in ("rejected.v1", "state.v1") and (et == "rejected" or (et == "pipeline.metrics" and topic == "state.v1")):
+        if not _deployed("fleetpulse-quality"):
+            await _emit(run_id, quality_tf.handle(ev))
+    if topic in ("alerts.v1", "workflow.v1") and not _deployed("fleetpulse-notary"):
+        await _emit(run_id, notary_tf.handle(ev, topic=topic))
+
+
+async def ticker(get_run_id) -> None:
+    """Time-driven outputs (scorecards every 10 s, seals every 15 s, metrics every 5 s) for the in-process copies."""
+    while True:
+        await asyncio.sleep(1.0)
+        try:
+            run_id = get_run_id()
+            if not _deployed("fleetpulse-quality"):
+                await _emit(run_id, quality_tf.tick())
+            if not _deployed("fleetpulse-notary"):
+                await _emit(run_id, notary_tf.tick())
+        except Exception:  # a ticker must never die
+            pass
+
+
+# ------------------------------------------------------------------ read models (filled by the projector)
+def record(ev: dict[str, Any], topic: str) -> None:
+    et = ev.get("event_type")
+    if et == "quality.scorecard":
+        store["scorecard"] = {**ev["payload"], "event_id": ev.get("event_id"), "event_time": ev.get("event_time"), "source": ev.get("source")}
+    elif et == "quality.drift":
+        store["drifts"].appendleft({**ev["payload"], "event_id": ev.get("event_id"), "source": ev.get("source")})
+    elif et == "ledger.checkpoint":
+        cp = {**ev["payload"], "event_id": ev.get("event_id"), "event_time": ev.get("event_time"), "source": ev.get("source")}
+        if not any(c["hash"] == cp["hash"] for c in store["checkpoints"]):
+            store["checkpoints"].appendleft(cp)
+
+
+def verify(cp: dict[str, Any]) -> dict[str, Any]:
+    """Recompute a checkpoint from the app's own event log: every leaf, the Merkle root and the chained hash."""
+    ids = [x["event_id"] for x in cp["leaves"]]
+    with SessionLocal() as s:
+        rows = {r.event_id: r.payload for r in s.scalars(select(EventLog).where(EventLog.event_id.in_(ids)))}
+    leaves = []
+    for x in cp["leaves"]:
+        p = rows.get(x["event_id"])
+        mine = sha(canonical(p)) if p is not None else None
+        leaves.append({**x, "recomputed": mine, "status": "missing" if mine is None else "match" if mine == x["leaf"] else "mismatch"})
+    root = merkle_root([x["recomputed"] or "" for x in leaves]) if all(x["recomputed"] for x in leaves) else None
+    h = checkpoint_hash(cp["seq"], cp["merkle_root"], cp["prev_hash"], cp["count"])
+    ok_leaves = all(x["status"] == "match" for x in leaves)
+    return {"seq": cp["seq"], "hash": cp["hash"], "leaves": leaves, "recomputed_root": root, "root_ok": root == cp["merkle_root"],
+            "hash_ok": h == cp["hash"], "ok": ok_leaves and root == cp["merkle_root"] and h == cp["hash"],
+            "missing": sum(x["status"] == "missing" for x in leaves), "mismatched": sum(x["status"] == "mismatch" for x in leaves)}
+
+
+def leaf_payloads(cp: dict[str, Any]) -> list[dict[str, Any]]:
+    """The exact records behind a checkpoint, for the browser's independent (WebCrypto) recomputation."""
+    ids = [x["event_id"] for x in cp["leaves"]]
+    with SessionLocal() as s:
+        rows = {r.event_id: r.payload for r in s.scalars(select(EventLog).where(EventLog.event_id.in_(ids)))}
+    return [{"event_id": i, "canonical": canonical(rows[i]).decode() if i in rows else None} for i in ids]
