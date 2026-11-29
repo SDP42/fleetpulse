@@ -40,6 +40,9 @@ measurements are `null`, never silently zero; IDs are synthetic.
 
 ## Output payloads
 
+New inputs (event types on existing topics, no new topic): `vehicle.vision` on `P.raw.vehicle.v1` (label, confidence
+0-1, model; synthetic), `vehicle.impact` on `P.raw.vehicle.v1` (g_peak 0-50, airbag, lat, lon).
+
 * `trip.state` (on `P.state.v1`): eta, slack_min, arrival_soc_pct, risk {R, D,H,E,C,L,S}, band,
   reason_codes[], candidates[], freshness, parent_event_ids[], rule_version.
 * `alert.opened` / `alert.updated` / `alert.resolved` (on `P.alerts.v1`): alert_id, severity, score,
@@ -54,3 +57,10 @@ measurements are `null`, never silently zero; IDs are synthetic.
 * `ledger.checkpoint` (on `P.state.v1`, from fleetpulse-notary): seq, count, merkle_root, prev_hash, hash
   (SHA-256 of `seq|merkle_root|prev_hash|count`), leaves[] {event_id, topic, event_type, leaf (SHA-256 of canonical
   JSON: sorted keys, `,` and `:` separators, UTF-8)}, sealed_by, algorithm.
+* `exchange.fill` (on `P.workflow.v1`, key `exchange:{vehicle_id}`, from fleetpulse-processor): vehicle_id, trip_id,
+  arr_soc, slack_min, priority, rank, station_id, wait_min, price_per_kwh, tod_multiplier, fcfs {station_id, wait_min,
+  late_min}, book_size, late_min_saved_vs_fcfs. Emitted only when a vehicle's match changes.
+* `emergency.incident` (on `P.alerts.v1`, from pulse-city): incident_id, vehicle_id, g_peak, hospital, golden_hour
+  {dispatch_min, ambulance_eta_min, to_hospital_min, within_golden_hour, deadline}, corridor[].
+* `emergency.yield` (on `P.alerts.v1`, from pulse-city): incident_id, vehicle_id, distance_km, advice.
+* `agent.turn` (on `P.workflow.v1`, from the War Room): trip_id, role, text, evidence[], vote.

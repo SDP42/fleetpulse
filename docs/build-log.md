@@ -139,3 +139,4 @@ disclosed static frontend.
   on vehicles with fewer than 4 vibration samples; malformed GPS crashed pulse-city before stage B could dead-letter it.
 - Impact Scorecard: every approved decision records its outcome vs "continue and wait" in the ledger; /api/impact + Insights strip ([features/impact-scorecard.md](features/impact-scorecard.md)).
 - Golden-Hour crash response (pulse-city), Agent War Room (/warroom), Impact strip on Command, make demo + scripts/smoke.sh, docs/WRITEUP.md.
+- Sun 29 Nov: Dashcam Vision (`vehicle.vision` labels, JUSTIFIED_BY_VISION brakes excluded from S and the fair score, Safety chip) and Charge Exchange (need-ranked port matching in the processor, `exchange.fill` on workflow.v1, measured vs FCFS, /exchange). 84 tests. README, feature pages and runbook updated. Condense redeploys of processor and pulse-city pending.

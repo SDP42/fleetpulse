@@ -88,3 +88,8 @@ See [features/pipeline-status.md](features/pipeline-status.md).
 | POST | `/api/clones/{name}/act` | `{request_id, subject, verb, data}` → injects `partner.<party>.<verb>` into raw.ops.v1 (idempotent) |
 | GET | `/api/insights/history` | on-time % and input records per simulated minute, rebuilt from the event log (seeds BI charts) |
 | GET | `/api/city/pulse` | pulse-city outputs for this run (flood risk, Cargo Shield, welfare) + live tide curve |
+| GET | `/api/impact` | Impact Scorecard: late minutes, ₹ and kg CO₂ avoided per approved decision vs "continue and wait", first attempts saved |
+| GET | `/api/emergency` | Golden-Hour incidents from pulse-city with hospital, clock, corridor and the vans asked to yield |
+| GET | `/api/exchange` | Charge Exchange: live order book ranked by need, recent fills, late minutes saved vs first-come-first-served |
+| GET | `/api/warroom/candidates` | the eight highest-risk deliveries to convene the War Room on |
+| POST | `/api/warroom/{trip_id}` | run the five-agent debate; publishes each `agent.turn` on workflow.v1; returns turns, votes and one proposal |

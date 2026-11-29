@@ -29,7 +29,7 @@ Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
   colour already reads `reliability` (wired in `twin/data.ts`). VoltGrid gets an uptime SLA tab, and Energy gets "chargers
   you can trust". Acceptance: a dead charger injected from the Lab flips within 3 observations, and DL-17's charging
   option moves to the other station.
-- [ ] **P1-2 Charge Exchange `/exchange`.** Order-book matcher inside Condense (`exchange.order` on raw.ops →
+- [x] **P1-2 Charge Exchange `/exchange`.** (built in the processor; see `docs/features/charge-exchange.md`; candles and order ticket not built) Order-book matcher inside Condense (`exchange.order` on raw.ops →
   `exchange.fill` on workflow), van auto-bids from arrival SoC, reserve gap and slack, price = tariff × time-of-day ×
   queue pressure. UI: watchlist, depth, 15-min candles, order ticket. Simulated comparison against first-come-first-served.
 - [x] **P1-3 Agent War Room `/warroom`.** (built) Five role agents (Dispatch, Energy, Yard, Customer, Insurer) send
@@ -39,7 +39,7 @@ Feature freeze: Sun 29 Nov 17:00 IST. Submission: Sun 23:59 IST.
   (`/c/lifeline`, not built) → green corridor → van yield advisories → ShieldSure FNOL with the sealed window.
 - [ ] **P1-1 leftovers in pulse-city:** Emergency Green Corridor (simulated ambulance from the generator, corridor
   polygon, yield/hold advisories, seconds saved). Duty-guard constraint respected by main stage E ("exceeds duty limit").
-- [ ] **P1-7 Dashcam Vision + Drive Mode.** `vehicle.vision` / `driver.attention` labels from the generator; justified-brake
+- [x] **P1-7 Dashcam Vision** (built; see `docs/features/dashcam-vision.md`). Drive Mode and the 3D Dashcam Moment are not built. `vehicle.vision` / `driver.attention` labels from the generator; justified-brake
   fusion (`JUSTIFIED_BY_VISION`); a three.js Dashcam Moment reconstruction on /safety and in ShieldSure; driver Drive Mode
   (moving vs stopped, voice-first, queued items).
 - [x] **P1-6 First-Attempt Guard.** (built; counted in the Impact Scorecard) `p_fail_attempt` + reason code in stage E; PulseChat offers reschedule or safe-drop

@@ -17,7 +17,8 @@ constraints** — then fans the decision out to everyone who needs it.
   New capabilities add **event types**, never topics.
 - **Persona apps** (React + MapLibre): Command, Dispatch, Driver (voice reports), Customer tracking, Fleet (3D twin), Yard, Energy
   (Charger Truth), Safety (context-fair scores), City (live weather, AQI, news, crash corridor), Insights (BI + Impact Scorecard),
-  **Agent War Room**, Pipeline X-Ray, Theatre, and seven partner clones that react through Condense.
+  **Agent War Room**, **Charge Exchange** (EVs bid for ports by need inside the processor, measured against
+  first-come-first-served), **Dashcam Vision** (camera-explained brakes are never held against the driver), Pipeline X-Ray, Theatre, and seven partner clones that react through Condense.
 
 ## Impact (measured on the simulator)
 Every approved decision is compared with "continue and wait" from the same trip version and written to the ledger: late
@@ -49,4 +50,5 @@ illustrative. The crash response models coordination only — real emergencies g
 rules with an LLM-optional copilot; a human approves every consequential action.
 
 ## Next steps
-Charge Exchange (order-book charger matching in Condense), Dashcam vision fusion, real telematics adapters, multi-city.
+Redeploy the processor and pulse-city in Condense with these features and deploy quality and notary; driver Drive Mode;
+real telematics and dashcam adapters; multi-city.

@@ -1,6 +1,6 @@
 # Deploying the transforms in Condense — status and runbook
 
-Last updated: Sat 28 Nov 2026, ~22:10 IST (both transforms live).
+Last updated: Sun 29 Nov 2026 (both transforms live; redeploys pending for the latest features).
 
 ## Status
 
@@ -48,6 +48,21 @@ labels this honestly (`Kafka · live` with runtime `kafka-runner`, or `Local fai
 - **Deploy:** after *Build Complete*, fill **Title** (required) → Deploy Application → it appears on Pipelines.
   To roll a new version: Pipelines → click the node → **Edit** → version dropdown → Save.
 - **Logs:** Pipelines → node → **Logs** (only stdout is shown; both `main.py` now log to stdout).
+
+## Pending redeploys (do these next)
+
+The repo is ahead of what runs in Condense. Until each redeploy, the Condense copy runs older code (and for pulse-city,
+the in-process copy stands down, so new rules do not fire anywhere; `make smoke` warns).
+
+| Transform | Redeploy adds | Check after deploy |
+|---|---|---|
+| `fleetpulse-processor` | Dashcam Vision (`vehicle.vision`, JUSTIFIED_BY_VISION), Charge Exchange (`exchange.fill` on workflow.v1) | `/exchange` shows EV-07 bidding during S1; `/safety` shows "justified by dashcam" chips |
+| `pulse-city` | Golden-Hour crash response (`vehicle.impact` → `emergency.incident`, `emergency.yield`, ambulance + FNOL requests) | Scenario Lab → Crash → `/city` golden-hour panel; `make smoke` no longer warns |
+| `fleetpulse-quality`, `fleetpulse-notary` | first deployment | their `pipeline.metrics` report `runtime: condense` on `/flow` |
+
+Steps for an existing transform (see "Upgrading a deployed transform" below): in the code-server terminal
+`cd ~/fp-src && git pull`, copy the transform folder into the workspace, Publish → **Update Existing** with a new version,
+then Pipelines → node → Edit → pick the version → Save. No new topics or variables are needed.
 
 ## Next steps
 

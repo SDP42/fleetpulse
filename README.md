@@ -13,7 +13,7 @@
 ![React 19](https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
 ![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-Condense-231F20?logo=apachekafka&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-73%20passing-4fd18b)
+![Tests](https://img.shields.io/badge/tests-84%20passing-4fd18b)
 
 *Configure 2026 · Condense × Bosch MPS · fleet management · vehicle health · EV charging · loading zones · driver safety*
 
@@ -64,7 +64,11 @@ FleetPulse fuses those streams **inside a Condense pipeline** into:
 ## Judges: start here (5 minutes)
 
 1. **Run it** ([details](#run-it)). Without Kafka credentials it runs fully offline in `FP_MODE=local`, with the same
-   transform code in-process.
+   transform code in-process. One command sets up, starts both servers and smoke-tests the APIs:
+   ```bash
+   make setup && make demo        # then, in another terminal: make smoke
+   ```
+   Or by hand:
    ```bash
    python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt && npm --prefix landing install
    .venv/bin/uvicorn backend.app.main:app --port 8000     # terminal 1
@@ -80,8 +84,12 @@ FleetPulse fuses those streams **inside a Condense pipeline** into:
    - `http://localhost:5173/notary`: verify a Merkle checkpoint sealed in the stream, then run the **tamper drill**.
 3. **Follow one delivery:** `/ops?trip=TR-09` (DL-17 on EV-07, promised 10:40). Risk in points per cause, options that
    pass hard constraints, **Approve** through Condense.
-4. **Ask it anything:** press **Ask** on any app and type in your own words ("which gaadi will blow its deadline?").
-5. **Check Condense:** workspace **Outliers** → Pipelines shows `fleetpulse-processor` (stages A to F) and `pulse-city`
+4. **See the outcome, not just the alert:** `/insights` and `/command` show the **Impact Scorecard** (late minutes,
+   rupees and CO₂ avoided per approved decision, against doing nothing); `/warroom` lets five role agents argue one
+   delivery; `/exchange` shows EVs bidding for charger ports by need; Scenario Lab → **Crash** runs the Golden-Hour
+   response on `/city`.
+5. **Ask it anything:** press **Ask** on any app and type in your own words ("which gaadi will blow its deadline?").
+6. **Check Condense:** workspace **Outliers** → Pipelines shows `fleetpulse-processor` (stages A to F) and `pulse-city`
    running as custom transforms, fed by the prebuilt **Data Simulator** `probe-telematics`. Each transform publishes its
    own `pipeline.metrics` with `runtime: condense`. Ask the team on Discord for read access (no passwords in this repo).
 
@@ -167,8 +175,8 @@ in Condense, as a local Kafka runner, or in-process, and the UI always says whic
 |---|---|---|
 | `raw.vehicle.v1` `raw.ops.v1` `raw.infra.v1` `raw.context.v1` | generator, Data Simulator, apps, partners, Open-Meteo → transforms | GPS, CAN health, EV, plans, bays, chargers, roads, weather, actions, partner replies |
 | `state.v1` | transforms → app, quality | trip state, `pipeline.metrics`, `charger.truth`, `quality.scorecard`, `ledger.checkpoint` |
-| `alerts.v1` | transforms → app, automation, notary | alert lifecycle, city hazards, `quality.drift` |
-| `workflow.v1` | transform stage F + automation → app, 7 partner groups, notary | `partner.request`, approvals, automation decisions |
+| `alerts.v1` | transforms → app, automation, notary | alert lifecycle, city hazards, `emergency.incident` / `emergency.yield`, `quality.drift` |
+| `workflow.v1` | transform stage F + automation → app, 7 partner groups, notary | `partner.request`, `exchange.fill`, `agent.turn`, approvals, automation decisions |
 | `rejected.v1` | stage B → quality | sanitised dead letters (never the payload body) |
 | `ml.v1` | ML scoring → consumers | ETA correction, P(late) |
 
@@ -177,8 +185,8 @@ in Condense, as a local Kafka runner, or in-process, and the UI always says whic
 | # | Connector | Kind | Status |
 |---|---|---|---|
 | 1 | `probe-telematics` | prebuilt Data Simulator (Telematics) → `raw.vehicle.v1`; stage B adapts and geofences it | deployed, live |
-| 2 | `fleetpulse-processor` | custom transform, stages A to F | deployed, live (`outliers_processor-v1`, runtime `condense`) |
-| 3 | `pulse-city` | custom transform, city packs | deployed, live (`outliers_pulse-city-v1`) |
+| 2 | `fleetpulse-processor` | custom transform, stages A to F | deployed, live (`outliers_processor-v1`, runtime `condense`); redeploy to add Dashcam Vision and Charge Exchange |
+| 3 | `pulse-city` | custom transform, city packs | deployed, live (`outliers_pulse-city-v1`); redeploy to add Golden-Hour |
 | 4 | `fleetpulse-quality` | custom transform, data quality and schema drift | code ready with tests; [deploy guide](docs/CONDENSE-PIPELINE-GUIDE.md) |
 | 5 | `fleetpulse-notary` | custom transform, Merkle-sealed checkpoints | code ready with tests; [deploy guide](docs/CONDENSE-PIPELINE-GUIDE.md) |
 | 6 | `fleet-sim-2` | prebuilt Data Simulator, second profile | planned in the guide |
@@ -231,7 +239,11 @@ Stale decisions return 409 and infeasible ones 422; `request_id` makes approvals
 | **EV charging** | Arrival SoC vs reserve, Charger Truth Layer (ghost and derated chargers from the fleet's own sessions), smart overnight plan, OSM public chargers |
 | **Yard** | Bay holds with conflict detection and nearest free intervals, dock plan, Gantt, utilisation heat strip |
 | **City** | Crowd-sensed flood cells from probe-speed collapse, live tide and rain, Cargo Shield (GPS spoof, energy drain), heat and duty advisories |
-| **Safety** | Harsh-event patterns into the S factor, context-fair driver scores |
+| **Safety** | Harsh-event patterns into the S factor, context-fair driver scores, Dashcam Vision: camera-explained brakes are `JUSTIFIED_BY_VISION` and never count against the driver |
+| **Emergency** | Golden-Hour crash response in pulse-city: impact detection, nearest trauma hospital, golden-hour clock, ambulance corridor with van yield advisories, sealed FNOL to the insurer |
+| **Charge Exchange** | Low-reserve EVs bid for ports inside the transform; the book clears by need, priced by tariff × time of day × queue, and is measured against first-come-first-served |
+| **Impact** | Audited per-decision outcomes vs "continue and wait": late minutes, ₹ and kg CO₂ avoided, first attempts saved |
+| **Agent War Room** | Five role agents (Dispatch, Energy, Yard, Customer, Insurer) debate one delivery from live evidence; each turn is `agent.turn` on Kafka; a human approves |
 | **Ecosystem** | Seven sandbox companies, each its own consumer group, replying through the stream; Ecosystem Theatre with measured latency |
 | **Maps** | City Twin (deck.gl trails, risk tiles, charger and bay columns), 3D OSM buildings lit by the computed sun, Night / Satellite / Day, 3D toggle, gliding van glyphs, hover cards |
 | **Insights** | Sankey (hub → cause → outcome), risk landscape scatter, factor heatmap, automation donut, hub bullet charts, model quality |
@@ -301,14 +313,16 @@ fleetpulse/
 │   ├── clones/                 # 7 sandbox partner apps
 │   └── styles/                 # glass-cockpit tokens and fonts
 ├── docs/                       # architecture, contracts, ADRs, feature explainers, guides, playbook
+├── scripts/smoke.sh            # end-to-end API smoke test (make smoke)
+├── Makefile                    # setup · test · backend · frontend · demo · smoke
 ├── tests/                      # pytest suite
 └── frontend/                   # pre-window prototype (retired, disclosed)
 ```
 
 ## Quality: tests and measured results
 
-- **73 tests** (`pytest -q tests`): canonical numbers of the solution concept, constraints, idempotency, hysteresis,
-  pulse-city rules, Charger Truth, RAG retrieval, quality and notary transforms (Merkle shapes, chain, tamper detection),
+- **84 tests** (`pytest -q tests` or `make test`): canonical numbers of the solution concept, constraints, idempotency,
+  hysteresis, pulse-city rules, Charger Truth, Impact Scorecard, Golden-Hour, War Room, Dashcam Vision, Charge Exchange, RAG retrieval, quality and notary transforms (Merkle shapes, chain, tamper detection),
   and 15 unseen assistant paraphrases. CI also type-checks and builds the frontend.
 - **Measured on the simulator** ([docs/ml/metrics.json](docs/ml/metrics.json)): ETA error 12.4 min GPS-only → 4.4 min
   rules → 3.4 min ML; late-delivery F1 0.88; ingest to projection p95 ≈ 11 ms; ledger tamper detection; a five-way bay
@@ -326,9 +340,9 @@ form as well as colour, physically lit 3D and no glow. Tokens, components and ru
 
 | Status | Items |
 |---|---|
-| **Built and running** | transform A to F, pulse-city, fleetpulse-quality, fleetpulse-notary, explainable risk, constraint-checked recovery, action loop, First-Attempt Guard, Domino View, counterfactual replay, Charger Truth, flood risk, Cargo Shield, 7 partner sandboxes, Theatre, X-Ray, pipeline canvas, City Twin, persona apps, driver PWA, customer tracking, copilot + intent engine, audit ledger, ML second opinion |
-| **Ready to deploy** | fleetpulse-quality and fleetpulse-notary in the Condense workspace, second Data Simulator ([guide](docs/CONDENSE-PIPELINE-GUIDE.md)) |
-| **Planned, not built** | Charge Exchange, Agent War Room, Golden-Hour crash response, dashcam vision + Drive Mode, Battery Passport, cold chain ([plan](docs/next/FEATURE-PLAN.md)) |
+| **Built and running** | Impact Scorecard, Agent War Room, Golden-Hour crash response, Dashcam Vision, Charge Exchange, transform A to F, pulse-city, fleetpulse-quality, fleetpulse-notary, explainable risk, constraint-checked recovery, action loop, First-Attempt Guard, Domino View, counterfactual replay, Charger Truth, flood risk, Cargo Shield, 7 partner sandboxes, Theatre, X-Ray, pipeline canvas, City Twin, persona apps, driver PWA, customer tracking, copilot + intent engine, audit ledger, ML second opinion |
+| **Ready to deploy** | processor and pulse-city redeploys with the new features; fleetpulse-quality and fleetpulse-notary in the Condense workspace; second Data Simulator ([guide](docs/CONDENSE-PIPELINE-GUIDE.md), [runbook](docs/condense-deploy.md)) |
+| **Planned, not built** | Driver Drive Mode, Dashcam Moment 3D reconstruction, Lifeline 108 clone, Battery Passport, cold chain ([plan](docs/next/FEATURE-PLAN.md)) |
 
 **Limits:** all data synthetic; partners fictional; OSM building heights in Mumbai are patchy and the sun is computed;
 the notary chain is not anchored outside Condense.
@@ -337,6 +351,7 @@ the notary chain is not anchored outside Condense.
 
 | | |
 |---|---|
+| [Submission write-up](docs/WRITEUP.md) | the one-page case for the judges |
 | [Complete explainer](docs/EXPLAINER.md) | the hackathon, the problem, every feature in plain language |
 | [Architecture](docs/architecture.md) · [Event contracts](docs/event-contracts.md) · [API](docs/api.md) | how it fits together |
 | [Decisions (ADRs)](docs/decisions/README.md) | why each major choice was made |
