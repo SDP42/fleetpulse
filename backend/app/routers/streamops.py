@@ -141,7 +141,7 @@ SOURCES = [
     {"id": "src:generator", "label": "Synthetic fleet", "sub": "seeded generator, 41 vans", "out": ["raw.vehicle.v1", "raw.ops.v1", "raw.infra.v1"]},
     {"id": "src:probe", "label": "probe-telematics", "sub": "Condense Data Simulator", "out": ["raw.vehicle.v1"], "condense": True},
     {"id": "src:apps", "label": "Driver + customer apps", "sub": "reports, reschedules, approvals", "out": ["raw.ops.v1"]},
-    {"id": "src:meteo", "label": "Open-Meteo (live)", "sub": "rain, tide, air", "out": ["raw.context.v1"]},
+    {"id": "src:meteo", "label": "open-meteo-feed", "sub": "live rain, tide, air (Open-Meteo)", "out": ["raw.context.v1"], "connector": "open-meteo-feed"},
     {"id": "src:clones", "label": "Partner replies", "sub": "7 sandbox companies", "out": ["raw.ops.v1"]},
 ]
 
@@ -151,6 +151,32 @@ def _manifest(name: str) -> dict[str, Any]:
         return json.loads((ROOT / "condense" / name / "topology.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {"inputs": [], "outputs": []}
+
+
+def connectors_manifest() -> dict[str, Any]:
+    """condense/connectors.json: every Condense connector, its status and the caps (rulebook §07: 10 connectors)."""
+    try:
+        return json.loads((ROOT / "condense" / "connectors.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"connectors": [], "caps": {"connectors": 10, "topics": 10}, "topics": []}
+
+
+def _budget(man: dict[str, Any]) -> dict[str, Any]:
+    cons = man.get("connectors", [])
+    live = {c["name"] for c in cons if c.get("dir") and _transform_status(c["name"])["runtime"] == "condense"
+            and _transform_status(c["name"])["state"] == "live"}
+    return {"topics_used": len(man.get("topics", [])) or 9, "topics_cap": man.get("caps", {}).get("topics", 10),
+            "connectors_cap": man.get("caps", {}).get("connectors", 10),
+            "connectors_deployed": sum(c["status"] == "deployed" or c["name"] in live for c in cons),
+            "connectors_planned": sum(c["status"] in ("deployed", "ready", "planned") for c in cons),
+            "connectors": [{"name": c["name"], "kind": c["kind"], "status": "deployed" if c["name"] in live else c["status"],
+                            "reporting": c["name"] in live} for c in cons]}
+
+
+@router.get("/pipeline/connectors")
+def connectors() -> dict[str, Any]:
+    """The connector budget for the README / judges: what is deployed in Condense, what is ready, and the cap."""
+    return _budget(connectors_manifest())
 
 
 @router.get("/pipeline/topology")
@@ -165,11 +191,22 @@ def topology() -> dict[str, Any]:
                            "consumer_group": m.get("consumer_group"), **{k: st[k] for k in ("state", "runtime", "age_s")},
                            "metrics": st["payload"]})
     topics = sorted({t for tf in transforms for t in tf["inputs"] + tf["outputs"]} | {"ml.v1"})
+    sources = []
+    for src in SOURCES:  # connector-backed sources carry their live status (pipeline.metrics heartbeats)
+        if src.get("connector"):
+            st = _transform_status(src["connector"])
+            src = {**src, "state": st["state"], "runtime": st["runtime"], "condense": st["runtime"] == "condense" and st["state"] == "live"}
+        sources.append(src)
+    gw = _transform_status("partner-gateway")
     sinks = [{"id": "sink:app", "label": "Control room projector", "sub": "FastAPI + WebSocket", "in": ["state.v1", "alerts.v1", "rejected.v1", "workflow.v1", "ml.v1"]}]
+    if gw["state"] == "live":  # the Condense output connector delivering partner.request to HTTPS webhooks
+        c = (gw["payload"] or {}).get("counters", {})
+        sinks.append({"id": "sink:partner-gateway", "label": "partner-gateway", "sub": f"{(gw['payload'] or {}).get('mode', 'dry-run')} · {sum(c.values())} delivered",
+                      "in": ["workflow.v1"], "received": sum(c.values()), "party": "webhooks", "runtime": gw["runtime"], "condense": gw["runtime"] == "condense"})
     for name, cfg in clones.CLONES.items():
         s = clones.stats.get(name, {})
         sinks.append({"id": f"sink:{name}", "label": cfg["brand"], "sub": f"group {s.get('group') or f'clone-{name}-v1'}", "in": ["workflow.v1"],
                       "received": s.get("received", 0), "party": cfg["party"]})
-    return {"mode": settings.mode, "prefix": settings.kafka_prefix or "outliers_", "sources": SOURCES, "transforms": transforms,
+    return {"mode": settings.mode, "prefix": settings.kafka_prefix or "outliers_", "sources": sources, "transforms": transforms,
             "topics": [{"id": f"topic:{t}", "name": t, "count": counts.get(t, 0)} for t in topics], "sinks": sinks,
-            "budget": {"topics_used": 9, "topics_cap": 10, "connectors_cap": 10}, "rates": stream_ops.flow_rates(), "at": time.time()}
+            "budget": _budget(connectors_manifest()), "rates": stream_ops.flow_rates(), "at": time.time()}

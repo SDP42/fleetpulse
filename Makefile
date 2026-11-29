@@ -3,7 +3,7 @@ PY ?= python3
 VENV = .venv
 BIN = $(VENV)/bin
 
-.PHONY: setup test demo backend frontend smoke
+.PHONY: setup test demo backend frontend smoke condense-check
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
 	$(BIN)/pip install -q -r backend/requirements.txt
@@ -26,3 +26,6 @@ demo: setup test
 
 smoke:
 	bash scripts/smoke.sh
+
+condense-check:  ## connector budget (≤10), topics, vendored wheels; --plan prints the deploy order
+	python3 scripts/condense_check.py --plan

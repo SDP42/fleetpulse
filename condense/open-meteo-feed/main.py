@@ -2,7 +2,11 @@
 (CC BY 4.0, no key) published as weather.observation / tide.observation on raw.context.v1 every POLL_S seconds.
 pulse-city uses them for flood risk; the processor keeps them as context. Fails soft: no data, no event.
 
-Env: KAFKA_BOOTSTRAP_SERVERS, KAFKA_USERNAME, KAFKA_PASSWORD, TOPIC_PREFIX (e.g. outliers_), POLL_S (default 300).
+Every HEARTBEAT_S (20 s) it also publishes a `pipeline.metrics` heartbeat on state.v1 so the app's /flow canvas can
+show the connector as live and where it runs (FP_RUNTIME=condense on the Condense deployment).
+
+Env: KAFKA_BOOTSTRAP_SERVERS, KAFKA_USERNAME, KAFKA_PASSWORD, TOPIC_PREFIX (e.g. outliers_), POLL_S (default 300),
+FP_RUNTIME (default condense).
 """
 from __future__ import annotations
 
@@ -21,6 +25,7 @@ from confluent_kafka import Producer
 log = logging.getLogger("open-meteo-feed")
 LAT, LON, COAST = 19.076, 72.879, (18.95, 72.82)
 UA = {"User-Agent": "fleetpulse-hackathon/0.1 (educational, low volume)"}
+NAME, VERSION, HEARTBEAT_S = "open-meteo-feed", "1.0.0", 20.0
 
 
 def env(*names, default=None):
@@ -65,6 +70,17 @@ def observations() -> list[dict]:
     return out
 
 
+def heartbeat(runtime: str, counters: dict, started: float, poll_s: float) -> dict:
+    """pipeline.metrics for the /flow canvas: same envelope the transforms use, no data, no secrets."""
+    now = time.time()
+    return {"schema_version": "1.0", "event_id": f"PM-{NAME}-{uuid.uuid4().hex[:8]}", "event_type": "pipeline.metrics",
+            "event_time": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), "clock": "wall", "entity_id": NAME,
+            "source": f"{NAME}@{runtime}",
+            "payload": {"transform": NAME, "kind": "input connector", "transform_version": VERSION, "runtime": runtime,
+                        "counters": dict(counters), "poll_s": poll_s, "inputs": [], "outputs": ["raw.context.v1"],
+                        "uptime_s": round(now - started, 1)}}
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
     prefix, poll = env("TOPIC_PREFIX", "FP_KAFKA_PREFIX", default=""), float(env("POLL_S", default="300"))
@@ -73,16 +89,28 @@ def main() -> None:
     if conf["security.protocol"].startswith("SASL"):
         conf.update({"sasl.mechanism": env("KAFKA_SASL_MECHANISM", default="SCRAM-SHA-512"),
                      "sasl.username": env("KAFKA_USERNAME", "FP_KAFKA_USERNAME"), "sasl.password": env("KAFKA_PASSWORD", "FP_KAFKA_PASSWORD")})
-    topic = prefix + "raw.context.v1"
-    log.info("starting: bootstrap=%s topic=%s poll=%ss", conf["bootstrap.servers"], topic, poll)  # never logs the password
+    topic, state_topic = prefix + "raw.context.v1", prefix + "state.v1"
+    runtime = env("FP_RUNTIME", default="condense")
+    log.info("starting: bootstrap=%s topic=%s poll=%ss runtime=%s", conf["bootstrap.servers"], topic, poll, runtime)  # never logs the password
     prod = Producer({**conf, "error_cb": lambda e: log.error("kafka error: %s", e)})
+    counters, started, next_poll, next_beat = {"polls": 0, "published": 0, "empty_polls": 0}, time.time(), 0.0, 0.0
     while True:
-        evs = observations()
-        for ev in evs:
-            prod.produce(topic, key=ev["entity_id"], value=json.dumps(ev, separators=(",", ":")))
+        now = time.time()
+        if now >= next_poll:
+            evs = observations()
+            for ev in evs:
+                prod.produce(topic, key=ev["entity_id"], value=json.dumps(ev, separators=(",", ":")))
+            counters["polls"] += 1
+            counters["published"] += len(evs)
+            counters["empty_polls"] += not evs
+            log.info("published %d observations", len(evs))
+            next_poll = now + poll
+        if now >= next_beat:
+            hb = heartbeat(runtime, counters, started, poll)
+            prod.produce(state_topic, key=NAME, value=json.dumps(hb, separators=(",", ":")))
+            next_beat = now + HEARTBEAT_S
         prod.flush(10)
-        log.info("published %d observations", len(evs))
-        time.sleep(poll)
+        time.sleep(max(1.0, min(next_poll, next_beat) - time.time()))
 
 
 if __name__ == "__main__":

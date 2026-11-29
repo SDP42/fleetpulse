@@ -288,7 +288,7 @@ export default function Flow() {
     clone.setAttribute('width', String(g.width * 2)); clone.setAttribute('height', String((g.height + head) * 2))
     const title = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     title.innerHTML = `<text x="${PAD}" y="34" fill="#e6e9e4" font-family="Barlow, sans-serif" font-weight="600" font-size="20">FleetPulse · stream topology on Condense</text>
-      <text x="${PAD}" y="54" fill="#9aa2a9" font-family="B612, monospace" font-size="12">${topo.prefix}* · ${topo.transforms.length} transforms · ${topo.budget.topics_used}/${topo.budget.topics_cap} topics · ${new Date().toLocaleString('en-IN')}</text>`
+      <text x="${PAD}" y="54" fill="#9aa2a9" font-family="B612, monospace" font-size="12">${topo.prefix}* · ${topo.transforms.length} transforms · ${topo.budget.topics_used}/${topo.budget.topics_cap} topics · ${topo.budget.connectors_deployed ?? '?'}/${topo.budget.connectors_cap} connectors · ${new Date().toLocaleString('en-IN')}</text>`
     clone.insertBefore(title, clone.querySelector('g[data-viewport]'))
     const src = new XMLSerializer().serializeToString(clone)
     const img = new Image()
@@ -333,6 +333,7 @@ export default function Flow() {
             <Kpi label="Dead-letter" value={dead != null ? fmtN(dead) : '--'} unit="records" tone={dead ? '#f2a93b' : undefined} />
             <Kpi label="Transforms live" value={topo ? `${liveTf}/${topo.transforms.length}` : '--'} unit={inCondense ? `${inCondense} in Condense` : 'in-process'} />
             <Kpi label="Topics" value={topo ? `${topo.budget.topics_used}/${topo.budget.topics_cap}` : '--'} unit={topo ? `${topo.prefix}*` : ''} />
+            <Kpi label="Connectors" value={topo?.budget.connectors_deployed != null ? `${topo.budget.connectors_deployed}/${topo.budget.connectors_cap}` : '--'} unit={topo?.budget.connectors_planned != null ? `${topo.budget.connectors_planned} planned` : ''} hint="Deployed Condense connectors against the workspace cap (rulebook §07)" />
           </dl>
         </header>
 

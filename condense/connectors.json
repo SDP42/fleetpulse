@@ -1,0 +1,19 @@
+{
+  "_doc": "Single source of truth for the Condense pipeline. Rulebook §07/§16: at most 10 deployed connectors per workspace (more can disqualify). Topics: 9 of 10 created, the 10th is reserved for the optional urgent-filter. Checked by scripts/condense_check.py (make condense-check) and tests/test_connectors.py. Update `status` when you deploy in the Condense UI.",
+  "workspace": "Outliers",
+  "topic_prefix": "outliers_",
+  "caps": {"connectors": 10, "topics": 10, "drafts": 5},
+  "topics": ["raw.vehicle.v1", "raw.ops.v1", "raw.infra.v1", "raw.context.v1", "state.v1", "alerts.v1", "workflow.v1", "ml.v1", "rejected.v1"],
+  "reserved_topic": "alerts.urgent.v1",
+  "connectors": [
+    {"order": 1, "name": "probe-telematics", "kind": "prebuilt input", "type": "Data Simulator (Telematics)", "outputs": ["raw.vehicle.v1"], "status": "deployed", "version": "prebuilt"},
+    {"order": 2, "name": "fleetpulse-processor", "kind": "custom transform", "dir": "fleetpulse-processor", "status": "deployed", "version": "1.0.4", "next_version": "1.0.5", "redeploy_for": "Dashcam Vision, Charge Exchange"},
+    {"order": 3, "name": "pulse-city", "kind": "custom transform", "dir": "pulse-city", "status": "deployed", "version": "1.0.0", "next_version": "1.0.1", "redeploy_for": "Golden-Hour crash response"},
+    {"order": 4, "name": "open-meteo-feed", "kind": "custom input", "dir": "open-meteo-feed", "status": "ready", "next_version": "1.0.0", "extra_env": {"POLL_S": "300"}},
+    {"order": 5, "name": "fleetpulse-quality", "kind": "custom transform", "dir": "fleetpulse-quality", "status": "ready", "next_version": "1.0.0", "extra_env": {"INPUT_TOPICS": "rejected.v1,state.v1"}},
+    {"order": 6, "name": "fleetpulse-notary", "kind": "custom transform", "dir": "fleetpulse-notary", "status": "ready", "next_version": "1.0.0", "extra_env": {"INPUT_TOPICS": "alerts.v1,workflow.v1"}},
+    {"order": 7, "name": "partner-gateway", "kind": "custom output", "dir": "partner-gateway", "status": "ready", "next_version": "1.0.0", "extra_env": {}},
+    {"order": 8, "name": "fleet-sim-2", "kind": "prebuilt input", "type": "Data Simulator (second profile, 3000 ms)", "outputs": ["raw.vehicle.v1"], "status": "planned"},
+    {"order": 9, "name": "urgent-filter", "kind": "prebuilt utility", "type": "Filter (payload.severity == urgent)", "inputs": ["alerts.v1"], "outputs": ["alerts.urgent.v1"], "status": "optional"}
+  ]
+}
