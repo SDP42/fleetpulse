@@ -39,3 +39,4 @@ video/out_anim*.mp4
 video/node_modules/
 docs/submission/node_modules/
 docs/submission/package*.json
+docs/submission/report.built.html

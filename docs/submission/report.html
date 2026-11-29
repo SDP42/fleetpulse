@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>FleetPulse — Submission Report</title>
+<style>
+@page { size: A4; margin: 0; }
+:root { --navy:#16213e; --ink:#1b1f2a; --violet:#5b4bd6; --violet-l:#efedff; --teal:#0f8b8d; --grey:#5b6170; --rule:#d5d8e3; --band:#f4f5fa; }
+* { box-sizing: border-box; }
+html, body { margin:0; padding:0; background:#fff; color:var(--ink); }
+body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.38; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width:210mm; height:297mm; padding:22mm 19mm 20mm 19mm; position:relative; overflow:hidden; page-break-after:always; counter-increment: pg; }
+.page:last-child { page-break-after:auto; }
+.hdr { position:absolute; top:9mm; left:19mm; right:19mm; display:flex; justify-content:space-between; font-size:8.5pt; color:var(--grey); letter-spacing:.06em; text-transform:uppercase; border-bottom:.6pt solid var(--rule); padding-bottom:2mm; }
+.hdr b { color:var(--violet); font-weight:700; }
+.ftr { position:absolute; bottom:8mm; left:19mm; right:19mm; display:flex; justify-content:space-between; font-size:8.5pt; color:var(--grey); border-top:.6pt solid var(--rule); padding-top:2mm; }
+.ftr .n::after { content: counter(pg); }
+/* headings */
+.ch { display:flex; align-items:flex-end; gap:5mm; margin:0 0 5mm; padding-bottom:2.5mm; border-bottom:1.6pt solid var(--violet); }
+.ch .num { font-size:30pt; font-weight:700; color:var(--violet); line-height:.9; }
+.ch h1 { font-size:19pt; margin:0; color:var(--navy); letter-spacing:.01em; }
+.ch .kick { font-size:9pt; letter-spacing:.14em; text-transform:uppercase; color:var(--grey); }
+h2 { font-size:13.5pt; color:var(--violet); margin:5mm 0 2mm; }
+h3 { font-size:12pt; color:var(--navy); margin:3mm 0 1mm; }
+p { margin:0 0 2.2mm; text-align:justify; text-indent:7mm; hyphens:auto; }
+p.ni, .ch + p, h2 + p, h3 + p, .callout p, td p, .card p { text-indent:0; }
+ul, ol { margin:0 0 2.5mm; padding-left:9mm; }
+li { text-align:justify; margin:0 0 1.2mm; padding-left:1.5mm; }
+code { font-family: 'Courier New', monospace; font-size:10pt; background:#f1f2f6; padding:0 1mm; border-radius:1mm; }
+.callout { border-left:3pt solid var(--violet); background:var(--violet-l); padding:2.8mm 4mm; margin:3mm 0 3.5mm; font-style:italic; }
+.callout p { margin:0; }
+.formula { text-align:center; font-size:13pt; font-weight:700; color:var(--navy); background:var(--band); border:1pt solid var(--rule); border-radius:2mm; padding:3mm; margin:3mm 0; text-indent:0; }
+table { width:100%; border-collapse:collapse; margin:2.5mm 0 4mm; font-size:10.5pt; line-height:1.28; }
+th { background:var(--navy); color:#fff; text-align:left; padding:1.8mm 2.4mm; font-weight:700; }
+td { padding:1.6mm 2.4mm; border-bottom:.6pt solid var(--rule); vertical-align:top; text-align:left; }
+tr:nth-child(even) td { background:var(--band); }
+td:first-child { font-weight:700; color:var(--navy); }
+figure { margin:3mm 0 3.5mm; text-align:center; }
+figure img { max-width:100%; border:.6pt solid var(--rule); border-radius:1.5mm; }
+figcaption { font-size:9.5pt; font-style:italic; color:var(--grey); margin-top:1.5mm; }
+.kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:3mm; margin:3mm 0 4mm; }
+.kpi { border:1pt solid var(--rule); border-top:3pt solid var(--violet); border-radius:1.5mm; padding:2.5mm 3mm; background:#fff; }
+.kpi b { display:block; font-size:17pt; color:var(--navy); line-height:1.1; }
+.kpi span { font-size:9.5pt; color:var(--grey); line-height:1.2; display:block; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:4mm; }
+/* persona + feature cards */
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:4mm; }
+.card { border:1pt solid var(--rule); border-radius:2mm; padding:3mm 3.4mm; background:#fff; font-size:10.5pt; line-height:1.3; break-inside:avoid; }
+.card img { width:100%; height:43mm; object-fit:cover; object-position:top; border-radius:1.2mm; border:.6pt solid var(--rule); margin-bottom:2mm; display:block; }
+.card h3 { margin:0 0 1mm; font-size:12pt; display:flex; justify-content:space-between; align-items:baseline; gap:2mm; }
+.card h3 small { font-family:'Courier New', monospace; font-weight:400; font-size:9pt; color:var(--violet); }
+.card p { margin:0 0 1.2mm; text-align:justify; }
+.card .k { font-weight:700; color:var(--violet); font-variant:small-caps; letter-spacing:.02em; }
+.fc { border-top:3pt solid var(--teal); }
+.fc .tag { font-size:8.5pt; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:700; }
+.steps { counter-reset: s; list-style:none; padding-left:0; }
+.steps li { counter-increment:s; position:relative; padding-left:10mm; margin-bottom:1.8mm; }
+.steps li::before { content: counter(s); position:absolute; left:0; top:.2mm; width:6.5mm; height:6.5mm; border-radius:50%; background:var(--violet); color:#fff; font-size:9.5pt; font-weight:700; display:flex; align-items:center; justify-content:center; }
+/* cover */
+.cover { padding:0; background:linear-gradient(160deg,#0f1630 0%,#1d2552 55%,#3a2f8f 100%); color:#fff; }
+.cover .in { position:absolute; inset:0; padding:28mm 22mm; display:flex; flex-direction:column; }
+.cover .top { font-size:9.5pt; letter-spacing:.22em; text-transform:uppercase; color:#c9c4ff; }
+.cover h1 { font-size:54pt; margin:34mm 0 3mm; letter-spacing:.01em; }
+.cover .sub { font-size:17pt; font-style:italic; color:#dcd8ff; max-width:150mm; line-height:1.3; }
+.cover .bar { width:36mm; height:2.2pt; background:#8b7bff; margin:10mm 0; }
+.cover .doc { font-size:13pt; letter-spacing:.08em; text-transform:uppercase; }
+.cover .shot { margin-top:9mm; border-radius:2mm; overflow:hidden; border:1pt solid rgba(255,255,255,.25); box-shadow:0 6mm 14mm rgba(0,0,0,.35); }
+.cover .shot img { width:100%; display:block; height:62mm; object-fit:cover; object-position:top; }
+.cover .team { margin-top:auto; display:flex; justify-content:space-between; align-items:flex-end; border-top:.8pt solid rgba(255,255,255,.3); padding-top:5mm; }
+.cover .team b { font-size:15pt; display:block; margin-bottom:1.5mm; }
+.cover .team span { font-size:11.5pt; color:#e4e1ff; }
+.cover .meta { text-align:right; font-size:10pt; color:#c9c4ff; line-height:1.5; }
+/* contents */
+.toc { list-style:none; padding:0; margin:2mm 0 0; columns:2; column-gap:9mm; }
+.toc li { display:flex; gap:2mm; margin:0 0 1.6mm; break-inside:avoid; text-align:left; padding:0; }
+.toc li .t { flex:1; border-bottom:.6pt dotted #aab; }
+.toc li .no { color:var(--violet); font-weight:700; width:6mm; }
+.check li::marker { color:var(--teal); }
+.tight p { margin-bottom:1.6mm; }
+</style></head><body>
+
+<!-- 1 COVER -->
+<section class="page cover"><div class="in">
+  <div class="top">Configure 2026 · Condense × Bosch Mobility Platforms &amp; Solutions</div>
+  <h1>FleetPulse</h1>
+  <div class="sub">Real-time fleet disruption intelligence for urban delivery, decided inside a Condense stream.</div>
+  <div class="bar"></div>
+  <div class="doc">Project Submission Report</div>
+  <div class="shot"><img src="img/live-ops.jpg" alt="Dispatch screen"></div>
+  <div class="team">
+    <div><b>Team Outliers</b><span>Swayam Panchal · Jeevesh Bodhani · Rishit Lahoti</span></div>
+    <div class="meta">github.com/SDP42/fleetpulse<br>Licence: MIT<br>Build window 28–29 November 2026</div>
+  </div>
+</div></section>
+
+<!-- 2 CONTENTS -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Contents</span></div>
+  <div class="ch"><div class="num">§</div><div><div class="kick">Report structure</div><h1>Contents and Submission at a Glance</h1></div></div>
+  <ol class="toc">
+    <li><span class="no">1</span><span class="t">Executive Summary</span><span>3</span></li>
+    <li><span class="no">2</span><span class="t">Challenge and Problem Statement</span><span>4</span></li>
+    <li><span class="no">3</span><span class="t">Our Solution</span><span>5</span></li>
+    <li><span class="no">4</span><span class="t">Why FleetPulse Is Unique</span><span>6</span></li>
+    <li><span class="no">5</span><span class="t">How We Solved It: Decision Loop</span><span>6</span></li>
+    <li><span class="no">6</span><span class="t">System Architecture</span><span>7</span></li>
+    <li><span class="no">7</span><span class="t">Condense and Kafka</span><span>8</span></li>
+    <li><span class="no">8</span><span class="t">Personas at a Glance</span><span>10</span></li>
+    <li><span class="no">9</span><span class="t">Persona Walkthrough (live screens)</span><span>11</span></li>
+    <li><span class="no">10</span><span class="t">Feature Deep-Dives</span><span>16</span></li>
+    <li><span class="no">11</span><span class="t">Trust, Quality and Results</span><span>20</span></li>
+    <li><span class="no">12</span><span class="t">Judging Criteria Mapping</span><span>21</span></li>
+    <li><span class="no">13</span><span class="t">Technology Stack and Data</span><span>22</span></li>
+    <li><span class="no">14</span><span class="t">Rules Compliance and Challenges</span><span>23</span></li>
+    <li><span class="no">15</span><span class="t">Limitations, Next Steps, Reproduce</span><span>24</span></li>
+    <li><span class="no">16</span><span class="t">Team, Declarations, Checklist</span><span>25</span></li>
+  </ol>
+  <h2>Submission at a glance</h2>
+  <div class="kpis">
+    <div class="kpi"><b>8 / 10</b><span>Condense connectors, all Running, 0 errors</span></div>
+    <div class="kpi"><b>9 / 10</b><span>Kafka topics (<code>outliers_</code>), one kept spare</span></div>
+    <div class="kpi"><b>4</b><span>custom transforms deciding everything in the stream</span></div>
+    <div class="kpi"><b>7</b><span>partner companies, each its own consumer group</span></div>
+    <div class="kpi"><b>−80 %</b><span>state messages through change suppression</span></div>
+    <div class="kpi"><b>3.4 min</b><span>ETA error (from 12.4 min GPS-only)</span></div>
+    <div class="kpi"><b>≈ 11 ms</b><span>p95 ingest → projection latency</span></div>
+    <div class="kpi"><b>89</b><span>automated tests, reproducible with one command</span></div>
+  </div>
+  <table>
+    <tr><th style="width:30%">Item</th><th>Where to find it</th></tr>
+    <tr><td>Source code and README</td><td>github.com/SDP42/fleetpulse (public, MIT)</td></tr>
+    <tr><td>Demo video (≈ 5 min)</td><td>Story-driven walkthrough with live clicks on every persona; link in the README</td></tr>
+    <tr><td>Architecture diagram</td><td>Chapter 6 of this report and <code>docs/images/architecture.png</code></td></tr>
+    <tr><td>Condense proof</td><td>Chapter 7: workspace pipeline, connector list, consumer groups, observability</td></tr>
+    <tr><td>Feature explainers</td><td>52 explainers in <code>docs/features/</code>; the key ones are condensed in Chapter 10</td></tr>
+  </table>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 3 EXECUTIVE SUMMARY -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Executive Summary</span></div>
+  <div class="ch"><div class="num">1</div><div><div class="kick">In one page</div><h1>Executive Summary</h1></div></div>
+  <p class="ni"><b>FleetPulse</b> is a real-time disruption intelligence platform for urban last-mile delivery fleets, built for Configure 2026 with Condense as its streaming backbone. Its primary user is the <b>dispatcher or fleet operations lead</b> of a Mumbai fleet that runs dozens of electric vans on promised delivery windows.</p>
+  <p>Today that dispatcher watches GPS, vehicle health, traffic, loading bays, batteries, chargers, weather and driving behaviour as separate alerts on separate screens. None of them answers the two questions that decide the outcome: <b>which delivery will actually miss its promise, and why</b>, and <b>what can still be done about it that is genuinely feasible</b>. Late deliveries are therefore discovered after they are late, and every company around the trip learns late and separately.</p>
+  <p>FleetPulse fuses every signal <b>inside a Condense stream</b> into one explainable risk score per delivery, broken into points per cause. It ranks recovery options (handoff, reroute, alternate bay, charging stop or wait), checks each against hard constraints, prices its knock-on cost on other deliveries and lets a human approve with one click. The approval travels back through Kafka as an event and is re-decided in the stream. The same transform decides which partner must hear about each change and fans the request out to seven partner companies through their own consumer groups. Every approved decision is measured against "continue and wait" and sealed in a tamper-evident chain.</p>
+  <div class="callout"><p>Canonical scenario. On a monsoon morning, van EV-07 carries delivery DL-17, promised for 10:40. Its battery runs hot and low, the road ahead floods and the destination bay is taken. FleetPulse flags DL-17 minutes ahead, explains why in points, offers only feasible fixes, and the dispatcher approves a handoff to EV-02. DL-17 arrives on time and every partner is informed through the stream.</p></div>
+  <h2>What we deliver</h2>
+  <table>
+    <tr><th style="width:28%">Dimension</th><th>Result</th></tr>
+    <tr><td>Condense workspace</td><td>8 of 10 connectors Running, 0 errors: 2 Data Simulators, 1 custom input, 4 custom transforms, 1 custom output</td></tr>
+    <tr><td>Kafka</td><td>9 of 10 topics with prefix <code>outliers_</code>; every consumer group STABLE with a Condense member</td></tr>
+    <tr><td>Efficiency</td><td>80 % fewer state messages and 78 % fewer bytes; processor lag drains to 0 at 250m CPU</td></tr>
+    <tr><td>Accuracy (simulator)</td><td>ETA error 12.4 → 4.4 → 3.4 min (GPS → rules → ML); late-delivery F1 0.88, AUC 0.96</td></tr>
+    <tr><td>Product</td><td>18 persona apps, 7 partner sandboxes, pipeline canvas and X-Ray, all live from the stream</td></tr>
+    <tr><td>Quality</td><td>89 automated tests, one-command demo, every simulated value labelled on screen</td></tr>
+  </table>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 4 PROBLEM -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Problem Statement</span></div>
+  <div class="ch"><div class="num">2</div><div><div class="kick">Why this matters</div><h1>The Challenge and Our Problem Statement</h1></div></div>
+  <h2>2.1 The hackathon challenge</h2>
+  <p class="ni">Configure 2026 asks teams to build a real-time data pipeline and application that solves a real mobility problem with <b>Condense as the streaming backbone</b>. The pipeline must run on Condense (ingestion, processing, transformation and routing), solve a clear problem for a defined user, behave in real time, and use only synthetic or licensed data in a sandbox. FleetPulse covers all eight domains listed in the rules.</p>
+  <h2>2.2 The problem we solve</h2>
+  <p class="ni">Priya dispatches forty-one delivery vans in Mumbai. Van EV-07 carries DL-17 for a grocer in Bandra Kurla Complex, promised for 10:40. Its battery is running hot and low, a stretch of road ahead is flooding, the destination bay is occupied and the grocer's receiving dock closes at 10:50. Each fact lives on a different screen as a different alert, and none of them tells Priya that DL-17 is about to fail, why, or what she can still do.</p>
+  <table>
+    <tr><th style="width:30%">Pain point</th><th style="width:28%">Who suffers</th><th>Consequence today</th></tr>
+    <tr><td>Signals arrive as separate alerts</td><td>Dispatcher</td><td>The late delivery is noticed after it is already late</td></tr>
+    <tr><td>No feasibility check on fixes</td><td>Dispatcher, driver</td><td>A fix fails: the backup van lacks charge or the bay is full</td></tr>
+    <tr><td>Fixing one delivery breaks another</td><td>Other customers</td><td>A borrowed bay or van silently delays a second drop</td></tr>
+    <tr><td>Partners learn late, by phone</td><td>Customer, insurer, charger operator, dealer, shipper, city</td><td>Penalties, failed first attempts, missed claims, idle chargers</td></tr>
+    <tr><td>Monsoon waterlogging found by drivers</td><td>Drivers, ward control room</td><td>Vans driven into floods; no proof afterwards of what was decided</td></tr>
+    <tr><td>"Ghost" chargers look free</td><td>EV drivers, energy planners</td><td>Wasted detours and stranded vans</td></tr>
+  </table>
+  <h2>2.3 Our problem statement</h2>
+  <div class="callout"><p>How might an urban delivery dispatcher know, minutes in advance, which delivery will miss its promise and why, choose a recovery that is genuinely feasible without breaking other deliveries, and keep every company around the trip informed, with every decision made in real time inside the stream and provable afterwards?</p></div>
+  <p class="ni"><b>Primary user:</b> the dispatcher of an urban last-mile EV fleet. <b>Secondary users:</b> driver, end customer, maintenance manager, yard coordinator, EV energy planner, safety reviewer, city control room and the operations lead.</p>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 5 SOLUTION -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Our Solution</span></div>
+  <div class="ch"><div class="num">3</div><div><div class="kick">What we built</div><h1>Our Solution</h1></div></div>
+  <p class="ni">FleetPulse turns many raw streams into <b>one decision per delivery</b>, made where the data flows: inside Condense. The application only displays decisions and records human commands as events.</p>
+  <h2>3.1 One explainable risk per delivery</h2>
+  <div class="formula">R = 100 × (0.35·D + 0.20·H + 0.15·E + 0.10·C + 0.10·L + 0.10·S)</div>
+  <p class="ni">D is deadline pressure, H vehicle health, E energy deficit at arrival, C congestion, L loading-bay uncertainty and S driving-safety pattern, each between 0 and 1. R is a review priority shown in <b>points per cause</b>: below 35 routine, 35–59 monitor, 60–79 high, 80 and above urgent. Missing inputs make the state provisional instead of guessed, and alerts open after 30 s above threshold and resolve after 60 s below it, so nothing flaps.</p>
+  <h2>3.2 Ranked recovery that passes hard constraints</h2>
+  <p class="ni">For each delivery at risk, the transform generates options (continue and wait, alternate route, alternate bay, charging stop, handoff to another van) and checks each against energy reserve at arrival, vehicle health, van availability, bay fit and feed freshness. Infeasible options are shown with the reason they fail. Feasible ones are ranked by the delivery's own lateness, then by <b>knock-on minutes</b> pushed onto other deliveries (Domino View), then by extra distance and waiting.</p>
+  <h2>3.3 A closed loop through the stream</h2>
+  <p class="ni">Pressing <b>Approve</b> publishes an <code>action.review</code> event carrying the state version it was based on. The transform re-decides with the decision included: stale approvals are refused with a conflict, infeasible ones are rejected, and every request is idempotent.</p>
+  <h2>3.4 Everyone around the trip, informed through the stream</h2>
+  <p class="ni">Stage F decides which party must hear about each change and publishes a <code>partner.request</code>: charge-point operator, dealer workshop, insurer, shipper, customer chat, ward control room and e-way bill desk. Each is its own consumer group, and its replies (slot confirmed, van booked, safe-drop chosen, road closed) flow back and change the next decision.</p>
+  <h2>3.5 Measured and provable outcomes</h2>
+  <p class="ni">Every approved decision is compared with "continue and wait" from the same trip version and written to a hash-chained ledger: late minutes, rupees and CO₂ avoided, and failed first attempts prevented. A notary transform seals alerts and partner requests into chained Merkle checkpoints that anyone can verify in the browser.</p>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 6 UNIQUE + LOOP -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Uniqueness · Decision Loop</span></div>
+  <div class="ch"><div class="num">4</div><div><div class="kick">Differentiation</div><h1>Why FleetPulse Is Unique</h1></div></div>
+  <table>
+    <tr><th style="width:40%">Typical fleet tools</th><th>FleetPulse</th></tr>
+    <tr><td>Many alerts, one per system</td><td><b>One decision per delivery</b>, fused from every signal</td></tr>
+    <tr><td>Black-box scores</td><td><b>Points per cause</b>; provisional when data is missing</td></tr>
+    <tr><td>Suggestions that may not work</td><td><b>Only options that pass hard constraints</b>, with reasons for the rest</td></tr>
+    <tr><td>Fix one delivery, break another</td><td><b>Domino View</b> prices the knock-on cost on other deliveries</td></tr>
+    <tr><td>Logic in an application database</td><td><b>Decided in the stream</b>, inside Condense transforms</td></tr>
+    <tr><td>Partners informed by phone</td><td><b>Fan-out</b> to seven partner consumer groups that reply through the stream</td></tr>
+    <tr><td>Failed first attempts found at the door</td><td><b>First-Attempt Guard</b> asks the customer before arrival</td></tr>
+    <tr><td>No proof of impact</td><td><b>Measured against doing nothing</b> and <b>sealed</b> in a Merkle chain</td></tr>
+  </table>
+  <div class="ch" style="margin-top:6mm"><div class="num">5</div><div><div class="kick">End to end</div><h1>How We Solved It: The Decision Loop</h1></div></div>
+  <ol class="steps">
+    <li>Vans publish GPS, CAN health and battery readings; road, bay, charger, weather and tide feeds publish to four raw topics.</li>
+    <li><b>Stage A</b> ingests; <b>stage B</b> validates and geofences to Mumbai, sending bad records to the dead-letter topic with a reason code.</li>
+    <li><b>Stage C</b> enriches with reference data; <b>stage D</b> builds rolling windows: multi-van congestion, sustained temperature, charger reliability.</li>
+    <li><b>Stage E</b> computes R, the ETA window, feasible options, Domino cost and the First-Attempt Guard.</li>
+    <li><b>Stage F</b> publishes trip state, opens or resolves alerts and fans out partner requests.</li>
+    <li>Priya sees DL-17 at the top of Dispatch with its reasons and approves the handoff to EV-02.</li>
+    <li>The approval returns to Kafka as <code>action.review</code>; Condense re-decides; DL-17 is on time and the alert resolves.</li>
+    <li>Partners reply through the stream, the notary seals the decisions and Insights records the impact.</li>
+  </ol>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 7 ARCHITECTURE -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Architecture</span></div>
+  <div class="ch"><div class="num">6</div><div><div class="kick">How it fits together</div><h1>System Architecture</h1></div></div>
+  <figure><img src="img/architecture.png" alt="Architecture"><figcaption>Figure 1. Sources → Condense-managed Kafka → Condense connectors and transforms → outputs → backend → persona apps and partners.</figcaption></figure>
+  <table>
+    <tr><th style="width:19%">Layer</th><th style="width:43%">Components</th><th>Responsibility</th></tr>
+    <tr><td>Sources</td><td>2 Condense Data Simulators, <code>open-meteo-feed</code>, seeded fleet generator, driver and customer apps</td><td>Publish to <code>raw.vehicle</code>, <code>raw.ops</code>, <code>raw.infra</code>, <code>raw.context</code></td></tr>
+    <tr><td>Backbone</td><td>Condense-managed Kafka (SASL/SCRAM), 9 topics, prefix <code>outliers_</code></td><td>Durable, ordered transport; consumer group per application</td></tr>
+    <tr><td>Decisions</td><td><code>fleetpulse-processor</code>, <code>pulse-city</code>, <code>fleetpulse-quality</code>, <code>fleetpulse-notary</code></td><td>Detection, scoring, constraints, routing, data quality, sealing</td></tr>
+    <tr><td>Outputs</td><td><code>partner-gateway</code> custom output; state, alerts, workflow, rejected, ml topics</td><td>Decisions and partner requests to HTTPS webhooks with idempotency keys</td></tr>
+    <tr><td>Backend</td><td>FastAPI, SQLAlchemy projector, WebSocket hub, ML second opinion, copilot</td><td>Projects outputs for screens; records commands as events</td></tr>
+    <tr><td>Experience</td><td>React 19, Vite, MapLibre GL, deck.gl, three.js</td><td>Persona apps, partner sandboxes, pipeline canvas, X-Ray</td></tr>
+  </table>
+  <p class="ni">The backend never decides. If the shared cluster is unreachable, the identical transform code runs in-process as a <b>labelled failover</b>, so the screens never go blank and never pretend: the header always states where decisions are computed.</p>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 8 CONDENSE 1 -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Condense and Kafka</span></div>
+  <div class="ch"><div class="num">7</div><div><div class="kick">The streaming backbone</div><h1>Condense and Kafka</h1></div></div>
+  <h2>7.1 Why Condense</h2>
+  <p class="ni">Condense runs our own stream applications next to managed Kafka, so the decision logic lives where the data flows: versioned, deployed as connectors, observable in the console and scalable without operating brokers. We used it for every stage the rules name: <b>ingestion</b> (Data Simulators and a custom input), <b>processing and transformation</b> (four custom transforms) and <b>routing and output</b> (a custom output connector).</p>
+  <div class="two">
+    <figure><img src="img/condense-pipeline.jpg" alt="Condense pipeline"><figcaption>Figure 2. Condense → Pipelines: 8 services, all Running, 0 errors.</figcaption></figure>
+    <figure><img src="img/condense-processor.jpg" alt="Processor"><figcaption>Figure 3. <code>fleetpulse-processor</code> at its 250m CPU request.</figcaption></figure>
+  </div>
+  <h2>7.2 Connectors in the workspace (8 of 10)</h2>
+  <table>
+    <tr><th style="width:30%">Connector</th><th style="width:22%">Type</th><th>Role</th></tr>
+    <tr><td><code>probe-telematics</code>, <code>fleet-sim-2</code></td><td>Prebuilt Data Simulators</td><td>Telematics into <code>raw.vehicle.v1</code>; stage B adapts the schema and geofences to Mumbai</td></tr>
+    <tr><td><code>open-meteo-feed</code></td><td>Custom input</td><td>Live rain, air quality and tide into <code>raw.context.v1</code></td></tr>
+    <tr><td><code>fleetpulse-processor</code></td><td>Custom transform</td><td>Stages A–F: ingest, validate, enrich, window, risk and recovery, route and fan out</td></tr>
+    <tr><td><code>pulse-city</code></td><td>Custom transform</td><td>Flood risk, Cargo Shield, heat and duty welfare, Golden-Hour crash response</td></tr>
+    <tr><td><code>fleetpulse-quality</code></td><td>Custom transform</td><td>Dead letters → source health scores and schema-drift alerts</td></tr>
+    <tr><td><code>fleetpulse-notary</code></td><td>Custom transform</td><td>SHA-256 leaves sealed into chained Merkle checkpoints</td></tr>
+    <tr><td><code>partner-gateway</code></td><td>Custom output</td><td>Partner requests to HTTPS webhooks with idempotency keys and retries</td></tr>
+  </table>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 9 CONDENSE 2 -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Condense and Kafka</span></div>
+  <h2 style="margin-top:0">7.3 Kafka topics (9 of 10) and consumer groups</h2>
+  <table>
+    <tr><th style="width:26%">Topic</th><th>Produced by → consumed by</th></tr>
+    <tr><td><code>raw.vehicle.v1</code></td><td>Simulators, generator, driver app → processor, pulse-city</td></tr>
+    <tr><td><code>raw.ops.v1</code></td><td>Delivery plans, dispatcher approvals, partner replies → processor</td></tr>
+    <tr><td><code>raw.infra.v1</code></td><td>Roads, bays, chargers, charging sessions → processor</td></tr>
+    <tr><td><code>raw.context.v1</code></td><td><code>open-meteo-feed</code> (weather, air, tide) → processor, pulse-city</td></tr>
+    <tr><td><code>state.v1</code></td><td>Trip states and <code>pipeline.metrics</code> → app, quality, notary</td></tr>
+    <tr><td><code>alerts.v1</code></td><td>Opened and resolved alerts, flood risk, security, welfare → app, notary</td></tr>
+    <tr><td><code>workflow.v1</code></td><td><code>partner.request</code> fan-out, agent turns → partner groups, gateway</td></tr>
+    <tr><td><code>rejected.v1</code></td><td>Dead letters with reason codes → quality transform</td></tr>
+    <tr><td><code>ml.v1</code></td><td>ML second-opinion predictions → consumers</td></tr>
+  </table>
+  <p>One topic is kept spare: new capabilities add <b>event types</b>, never topics. Every consumer group carries the team prefix (for example <code>outliers_processor-v1</code>) and is STABLE with a Condense member.</p>
+  <h2>7.4 Using the shared cluster responsibly</h2>
+  <ul>
+    <li><b>Batch coalescing and change suppression.</b> Each poll recomputes every affected trip once, and a state is published only on a material change or a 30-second heartbeat: 0.33 outputs per input instead of 2.85 (−80 % messages, −78 % bytes).</li>
+    <li><b>Right-sized resources.</b> Observability showed the processor pinned at 50m CPU; at 250m lag drains to zero.</li>
+    <li><b>Resilient clients.</b> Idempotent lz4 producers, bounded backoff, offsets committed only after outputs flush.</li>
+    <li><b>Honest runtime.</b> Every transform publishes <code>pipeline.metrics</code> with <code>runtime: condense</code>; the header reads <b>Condense · live</b> only when that is true.</li>
+  </ul>
+  <h2 style="margin-top:3mm">7.5 Inside the processor</h2>
+  <table>
+    <tr><th style="width:10%">Stage</th><th style="width:24%">Name</th><th>What it does</th></tr>
+    <tr><td>A</td><td>Ingest</td><td>Reads the four raw topics in batches; de-duplicates by ID</td></tr>
+    <tr><td>B</td><td>Validate and geofence</td><td>Schema checks and Mumbai geofence; bad records to <code>rejected.v1</code></td></tr>
+    <tr><td>C</td><td>Enrich</td><td>Joins reference data: route segments, bays, stations, receiver profiles</td></tr>
+    <tr><td>D</td><td>Window and correlate</td><td>Multi-van congestion, sustained temperature, Charger Truth reliability</td></tr>
+    <tr><td>E</td><td>Risk and recovery</td><td>R, ETA window, constraints, Domino cost, First-Attempt Guard</td></tr>
+    <tr><td>F</td><td>Route</td><td>State, alerts with hysteresis, partner fan-out, metrics</td></tr>
+  </table>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 10 PERSONAS OVERVIEW -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Personas</span></div>
+  <div class="ch"><div class="num">8</div><div><div class="kick">Who uses FleetPulse</div><h1>Personas at a Glance</h1></div></div>
+  <p class="ni">One stream feeds every role around a delivery. Each persona has an app tuned to the decision they make; all apps read the same Condense outputs, so everybody sees the same truth at the same moment.</p>
+  <table>
+    <tr><th style="width:24%">Persona</th><th style="width:24%">App</th><th>Decision they make</th></tr>
+    <tr><td>Operations supervisor</td><td>Hub, Command</td><td>What needs attention now, across every domain</td></tr>
+    <tr><td>Dispatcher (primary)</td><td>Dispatch <code>/ops</code></td><td>Which delivery to save and which feasible fix to approve</td></tr>
+    <tr><td>Driver</td><td>Driver PWA</td><td>Where to go next; report hazards and accept handoffs</td></tr>
+    <tr><td>End customer</td><td>Tracking <code>/track</code></td><td>Reschedule, safe-drop or instructions before arrival</td></tr>
+    <tr><td>Maintenance manager</td><td>Fleet <code>/fleet</code></td><td>Which van to pull from service and when</td></tr>
+    <tr><td>Yard coordinator</td><td>Yard <code>/yard</code></td><td>Which bay to hold for which van</td></tr>
+    <tr><td>EV energy planner</td><td>Energy, Exchange</td><td>Who charges where, at what price and when</td></tr>
+    <tr><td>Safety reviewer</td><td>Safety <code>/safety</code></td><td>Which driving patterns need coaching, fairly</td></tr>
+    <tr><td>City control room</td><td>City <code>/city</code></td><td>Which roads will flood and which advisories to issue</td></tr>
+    <tr><td>Operations lead</td><td>Insights</td><td>What went wrong, why, and what FleetPulse saved</td></tr>
+    <tr><td>Platform team, judges</td><td>Flow, X-Ray, Quality, Notary</td><td>Is the Condense pipeline healthy, honest and provable</td></tr>
+    <tr><td>Partner companies</td><td>Theatre, 7 sandboxes</td><td>How to respond to requests that arrive through the stream</td></tr>
+    <tr><td>Supervisor</td><td>Agent War Room</td><td>Which agent-proposed option to approve, if any</td></tr>
+  </table>
+  <div class="callout"><p>Every screen in Chapter 9 was captured from the running prototype while it consumed decisions computed in the Condense workspace (header: Condense · live). Fleet data is synthetic and partners are sandboxes; both are labelled on screen.</p></div>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 11-15 PERSONA WALKTHROUGH (generated) -->
+<!--PERSONAS-->
+
+<!-- 16-19 FEATURES (generated) -->
+<!--FEATURES-->
+
+<!-- 20 TRUST -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Trust and Results</span></div>
+  <div class="ch"><div class="num">11</div><div><div class="kick">Honest and provable</div><h1>Trust, Data Quality and Results</h1></div></div>
+  <h2>11.1 Data quality in the stream</h2>
+  <p class="ni"><code>fleetpulse-quality</code> turns the dead-letter topic into an instrument: per-source health, reject rate by error code and a <b>schema-drift alert</b> the first time a source fails in a new way. One click on <i>Inject malformed batch</i> sends four broken records through the real pipeline and the alert appears within seconds.</p>
+  <h2>11.2 Tamper evidence</h2>
+  <p class="ni"><code>fleetpulse-notary</code> hashes every alert and partner request (SHA-256 of canonical JSON) and seals Merkle checkpoints chained to one another. The backend re-verifies each checkpoint from its own event log, and <code>/notary</code> recomputes it <b>in the browser</b> with WebCrypto; the tamper drill changes one digit and shows the root break. An audit ledger chains every decision and alert (<code>GET /api/ledger/verify</code>).</p>
+  <h2>11.3 Measured results (simulator)</h2>
+  <table>
+    <tr><th style="width:36%">Measure</th><th>Result</th></tr>
+    <tr><td>ETA error</td><td>12.4 min GPS-only → 4.4 min rules → 3.4 min ML (600 held-out scenarios)</td></tr>
+    <tr><td>Late-delivery prediction</td><td>F1 0.88, AUC 0.96</td></tr>
+    <tr><td>Ingest → projection latency</td><td>p95 ≈ 11 ms</td></tr>
+    <tr><td>Kafka efficiency</td><td>−80 % state messages, −78 % bytes; lag 0 at 250m CPU</td></tr>
+    <tr><td>Concurrency safety</td><td>A five-way race for one bay yields exactly one hold</td></tr>
+    <tr><td>Smart charging</td><td>₹376 vs ₹452 per night for four vans (−16.7 %), every van ready</td></tr>
+    <tr><td>Counterfactual on S1</td><td>Waiting: +15.8 min late; handoff to EV-02 at 10:05: on time</td></tr>
+    <tr><td>Tests</td><td>89 automated tests: canonical numbers, constraints, idempotency, every transform</td></tr>
+  </table>
+  <div class="callout"><p>Honesty by design: the header always states where decisions are computed, simulated and sandbox values are labelled on screen, and model metrics describe the simulator, not the real world.</p></div>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 21 JUDGING -->
+<section class="page tight"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Judging Criteria</span></div>
+  <div class="ch"><div class="num">12</div><div><div class="kick">Scored 0–5, weighted to 100</div><h1>How FleetPulse Meets the Judging Criteria</h1></div></div>
+  <p class="ni">Each criterion is scored from 0 to 5 and weighted to a total out of 100; ties go to the higher Condense score, then mobility, then technical completeness. The evidence below is verifiable in the repository, the video and the Condense workspace.</p>
+  <table>
+    <tr><th style="width:27%">Criterion</th><th style="width:9%">Weight</th><th>Evidence in FleetPulse</th></tr>
+    <tr><td>Effective use of Condense</td><td>30 %</td><td>8 connectors Running with 0 errors; 4 custom transforms make every decision; custom input and output connectors; Data Simulators adapted and geofenced; CPU tuned from Condense observability; <code>pipeline.metrics</code> with <code>runtime: condense</code>; closed loop back through Kafka</td></tr>
+    <tr><td>Mobility relevance and impact</td><td>25 %</td><td>Late urban EV deliveries for a named dispatcher; all 8 listed domains; Mumbai realities (monsoon, tide, bays, dock hours, charger reliability); impact measured per decision against doing nothing</td></tr>
+    <tr><td>Technical completeness</td><td>20 %</td><td>Working end-to-end loop; 89 tests; <code>make demo</code>; seeded generator; Kafka mode and labelled in-process failover; measured ETA, F1 and latency</td></tr>
+    <tr><td>Innovation and creativity</td><td>15 %</td><td>Decisions inside the stream; Domino View; First-Attempt Guard; Charger Truth; Charge Exchange; crowd-sensed flood risk; Merkle notary verified in the browser; seven-company fan-out; agents that advise but never act</td></tr>
+    <tr><td>Presentation and clarity</td><td>10 %</td><td>Story-driven five-minute video with live clicks; this report; README; architecture diagram; 52 feature explainers; honest limitations</td></tr>
+  </table>
+  <h2>Why the Condense score is strong</h2>
+  <ul>
+    <li>Ingestion, processing, transformation and routing all run on Condense, as §03 requires, with no decision logic left in the backend.</li>
+    <li>Both prebuilt and custom connectors are used, and the custom ones are production-shaped: offline wheels, idempotent producers, bounded backoff.</li>
+    <li>The workspace is observable end to end: the canvas, X-Ray and Quality pages read each transform's own metrics.</li>
+  </ul>
+  <h2>Why the mobility score is strong</h2>
+  <ul>
+    <li>One clear user and question, a canonical scenario (DL-17) and a measurable outcome per decision.</li>
+    <li>The ecosystem around the trip is served by the same stream instead of phone calls.</li>
+  </ul>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 22 TECH -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Technology and Data</span></div>
+  <div class="ch"><div class="num">13</div><div><div class="kick">Built with</div><h1>Technology Stack and Data</h1></div></div>
+  <table>
+    <tr><th style="width:22%">Layer</th><th>Technology</th></tr>
+    <tr><td>Stream processing</td><td>Condense custom applications in Python 3.12 with the vendored official <code>confluent-kafka</code> wheel; Condense Data Simulators; Condense-managed Kafka with SASL/SCRAM</td></tr>
+    <tr><td>Backend</td><td>FastAPI, SQLAlchemy (SQLite or PostgreSQL), WebSocket fan-out, Pydantic settings, Prometheus <code>/metrics</code></td></tr>
+    <tr><td>Machine learning</td><td>scikit-learn HistGradientBoosting (ETA correction), MLP late classifier, IsolationForest (health anomalies); fastembed bge-small hybrid retrieval; optional Claude copilot</td></tr>
+    <tr><td>Frontend</td><td>React 19, Vite, TypeScript, MapLibre GL, deck.gl, three.js and React Three Fiber, framer-motion; installable driver PWA</td></tr>
+    <tr><td>Maps and routing</td><td>OpenStreetMap / OpenFreeMap vector tiles, 3D buildings lit by the computed sun, OSRM routing</td></tr>
+    <tr><td>Quality</td><td>pytest (89 tests), CI type-check and build, connector-budget check, smoke script</td></tr>
+  </table>
+  <h2>13.1 Data and licences</h2>
+  <p class="ni">All vehicles, trips, roads, bays, chargers and messages are synthetic and generated from a fixed seed, so every run is reproducible. The generator anchors <b>41 vans</b>, hubs, deliveries with promised windows, bays, chargers and real road geometry (via OSRM) to Mumbai. Scenario <b>S1</b> plays a morning disruption: EV-07 overheating on SEG-12, congestion, a bay conflict and a low reserve. A clean baseline and a malformed batch are included for testing.</p>
+  <p>Live public context comes from Open-Meteo (rain, air quality, marine tide; CC BY 4.0). Map data is © OpenStreetMap contributors (ODbL), satellite imagery © Esri and partners, and routing is by OSRM. Plates are format-only placeholders and partner APIs are sandboxes.</p>
+  <h2>13.2 Repository layout</h2>
+  <table>
+    <tr><th style="width:30%">Folder</th><th>Contents</th></tr>
+    <tr><td><code>condense/</code></td><td>The five custom connectors, each with Dockerfile, vendored wheel, runner and tests</td></tr>
+    <tr><td><code>backend/</code></td><td>FastAPI app, projector, features, ML, copilot, routers</td></tr>
+    <tr><td><code>landing/</code></td><td>React apps for every persona, partner sandboxes, canvas and X-Ray</td></tr>
+    <tr><td><code>generator/</code></td><td>Seeded Mumbai scenario generator</td></tr>
+    <tr><td><code>docs/</code></td><td>Architecture, event contracts, 52 feature explainers, testing, AI disclosure</td></tr>
+  </table>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 23 RULES + CHALLENGES -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Compliance and Challenges</span></div>
+  <div class="ch"><div class="num">14</div><div><div class="kick">Within the rules</div><h1>Rules Compliance and Challenges</h1></div></div>
+  <table>
+    <tr><th style="width:36%">Rule</th><th>How FleetPulse meets it</th></tr>
+    <tr><td>§03 Pipeline runs on Condense</td><td>Ingestion, processing, routing and output all run in the Condense workspace</td></tr>
+    <tr><td>§03 Mobility problem, defined user</td><td>Late urban deliveries for a fleet dispatcher, plus the roles around the trip</td></tr>
+    <tr><td>§03 Real-time behaviour</td><td>Event-driven decisions in milliseconds; no batch path</td></tr>
+    <tr><td>§03, §14 Sandbox only</td><td>Synthetic and licensed data; fictional partners; nothing controls a real vehicle</td></tr>
+    <tr><td>§07 Team prefix, ≤ 10 connectors</td><td>Every resource uses <code>outliers_</code>; 8 connectors and 9 topics</td></tr>
+    <tr><td>§07 Fair use of the shared cluster</td><td>Change suppression, bounded backoff, idempotent producers, no personal data</td></tr>
+    <tr><td>§08 Built in the window, AI disclosed</td><td>Built 28–29 Nov 2026 with granular commits; AI use disclosed</td></tr>
+    <tr><td>§10 Submission contents</td><td>Public repository, MIT licence, README, architecture, write-up, video, this report</td></tr>
+  </table>
+  <h2>14.1 Challenges we solved</h2>
+  <ul>
+    <li><b>No PyPI on Condense build servers.</b> Every connector vendors the official Kafka client wheel and installs offline.</li>
+    <li><b>Hard resource caps.</b> Ten topics, ten connectors and five drafts: we add event types instead of topics and keep two connectors spare.</li>
+    <li><b>Throughput on a shared cluster.</b> Batch coalescing and change suppression cut output by 80 %.</li>
+    <li><b>Prebuilt simulator schema.</b> Stage B adapts Data Simulator telematics and dead-letters foreign coordinates as <code>OUT_OF_REGION</code>.</li>
+    <li><b>Canvas edges for custom nodes.</b> Condense draws edges only for prebuilt connectors, so <code>/flow</code> draws the full topology from each transform's own metrics.</li>
+    <li><b>Never-blank screens.</b> A labelled in-process failover runs the same code if the cluster is unreachable.</li>
+  </ul>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 24 LIMITS / NEXT / REPRODUCE -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Limits · Next Steps · Reproduce</span></div>
+  <div class="ch"><div class="num">15</div><div><div class="kick">Honest scope</div><h1>Limitations, Next Steps and Reproduction</h1></div></div>
+  <h2>15.1 Limitations</h2>
+  <ul>
+    <li>All fleet data is synthetic and partner companies are fictional sandboxes.</li>
+    <li>Money and CO₂ factors are illustrative; model metrics describe the simulator, not the real world.</li>
+    <li>Risk weights are demo settings and may double-count correlated delay; ML is reported as a separate opinion.</li>
+    <li>Golden-Hour response models coordination only; real emergencies go to 108 and 112.</li>
+    <li>The web apps run locally rather than at a hosted URL, and notary roots are not anchored outside Condense.</li>
+  </ul>
+  <h2>15.2 Next steps</h2>
+  <ul>
+    <li>Real telematics and dashcam adapters through Condense connectors (CAN, OBD-II, MQTT).</li>
+    <li>Driver Drive Mode and 3D reconstruction of dashcam moments.</li>
+    <li>External anchoring of notary roots and an urgent-alert filter on the reserved topic.</li>
+    <li>Multi-city rollout with per-city reference data and tariffs.</li>
+  </ul>
+  <h2>15.3 Reproducing the demo</h2>
+  <ol class="steps">
+    <li>Clone <code>github.com/SDP42/fleetpulse</code> and run <code>make demo</code>. It installs dependencies, runs the 89 tests and the build, then starts the API on port 8000 and the apps on port 5173 in local mode (no Kafka needed).</li>
+    <li>Open <code>http://localhost:5173/hub</code>, then <code>/ops?trip=TR-09</code> to follow DL-17, <code>/theatre</code> to trigger an incident, and <code>/flow</code> and <code>/xray</code> to watch the pipeline.</li>
+    <li>To consume decisions computed in Condense, put the Kafka values in a private <code>.env</code> with <code>FP_MODE=kafka</code>; the header then reads Condense · live.</li>
+  </ol>
+  <div class="callout"><p>Credentials are never committed: Kafka values live only in a private <code>.env</code>, and no event credentials were shared with any tool or third party.</p></div>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+<!-- 25 TEAM -->
+<section class="page"><div class="hdr"><span><b>FleetPulse</b> · Team Outliers</span><span>Team and Declarations</span></div>
+  <div class="ch"><div class="num">16</div><div><div class="kick">Who built it</div><h1>Team, Declarations and Checklist</h1></div></div>
+  <table>
+    <tr><th style="width:40%">Member</th><th>Team</th></tr>
+    <tr><td>Swayam Panchal</td><td>Outliers</td></tr>
+    <tr><td>Jeevesh Bodhani</td><td>Outliers</td></tr>
+    <tr><td>Rishit Lahoti</td><td>Outliers</td></tr>
+  </table>
+  <h2>16.1 Declarations</h2>
+  <ul>
+    <li><b>Reused code.</b> A static control-room prototype prepared before the build window is disclosed in <code>frontend/REUSE.md</code> and retired. The backend, Condense connectors, generator, apps, tests and documentation were built during the window.</li>
+    <li><b>AI tools.</b> Claude Code assisted with code, Condense deployment steps and documentation; every change was checked with tests and live runs against Condense and Kafka. Details are in <code>docs/ai-disclosure.md</code>. No event credentials, other teams' code or personal data were given to any AI tool.</li>
+    <li><b>Licences.</b> Open-source libraries as listed in the repository; map data © OpenStreetMap contributors; Open-Meteo data under CC BY 4.0; routing by OSRM. Project licence: MIT.</li>
+    <li><b>Data.</b> Synthetic only; nothing is filed, charged, claimed or controlled in the real world.</li>
+  </ul>
+  <h2>16.2 Submission checklist</h2>
+  <ul class="check">
+    <li>Public GitHub repository with MIT licence and README</li>
+    <li>Pipeline running on Condense: 8 connectors, 0 errors</li>
+    <li>Architecture diagram and detailed write-up (this report)</li>
+    <li>Demo video of about five minutes with live prototype interactions</li>
+    <li>Honest limitations, data sources, licences and AI disclosure</li>
+  </ul>
+  <div class="callout"><p>FleetPulse: one stream, one decision per delivery, and every company around the trip informed in real time.</p></div>
+  <div class="ftr"><span>Configure 2026 · Project Submission</span><span class="n">Page </span></div></section>
+
+</body></html>
