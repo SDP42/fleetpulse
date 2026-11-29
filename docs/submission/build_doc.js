@@ -28,19 +28,26 @@ function runs(text, base = {}) {
   return out;
 }
 const P = (text, o = {}) => new Paragraph({ children: runs(text, o.run), alignment: o.align ?? AlignmentType.JUSTIFIED,
-  spacing: { after: o.after ?? 140, line: 300 }, indent: o.indent, keepNext: o.keepNext });
-const H1 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun({ text: t, font: FONT })], pageBreakBefore: true });
+  spacing: { after: o.after ?? 120, line: 276 }, indent: o.indent, keepNext: o.keepNext });
+const MAJOR = /^(1|6|7|8|10|11|12|13)\. /;
+const H1 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun({ text: t, font: FONT })], pageBreakBefore: MAJOR.test(t), spacing: MAJOR.test(t) ? undefined : { before: 360, after: 220 } });
 const H2 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text: t, font: FONT })] });
 const H3 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun({ text: t, font: FONT })] });
 const B = (text, level = 0) => new Paragraph({ children: runs(text), numbering: { reference: 'bullets', level },
-  alignment: AlignmentType.JUSTIFIED, spacing: { after: 80, line: 290 } });
+  alignment: AlignmentType.JUSTIFIED, spacing: { after: 60, line: 270 } });
 const N = (text, ref = 'steps') => new Paragraph({ children: runs(text), numbering: { reference: ref, level: 0 },
   alignment: AlignmentType.JUSTIFIED, spacing: { after: 80, line: 290 } });
 const Caption = (t) => new Paragraph({ children: [new TextRun({ text: t, font: FONT, size: 20, italics: true, color: GREY })],
   alignment: AlignmentType.CENTER, spacing: { before: 60, after: 220 } });
+function imgSize(b) {
+  if (b[0] === 0x89) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  let i = 2; while (i < b.length) { const m = b[i + 1], len = b.readUInt16BE(i + 2);
+    if (m >= 0xC0 && m <= 0xCF && ![0xC4, 0xC8, 0xCC].includes(m)) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + len; }
+  return [1440, 900];
+}
 function Figure(file, caption, w = 600) {
   const ext = file.endsWith('.png') ? 'png' : 'jpg';
-  const dims = { 'architecture.png': [2960, 1720], 'condense-pipeline.jpg': [800, 500], 'condense-processor.jpg': [800, 500] }[file] || [1440, 900];
+  const dims = imgSize(img(file));
   const h = Math.round(w * dims[1] / dims[0]);
   return [new Paragraph({ children: [new ImageRun({ type: ext, data: img(file), transformation: { width: w, height: h },
     altText: { title: caption, description: caption, name: file } })], alignment: AlignmentType.CENTER, spacing: { before: 120, after: 40 }, keepNext: true }),
@@ -90,6 +97,7 @@ const cover = [
 ];
 
 // ---------------------------------------------------------------- body
+const EXTRA = require('./chapters')({ P, H1, H2, H3, B, T, Callout, Figure });
 const body = [
   new Paragraph({ children: [new PageBreak()] }),
   new Paragraph({ children: [new TextRun({ text: 'Contents', font: FONT, size: 32, bold: true, color: NAVY })], spacing: { after: 200 } }),
@@ -247,14 +255,8 @@ const body = [
     ['Pipeline canvas and X-Ray', 'Judges follow one record through every stage with its latency', 'Topology from each transform\'s metrics; stage funnel and record tape'],
     ['Copilot and voice', 'Drivers report a hazard by voice; dispatchers ask questions in Hinglish', 'Claude tool-runner when configured; offline intent engine otherwise'],
   ], [2.3, 4.2, 3.5]),
-  ...Figure('flow.jpg', 'Figure 6. Pipeline canvas: sources, topics, Condense transforms and consumer groups as a live graph.'),
-  ...Figure('xray.jpg', 'Figure 7. X-Ray: the processor stage by stage, with suppression, dead letters and stage latency.'),
-  ...Figure('theatre.jpg', 'Figure 8. Ecosystem Theatre: one incident, seven partner companies reacting through their own consumer groups.'),
-  ...Figure('quality.jpg', 'Figure 9. Data quality: source health by error code, drift alerts and the one-click malformed-batch test.'),
-  ...Figure('notary.jpg', 'Figure 10. Notary: Merkle-sealed checkpoints verified on the server and in the browser.'),
-  ...Figure('insights.jpg', 'Figure 11. Insights: causes, risk landscape and the Impact Scorecard.'),
-
-  H1('10. Technology Stack'),
+  ...EXTRA.personas, ...EXTRA.deep, ...EXTRA.judging,
+  H1('13. Technology Stack'),
   ...T(['Layer', 'Technology'], [
     ['Stream processing', 'Condense custom applications in Python 3.12, `confluent-kafka` (vendored official wheel), Condense Data Simulators, Condense-managed Kafka with SASL/SCRAM'],
     ['Backend', 'FastAPI, SQLAlchemy (SQLite or PostgreSQL), WebSocket fan-out, Pydantic settings'],
@@ -264,10 +266,10 @@ const body = [
     ['Quality', '89 automated tests, CI type-check and build, connector-budget check'],
   ], [2.5, 7.5]),
 
-  H1('11. Data, Quality and Results'),
-  H2('11.1 Data'),
+  H1('14. Data, Quality and Results'),
+  H2('14.1 Data'),
   P('All vehicles, trips, roads, bays, chargers and messages are synthetic and generated from a fixed seed, so every run is reproducible. Live public data (weather, air quality and tide from Open-Meteo; routing from OSRM; map data from OpenStreetMap) is used under its licence with attribution. Vehicle plates are format-only placeholders and partner APIs are sandboxed.'),
-  H2('11.2 Measured results'),
+  H2('14.2 Measured results'),
   ...T(['Measure', 'Result (simulator)'], [
     ['ETA error', '12.4 min GPS-only → 4.4 min rules → 3.4 min ML (600 held-out scenarios)'],
     ['Late-delivery prediction', 'F1 0.88, AUC 0.96'],
@@ -277,7 +279,7 @@ const body = [
     ['Tests', '89 automated tests covering canonical numbers, constraints, idempotency and every transform'],
   ], [3.5, 6.5]),
 
-  H1('12. Rules Compliance'),
+  H1('15. Rules Compliance'),
   ...T(['Rule', 'How FleetPulse meets it'], [
     ['§03 Run the pipeline on Condense', 'Ingestion, processing, routing and output all run in the Condense workspace'],
     ['§03 Solve a mobility problem for a defined user', 'Late deliveries, EV energy, chargers, flooding, crashes and fairness for a fleet dispatcher'],
@@ -289,26 +291,26 @@ const body = [
     ['§10 Submission contents', 'Public repository, MIT licence, README, architecture diagram, write-up, video'],
   ], [3.5, 6.5]),
 
-  H1('13. Challenges, Limitations and Next Steps'),
-  H2('13.1 Challenges we solved'),
+  H1('16. Challenges, Limitations and Next Steps'),
+  H2('16.1 Challenges we solved'),
   B('**No PyPI on Condense build servers:** every connector vendors the official Kafka client wheel and installs offline.'),
   B('**Resource caps:** 10 topics, 10 connectors and 5 drafts. We added event types instead of topics and kept two connectors spare.'),
   B('**Throughput on a shared cluster:** batch coalescing and change suppression cut output by 80 %.'),
   B('**Canvas edges for custom nodes:** Condense draws edges only for prebuilt connectors, so the `/flow` page draws the full topology from each transform\'s own metrics.'),
-  H2('13.2 Limitations (honest)'),
+  H2('16.2 Limitations (honest)'),
   P('All fleet data is synthetic and partners are fictional sandbox companies. Money and CO₂ factors are illustrative and model metrics describe the simulator, not the real world. The crash response models coordination only; real emergencies go to 108 and 112. The web apps run locally rather than at a hosted URL, and the notary chain is not anchored outside Condense.'),
-  H2('13.3 Next steps'),
+  H2('16.3 Next steps'),
   B('Real telematics and dashcam adapters through Condense connectors (CAN, OBD-II, MQTT).'),
   B('Driver Drive Mode and a 3D dashcam-moment reconstruction.'),
   B('External anchoring of notary roots and an urgent-alert filter on the reserved topic.'),
   B('A multi-city rollout with per-city reference data.'),
 
-  H1('14. Reproducing the Demo'),
+  H1('17. Reproducing the Demo'),
   N('Clone `github.com/SDP42/fleetpulse` and run `make demo`: it installs dependencies, runs the 89 tests and the build, then starts the API on port 8000 and the apps on port 5173 in local mode (no Kafka needed).', 'steps2'),
   N('Open `http://localhost:5173/hub`, then `/ops?trip=TR-09` to follow DL-17, `/theatre` to trigger an incident, and `/flow` and `/xray` to watch the pipeline.', 'steps2'),
   N('To consume decisions computed in Condense, put the Kafka values in a private `.env` with `FP_MODE=kafka`; the header then reads Condense · live.', 'steps2'),
 
-  H1('15. Team and Declarations'),
+  H1('18. Team and Declarations'),
   ...T(['Member', 'Team'], [['Swayam Panchal', 'Outliers'], ['Jeevesh Bodhani', 'Outliers'], ['Rishit Lahoti', 'Outliers']], [5, 5]),
   B('**Reused code:** a static control-room prototype prepared before the build window is disclosed in `frontend/REUSE.md` and retired; the backend, pipeline, generator, apps, tests and documentation were built during the window.'),
   B('**AI tools:** Claude Code assisted with code, Condense deployment steps and documentation; every change was verified with tests and live runs against Condense and Kafka. Details are in `docs/ai-disclosure.md`. No event credentials, other teams\' code or personal data were given to any AI tool.'),
