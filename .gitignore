@@ -31,3 +31,11 @@ backend/app/ml/artifacts/*.joblib
 .claude/settings.local.json
 .claude/skills/
 .claude/agents/
+
+# video build outputs
+video/out/
+video/clips/
+video/out_anim*.mp4
+video/node_modules/
+docs/submission/node_modules/
+docs/submission/package*.json
