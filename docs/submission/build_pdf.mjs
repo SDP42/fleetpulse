@@ -90,6 +90,19 @@ for (let i = 0; i < F.length; i += 6) {
 
 let html = readFileSync(path.join(here, 'report.html'), 'utf8')
   .replace('<!--PERSONAS-->', personaPages.join('\n')).replace('<!--FEATURES-->', featurePages.join('\n'));
+
+// ------------------------------------------------------------ unified 3D chapter heroes
+// real 3D components captured from the app: Condense core (/hub), lit city (/), 3D map (/ops), vehicle twin (/fleet)
+const ART = { '§': 'core', 1: 'city', 2: 'map', 3: 'core', 4: 'twin', 5: 'core', 6: 'core', 7: 'core', 8: 'twin', 9: 'map', 10: 'twin', 11: 'core', 12: 'city', 13: 'map', 14: 'core', 15: 'city', 16: 'twin' };
+html = html.replace(/<div class="ch"([^>]*)><div class="num">([^<]+)<\/div>/g, (m, a, n) => `<div class="ch"${a}><div class="art" style="background-image:url(img/app3d/${ART[n] || 'core'}-crop.jpg)"></div><span class="live">■ LIVE 3D · FLEETPULSE</span><div class="num">${n}</div>`);
+let lastNum = '§';
+html = html.replace(/<section class="page([^"]*)">([\s\S]*?)<\/section>/g, (m, cls, inner) => {
+  if (cls.includes('cover')) return m;
+  const n = inner.match(/<div class="num">([^<]+)<\/div>/); if (n) { lastNum = n[1]; return m; }
+  const t = (inner.match(/<div class="hdr"><span>[\s\S]*?<\/span><span>([^<]+)<\/span><\/div>/) || [, ''])[1];
+  const strip = `<div class="ch slim"><div class="art" style="background-image:url(img/app3d/${ART[lastNum] || 'core'}-crop.jpg)"></div><div class="num">${lastNum}</div><div><div class="kick">Continued</div><h1>${t}</h1></div></div>`;
+  return `<section class="page${cls}">${inner.replace(/(<div class="hdr">[\s\S]*?<\/div>)/, `$1${strip}`)}</section>`;
+});
 writeFileSync(path.join(here, 'report.built.html'), html);
 
 const browser = await chromium.launch({ channel: 'chrome' });
