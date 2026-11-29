@@ -50,6 +50,9 @@ async def record_input(run_id: str, topic: str, ev: dict[str, Any]) -> None:
         if _log(s, run_id, topic, ev):
             s.commit()
     stats["by_topic"][topic] = stats["by_topic"].get(topic, 0) + 1
+    bt = stats.setdefault("by_type", {})
+    et = str(ev.get("event_type") or "unknown")
+    bt[et] = bt.get(et, 0) + 1
     stats["last_event_time"] = ev.get("event_time")
     await hub.publish("input", {"topic": topic, "event_type": ev["event_type"], "entity_id": ev.get("entity_id"),
                                 "event_id": ev.get("event_id"), "event_time": ev.get("event_time"),

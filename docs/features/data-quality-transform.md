@@ -24,8 +24,26 @@ judges (a second Condense consumer that turns the dead-letter stream into an ins
 (`GET /api/stream-quality`, `POST /api/stream-quality/inject`) · `landing/src/apps/pages/Quality.tsx` · tests in
 `tests/test_stream_ops.py`.
 
-**Try it.** Open `/quality` → **Inject malformed batch**. The generator's malformed samples go through the real path
-(raw topic → stage B → `rejected.v1` → quality) and three first-failure drift alerts appear with the offending keys.
+**The console (`/quality`).**
+- **Instrument strip:** overall health gauge, inputs checked, dead-lettered, reject rate, sources clean (no rejects in
+  the last 5 minutes), drift alerts this run, and the transform's own p95.
+- **Health over time:** one point per scorecard (every 10 s, about 20 minutes kept), amber bars for new rejects and
+  dashed markers where drift alerts fired. Hover for the exact values.
+- **Sources × error codes:** every input event type the pipeline has seen, clean ones included, with records checked,
+  health, and a heat cell per error code (missing, type, range, capacity, enum, time, version, region). Sources with
+  recent drift are marked. Click a row to open its contract.
+- **Prove the path:** **Inject malformed batch** sends four broken records through the real raw topics
+  (`soc_pct = 140`, `lat = 123`, a zone over capacity, `schema_version 9.0`). Each row shows the error code stage B
+  should raise and ticks once the scorecard has counted it; when all four tick, the page says nothing malformed
+  reached a trip.
+- **Drift alerts / Data contract tabs:** the drift timeline (with an explanation of the three drift kinds when there
+  are none), and the exact contract stage B enforces for any event type: envelope fields, per-field ranges and
+  whether they are required, and the extra rules (capacity, enums, service area). The contract comes from
+  `fleetpulse_processor.validate.RULES`, so the page cannot drift from the code.
 
-**Limits.** Health is per source event type, not per producer instance. Reject *rate* per source needs per-source input
-counts, which the main transform does not publish yet; the overall rate uses stage A's total.
+**API.** `GET /api/stream-quality` returns the scorecard and drifts plus `sources` (every input type with records
+checked, from the projector's per-type input counter, merged with the scorecard rows), `codes` (rejects per error code),
+`history` (scorecard series), `contract` and `inject_preview`.
+
+**Limits.** Health is per source event type, not per producer instance. Records checked per source are counted where
+the app records inputs; in Kafka mode that is what the app produced, not what Condense consumed.

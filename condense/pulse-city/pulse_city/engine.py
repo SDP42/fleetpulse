@@ -73,7 +73,7 @@ class CityProcessor:
         self.sent: dict[str, datetime] = {}
         self.drive: dict[str, dict] = {}  # vid → {start, moving_since, last_stop_start}
         self.stopped: dict[str, deque] = {}  # vid → deque[(t, minutes)] stopped minutes in the last hour
-        self.counters = {"in": 0, "processed": 0, "rejected": 0, "duplicates": 0, "out": 0}
+        self.counters = {"in": 0, "processed": 0, "rejected": 0, "duplicates": 0, "invalid": 0, "out": 0}
         self.by_rule: dict[str, int] = {}
         self.ms: deque = deque(maxlen=2000)
         self.last_metrics = 0.0

@@ -108,7 +108,10 @@ class Simulator:
     async def _feed(self, ev: dict[str, Any]) -> None:
         import time
         t0 = time.perf_counter()
-        await self._city(ev)
+        try:
+            await self._city(ev)
+        except Exception:  # pulse-city is a side transform: its failure must never stop the main processor from
+            pass           # seeing (and, if malformed, dead-lettering) the record
         topic = input_topic(ev.get("event_type", ""))
         await projector.record_input(self.run_id, topic, ev)
         if settings.mode == "kafka":
