@@ -20,7 +20,7 @@
 
 *Fleet management · vehicle health · EV charging · geofencing and alerts · driver safety · last-mile logistics*
 
-<p align="center"><b><a href="https://github.com/SDP42/fleetpulse/releases/download/v1.0.0/FleetPulse-Demo-Outliers.mp4">▶ Demo video (4:53)</a></b> · <b><a href="docs/submission/FleetPulse-Submission.pdf">Submission report (PDF, 25 pages)</a></b> · <a href="docs/WRITEUP.md">Write-up</a> · <a href="docs/images/architecture.png">Architecture</a></p>
+<p align="center"><b><a href="https://youtu.be/FaheiiMyM7Y">▶ Demo video on YouTube (4:53)</a></b> (<a href="https://github.com/SDP42/fleetpulse/releases/download/v1.0.0/FleetPulse-Demo-Outliers.mp4">MP4</a>) · <b><a href="docs/submission/FleetPulse-Submission.pdf">Submission report (PDF, 25 pages)</a></b> · <a href="docs/WRITEUP.md">Write-up</a> · <a href="docs/images/architecture.png">Architecture</a></p>
 
 <img src="docs/images/landing.webp" alt="FleetPulse landing page: the live highest-risk delivery over a physically lit 3D city" width="100%" />
 
@@ -63,7 +63,7 @@ Everything the rulebook (§10) asks for, in one place.
 | 02 | Title, description, target user, problem | **FleetPulse**: real-time disruption intelligence for urban delivery fleets. Target user: the **dispatcher / fleet operations lead** of a Mumbai last-mile fleet. [§2](#2-the-problem-and-who-it-is-for) |
 | 03 | Condense pipeline / judge access | Condense workspace **Outliers** → *Pipelines*: 8 connectors running ([§4](#4-running-on-condense-proof)). Judge access is arranged through the organisers on Discord; no passwords are in this repo or the form |
 | 04 | Architecture diagram | [docs/images/architecture.png](docs/images/architecture.png) (also [SVG](docs/images/architecture.svg)), [§5](#5-architecture) |
-| 05 | Demo video (≤ 5 min) | [FleetPulse-Demo-Outliers.mp4](https://github.com/SDP42/fleetpulse/releases/download/v1.0.0/FleetPulse-Demo-Outliers.mp4) (4:53 pitch: hook, problem, insight, Condense + Kafka, live demo, proof, ask; female voiceover, captions). Simulated parts are stated in the video |
+| 05 | Demo video (≤ 5 min) | [YouTube](https://youtu.be/FaheiiMyM7Y) · [MP4 download](https://github.com/SDP42/fleetpulse/releases/download/v1.0.0/FleetPulse-Demo-Outliers.mp4) (4:53 pitch: hook, problem, insight, Condense + Kafka, live demo, proof, ask; female voiceover, captions). Simulated parts are stated in the video |
 | 06 | Public repo and commit SHA | `https://github.com/SDP42/fleetpulse` · the judged SHA is the one entered in the form |
 | 07 | README with setup, dependencies, variables, generator, reproduction | This file: [§11](#11-reproduce-the-demo), [§12](#12-configuration), [§13](#13-data-generator) |
 | 08 | Write-up | [docs/WRITEUP.md](docs/WRITEUP.md) and the 25-page [submission report (PDF)](docs/submission/FleetPulse-Submission.pdf): problem, solution, Condense use, personas, features, stack, challenges, limitations, next steps |

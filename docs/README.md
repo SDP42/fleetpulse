@@ -6,7 +6,7 @@ window so judges, teammates and future maintainers can audit every decision.
 | Start here | |
 |---|---|
 | **[Submission report (PDF, 25 pages)](submission/FleetPulse-Submission.pdf)** | **Designed A4 report: problem, Condense and Kafka, every persona with live screens, feature deep-dives, judging criteria; built by `submission/build_pdf.mjs`** |
-| **[Demo video](https://github.com/SDP42/fleetpulse/releases/download/v1.0.0/FleetPulse-Demo-Outliers.mp4)** | **4:58 story-driven demo; built by `video/` (script, VO, live Playwright clips, compose)** |
+| **[Demo video](https://youtu.be/FaheiiMyM7Y)** ([MP4](https://github.com/SDP42/fleetpulse/releases/download/v1.0.0/FleetPulse-Demo-Outliers.mp4)) | **4:53 pitch-style demo; built by `video/` (script, VO, live Playwright clips, compose)** |
 | **[Submission write-up](WRITEUP.md)** | **Problem, solution, Condense use, stack, challenges, limitations, next steps** |
 | [Architecture diagram](images/architecture.png) | The submission diagram ([SVG](images/architecture.svg)) |
 | [Condense deploy runbook](condense-deploy.md) | Live status, hard-won rules (drafts, variables, caps), redeploy steps |

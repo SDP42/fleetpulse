@@ -7,7 +7,8 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 ### Added
 - Submission package: 25-page designed report (`docs/submission/FleetPulse-Submission.pdf`, built from `report.html` by
   `build_pdf.mjs` with live prototype screens and the app's own 3D components) and the 4:58 demo video (`video/`:
-  neural voiceover, live Playwright clips with real clicks, captions, crossfades, ducked music), attached to release v1.0.0.
+  neural voiceover, live Playwright clips with real clicks, captions, crossfades, ducked music), attached to release v1.0.0
+  and published on YouTube (https://youtu.be/FaheiiMyM7Y) with a 1280x720 thumbnail (`video/thumbnail/`).
 - Condense: `open-meteo-feed` (custom input connector) and `partner-gateway` (custom output connector) deployed; second
   Data Simulator `fleet-sim-2`; 8 of 10 connectors running, 0 errors.
 - `condense/connectors.json` and `make condense-check`: the 10-connector budget enforced in tests.
