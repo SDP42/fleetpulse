@@ -49,6 +49,21 @@ labels this honestly (`Kafka · live` with runtime `kafka-runner`, or `Local fai
   To roll a new version: Pipelines → click the node → **Edit** → version dropdown → Save.
 - **Logs:** Pipelines → node → **Logs** (only stdout is shown; both `main.py` now log to stdout).
 
+## Hard-won rules (29 Nov)
+
+- **Limits:** at most **10 deployed connectors** per workspace (rulebook §07; more may disqualify) and, as observed, **5 drafts**
+  (a 6th `createApplication` returns 400). Published apps count against neither. Drafts idle > 3 h are auto-deleted.
+- **A published version carries the variable list of the draft it was published from.** A draft with no declared
+  variables yields a version whose deploy form has only Title, so the container starts with no Kafka settings and
+  shows `Error` with empty logs (stderr is not shown). Always declare the 8 variables in the draft before publishing:
+  `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_USERNAME`, `TOPIC_PREFIX`, `FP_RUNTIME` (or `POLL_S` for open-meteo-feed),
+  `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, and `KAFKA_PASSWORD` as type **Password** with no default.
+- One draft can publish any application: `rm -rf /home/condense/workspace/*`, then
+  `curl -sL https://raw.githubusercontent.com/SDP42/fleetpulse/main/scripts/condense-sync.sh | sh -s <transform-dir>`,
+  then Publish → Update Existing → pick the app. Variables carry over from the draft.
+- In code-server, open the terminal through the command bar (`>Terminal: Create New Terminal`); typing elsewhere can
+  land in the built-in AI chat.
+
 ## Pending redeploys (do these next)
 
 The repo is ahead of what runs in Condense. Until each redeploy, the Condense copy runs older code (and for pulse-city,
